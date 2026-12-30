@@ -126,3 +126,61 @@ print(
   g.gtk_check_menu_item_get_active(x) ? 1 : 0,
   g.gtk_check_menu_item_get_active(y) ? 1 : 0
 );
+const keys = g.gtk_accel_group_from_accel_closure(g.gtk_action_get_accel_closure(a));
+print("accel", g.gtk_accel_group_activate(keys, "<Primary>o", w, 111, 4) ? 1 : 0);
+g.gtk_widget_destroy(p);
+print("destroy", g.gtk_action_get_proxies(a).length);
+const model = [
+  { label: "Red", action: "app.red" },
+  { label: "Blue", action: "app.blue" }
+];
+const popup = g.gtk_menu_new_from_model(model);
+const items = g.gtk_container_get_children(popup);
+print(
+  "model",
+  items.length,
+  g.gtk_menu_item_get_label(items[0]),
+  g.gtk_actionable_get_action_name(items[1]) === null ? 1 : 0,
+  g.gtk_widget_get_sensitive(items[0]) ? 1 : 0
+);
+const mb = g.gtk_menu_button_new();
+g.gtk_menu_button_set_menu_model(mb, model);
+print(
+  "popover",
+  g.gtk_menu_button_get_popover(mb) ? 1 : 0,
+  g.gtk_menu_button_get_popup(mb) ? 1 : 0
+);
+g.gtk_menu_button_set_use_popover(mb, false);
+print(
+  "popup",
+  g.gtk_menu_button_get_popover(mb) ? 1 : 0,
+  g.gtk_menu_button_get_popup(mb) ? 1 : 0
+);
+g.gtk_menu_popup(popup, null, null, null, null, 0, 0);
+print("shown", g.gtk_widget_get_visible(popup) ? 1 : 0);
+g.gtk_menu_popdown(popup);
+print("hidden", g.gtk_widget_get_visible(popup) ? 1 : 0);
+g.gtk_actionable_set_detailed_action_name(w, "app.count(42)");
+print(
+  "number",
+  g.gtk_actionable_get_action_name(w),
+  g.gtk_actionable_get_action_target_value(w)
+);
+
+function released(data: string) {
+  print("released", data);
+}
+
+g.gtk_action_group_add_actions_full(
+  group,
+  [
+    { name: "A", label: "A", callback: called },
+    { name: "B", label: "B", callback: called }
+  ],
+  2,
+  "batch",
+  released
+);
+g.gtk_action_group_remove_action(group, g.gtk_action_group_get_action(group, "A"));
+g.gtk_action_activate(g.gtk_action_group_get_action(group, "B"));
+g.gtk_action_group_remove_action(group, g.gtk_action_group_get_action(group, "B"));

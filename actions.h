@@ -135,10 +135,32 @@ static void action_group_update(Value g) {
   }
 }
 
+// Shared callback data lives until the last action and its proxies release it.
+static void action_release_batch(Value a) {
+  Value batch = zx_get(a, "entryBatch");
+  if (!zxv_truth(batch) || zxv_truth(zx_get(a, "actionGroup")) ||
+      zxv_length(member_list(a, zx("proxies")))) {
+    return;
+  }
+  zx_set(a, "entryBatch", zx_null());
+  double count = metric(batch, zx("count")) - 1;
+  zx_set(batch, "count", count);
+  if (!count) {
+    zx_call(zx_get(batch, "destroy"), zx_get(batch, "data"));
+  }
+}
+
+static void action_removed(Value a) {
+  action_update(a);
+  action_release_batch(a);
+}
+
 static void action_clicked(Value w, Value a) {
   (void)w;
   api_action_activate(a);
 }
+
+static void action_proxy_destroy(Value w, Value a);
 
 static void api_activatable_do_set_related_action(Value w, Value a) {
   Value old = api_activatable_get_related_action(w);
@@ -146,7 +168,9 @@ static void api_activatable_do_set_related_action(Value w, Value a) {
     return;
   }
   if (zxv_truth(old)) {
+    disconnect_handler(w, metric(w, zx("proxyDestroy")));
     member_remove(old, zx("proxies"), w);
+    action_release_batch(old);
     if (action_menu(w)) {
       api_action_disconnect_accelerator(old);
     } else {
@@ -160,6 +184,8 @@ static void api_activatable_do_set_related_action(Value w, Value a) {
   zx_set(w, "gtk_related_action", a);
   api_activatable_sync_action_properties(w, a);
   if (zxv_truth(a)) {
+    zx_set(w, "proxyDestroy",
+           signal_connect(w, zx("destroy"), zxv_callback(action_proxy_destroy), a));
     zxv_splice(member_list(a, zx("proxies")), 0, 0, zx_list(w));
     if (action_menu(w)) {
       api_action_connect_accelerator(a);
@@ -171,6 +197,12 @@ static void api_activatable_do_set_related_action(Value w, Value a) {
     if (zxv_truth(g)) {
       dispatch(g, zx("connect-proxy"), 2, a, w, zx_null());
     }
+  }
+}
+
+static void action_proxy_destroy(Value w, Value a) {
+  if (zx_equal(a, api_activatable_get_related_action(w))) {
+    api_activatable_do_set_related_action(w, zx_null());
   }
 }
 
@@ -352,12 +384,33 @@ static void api_radio_action_set_current_value(Value a, double value) {
   }
 }
 
+static Value menu_resolve_action(Value w, Value name) {
+  if (!zxv_is_string(name)) {
+    return zx_null();
+  }
+  int n = zxv_length(name);
+  for (int i = 1; i < n; i++) {
+    if (!zx_equal(zxv_units(name, i, 1), ".")) {
+      continue;
+    }
+    Value group = api_widget_get_action_group(w, zxv_units(name, 0, i));
+    if (zxv_truth(group)) {
+      return api_action_group_get_action(group, zxv_units(name, i + 1, n - i - 1));
+    }
+  }
+  return zx_null();
+}
+
 static void menu_dispatch(Value item) {
   Value cls = zx_get(item, "gtkClass"), a = api_activatable_get_related_action(item);
   if (zx_equal(cls, "GtkCheckMenuItem") || zx_equal(cls, "GtkRadioMenuItem")) {
     control_set(item, zx("active"),
                 zx_bool(zx_equal(cls, "GtkRadioMenuItem") ||
                         !zxv_truth(zx_get(item, "active"))));
+  }
+  if (!zxv_truth(a)) {
+    a = menu_resolve_action(item, control_get(item, zx("modelAction"),
+                                              api_actionable_get_action_name(item)));
   }
   if (zxv_truth(a)) {
     api_action_activate(a);
@@ -658,10 +711,13 @@ static void menu_model_items(Value m, Value model, Value prefix, int separators)
     }
     Value w = api_menu_item_new_with_mnemonic(label);
     if (zxv_truth(name)) {
-      api_actionable_set_action_name(w, zxv_truth(prefix) ? zx_join(prefix, ".", name)
-                                                          : name);
-      api_actionable_set_action_target_value(w,
-                                             control_get(e, zx("target"), zx_null()));
+      // GtkModelMenuItem binds the model privately, separate from GtkActionable.
+      Value full = zxv_truth(prefix) ? zx_join(prefix, ".", name) : name;
+      zx_set(w, "modelAction", full);
+      zx_set(w, "modelTarget", control_get(e, zx("target"), zx_null()));
+      Value action = menu_resolve_action(m, full);
+      set_sensitive(w,
+                    zxv_truth(action) ? api_action_is_sensitive(action) : zx_bool(0));
     }
     if (zxv_truth(sub)) {
       Value menu = api_menu_new();

@@ -18,6 +18,10 @@ static void detached(GtkWidget *w, GtkMenu *m) {
           g_list_length(gtk_menu_get_for_attach_widget(w)));
 }
 
+static void released(gpointer data) {
+  g_print("released %s\n", (char *)data);
+}
+
 int main(int argc, char **argv) {
   gtk_init(&argc, &argv);
   GtkActionGroup *g = gtk_action_group_new("main");
@@ -78,5 +82,43 @@ int main(int argc, char **argv) {
   gtk_menu_item_activate(GTK_MENU_ITEM(y));
   g_print("items %d %d\n", gtk_check_menu_item_get_active(GTK_CHECK_MENU_ITEM(x)),
           gtk_check_menu_item_get_active(GTK_CHECK_MENU_ITEM(y)));
+  GtkAccelGroup *keys =
+      gtk_accel_group_from_accel_closure(gtk_action_get_accel_closure(a));
+  g_print("accel %d\n",
+          gtk_accel_group_activate(keys, g_quark_from_string("<Primary>o"), G_OBJECT(w),
+                                   GDK_KEY_o, GDK_CONTROL_MASK));
+  gtk_widget_destroy(p);
+  g_print("destroy %d\n", g_slist_length(gtk_action_get_proxies(a)));
+  GMenu *model = g_menu_new();
+  g_menu_append(model, "Red", "app.red");
+  g_menu_append(model, "Blue", "app.blue");
+  GtkWidget *popup = gtk_menu_new_from_model(G_MENU_MODEL(model));
+  GList *items = gtk_container_get_children(GTK_CONTAINER(popup));
+  g_print("model %d %s %d %d\n", g_list_length(items),
+          gtk_menu_item_get_label(items->data),
+          gtk_actionable_get_action_name(items->next->data) == NULL,
+          gtk_widget_get_sensitive(items->data));
+  g_list_free(items);
+  GtkWidget *mb = gtk_menu_button_new();
+  gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(mb), G_MENU_MODEL(model));
+  g_print("popover %d %d\n", gtk_menu_button_get_popover(GTK_MENU_BUTTON(mb)) != NULL,
+          gtk_menu_button_get_popup(GTK_MENU_BUTTON(mb)) != NULL);
+  gtk_menu_button_set_use_popover(GTK_MENU_BUTTON(mb), FALSE);
+  g_print("popup %d %d\n", gtk_menu_button_get_popover(GTK_MENU_BUTTON(mb)) != NULL,
+          gtk_menu_button_get_popup(GTK_MENU_BUTTON(mb)) != NULL);
+  gtk_menu_popup(GTK_MENU(popup), NULL, NULL, NULL, NULL, 0, GDK_CURRENT_TIME);
+  g_print("shown %d\n", gtk_widget_get_visible(popup));
+  gtk_menu_popdown(GTK_MENU(popup));
+  g_print("hidden %d\n", gtk_widget_get_visible(popup));
+  gtk_actionable_set_detailed_action_name(GTK_ACTIONABLE(w), "app.count(42)");
+  g_print(
+      "number %s %d\n", gtk_actionable_get_action_name(GTK_ACTIONABLE(w)),
+      g_variant_get_int32(gtk_actionable_get_action_target_value(GTK_ACTIONABLE(w))));
+  GtkActionEntry batch[] = {{"A", NULL, "A", NULL, NULL, G_CALLBACK(called)},
+                            {"B", NULL, "B", NULL, NULL, G_CALLBACK(called)}};
+  gtk_action_group_add_actions_full(g, batch, 2, "batch", released);
+  gtk_action_group_remove_action(g, gtk_action_group_get_action(g, "A"));
+  gtk_action_activate(gtk_action_group_get_action(g, "B"));
+  gtk_action_group_remove_action(g, gtk_action_group_get_action(g, "B"));
   return 0;
 }
