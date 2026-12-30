@@ -1267,6 +1267,131 @@ static void gw_move_to_rect(Value w, Value rect, double anchor, double gravity,
                  gw_num(y, zx("y")));
 }
 
+// Save the original rectangle for the whole grab. Repeated motion must not
+// accumulate rounding errors or move the opposite edge after a size clamp.
+static Value gw_drag_motion(Value device) {
+  Value drag = zx_get(device, "drag"), w = zx_get(drag, "window");
+  if (gw_dead(w) || !zxv_truth(gw_is_viewable(w))) {
+    gd_input_device_ungrab(device, 0);
+    return zx_null();
+  }
+  int edge = gw_num(drag, zx("edge"));
+  int dx = gw_num(device, zx("x")) - gw_num(drag, zx("root_x")),
+      dy = gw_num(device, zx("y")) - gw_num(drag, zx("root_y"));
+  int x = gw_num(drag, zx("x")), y = gw_num(drag, zx("y")), width = gw_get_width(drag),
+      height = gw_get_height(drag);
+  if (edge < 0) {
+    gw_move(w, x + dx, y + dy);
+    return zx_null();
+  }
+  int left = edge == 0 || edge == 3 || edge == 5,
+      right = edge == 2 || edge == 4 || edge == 7;
+  int top = edge < 3, bottom = edge > 4;
+  int next_w = gw_max(1, width + (right - left) * dx),
+      next_h = gw_max(1, height + (bottom - top) * dy);
+  if (gw_num(w, zx("hint_mask"))) {
+    Value size = constrain(zx_get(w, "geometry_hints"), gw_num(w, zx("hint_mask")),
+                           next_w, next_h);
+    next_w = gw_get_width(size);
+    next_h = gw_get_height(size);
+  }
+  gw_move_resize(w, left ? x + width - next_w : x, top ? y + height - next_h : y,
+                 next_w, next_h);
+  return zx_null();
+}
+
+static void gw_start_drag(Value w, double edge, Value device, double button, double x,
+                          double y, double time) {
+  if (gw_dead(w) || !zxv_truth(device) ||
+      !zx_equal(gw_get_display(w), zx_get(device, "display")) ||
+      !zx_equal(w, gw_get_toplevel(w)) ||
+      gd_input_device_grab(device, w, 0, zx_bool(0), 516, zx_null(), time)) {
+    return;
+  }
+  Value drag = gw_get_geometry(w);
+  zx_set(drag, "window", w);
+  zx_set(drag, "edge", edge);
+  zx_set(drag, "button", button);
+  zx_set(drag, "root_x", x);
+  zx_set(drag, "root_y", y);
+  zx_set(device, "drag", drag);
+  zx_set(device, "drag_motion", zxv_callback(gw_drag_motion));
+}
+
+static void gw_begin_move_drag_for_device(Value w, Value device, double button,
+                                          double x, double y, double time) {
+  gw_start_drag(w, -1, device, button, x, y, time);
+}
+
+static void gw_begin_move_drag(Value w, double button, double x, double y,
+                               double time) {
+  gw_start_drag(w, -1, gw_pointer(w), button, x, y, time);
+}
+
+static void gw_begin_resize_drag_for_device(Value w, double edge, Value device,
+                                            double button, double x, double y,
+                                            double time) {
+  if (edge >= 0 && edge <= 7) {
+    gw_start_drag(w, edge, device, button, x, y, time);
+  }
+}
+
+static void gw_begin_resize_drag(Value w, double edge, double button, double x,
+                                 double y, double time) {
+  gw_begin_resize_drag_for_device(w, edge, gw_pointer(w), button, x, y, time);
+}
+
+static void gw_register_dnd(Value w) {
+  if (!gw_dead(w)) {
+    zx_set(w, "dnd", zx_bool(1));
+  }
+}
+
+static Value gw_get_drag_protocol(Value w) {
+  int local = !gw_dead(w) && zxv_truth(zx_get(w, "dnd"));
+  return zx_props("protocol", local ? 6 : 0, "target", local ? w : zx_null());
+}
+
+static void gw_geometry_changed(Value w) {
+  Value p = gw_get_effective_parent(w);
+  if (zxv_truth(p) && gw_kind(w) == 5) {
+    gw_invalidate_rect(p, zx_null(), zx_bool(0));
+  }
+}
+
+static void gw_mark_paint_from_clip(Value w, Value cr) {
+  Value drawing = zx_get(w, "drawing"), clip = zx_get(cr, "clip");
+  if (!zxv_truth(drawing) || !zxv_is_array(clip)) {
+    return;
+  }
+  Value painted = zx_get(drawing, "painted");
+  if (!zxv_is_array(painted)) {
+    painted = zx_array();
+    zx_set(drawing, "painted", painted);
+  }
+  Value bounds = zx_get(drawing, "clip");
+  for (int i = 0; i < zxv_length(bounds); i++) {
+    Value parts = gw_cut(clip, zx_get(bounds, i), 0);
+    for (int j = 0; j < zxv_length(parts); j++) {
+      gw_union(painted, zx_get(parts, j));
+    }
+  }
+}
+
+extern void gdk_window_begin_move_drag_for_device(zx_value w, zx_value device,
+                                                  double button, double x, double y,
+                                                  double time);
+extern void gdk_window_begin_move_drag(zx_value w, double button, double x, double y,
+                                       double time);
+extern void gdk_window_begin_resize_drag_for_device(zx_value w, double edge,
+                                                    zx_value device, double button,
+                                                    double x, double y, double time);
+extern void gdk_window_begin_resize_drag(zx_value w, double edge, double button,
+                                         double x, double y, double time);
+extern void gdk_window_register_dnd(zx_value w);
+extern zx_value gdk_window_get_drag_protocol(zx_value w);
+extern void gdk_window_geometry_changed(zx_value w);
+extern void gdk_window_mark_paint_from_clip(zx_value w, zx_value cr);
 extern zx_value gdk_window_new(zx_value p, zx_value a, double flags);
 extern double gdk_window_get_window_type(zx_value w);
 extern double gdk_window_get_width(zx_value w);
@@ -1482,6 +1607,17 @@ extern double GDK_WINDOW_EDGE_SOUTH_EAST;
 extern double GDK_FULLSCREEN_ON_CURRENT_MONITOR;
 extern double GDK_FULLSCREEN_ON_ALL_MONITORS;
 #define register_gdk_window()                                                          \
+  zxv_export("gdk_window_begin_move_drag_for_device",                                  \
+             zxv_callback(gw_begin_move_drag_for_device));                             \
+  zxv_export("gdk_window_begin_move_drag", zxv_callback(gw_begin_move_drag));          \
+  zxv_export("gdk_window_begin_resize_drag_for_device",                                \
+             zxv_callback(gw_begin_resize_drag_for_device));                           \
+  zxv_export("gdk_window_begin_resize_drag", zxv_callback(gw_begin_resize_drag));      \
+  zxv_export("gdk_window_register_dnd", zxv_callback(gw_register_dnd));                \
+  zxv_export("gdk_window_get_drag_protocol", zxv_callback(gw_get_drag_protocol));      \
+  zxv_export("gdk_window_geometry_changed", zxv_callback(gw_geometry_changed));        \
+  zxv_export("gdk_window_mark_paint_from_clip",                                        \
+             zxv_callback(gw_mark_paint_from_clip));                                   \
   zxv_export("gdk_window_new", zxv_callback(gw_new));                                  \
   zxv_export("gdk_window_get_window_type", zxv_callback(gw_get_window_type));          \
   zxv_export("gdk_window_get_width", zxv_callback(gw_get_width));                      \

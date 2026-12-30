@@ -96,6 +96,21 @@ export function main() {
       +!g.gdk_window_get_update_area(c)
     ].join(" ")
   );
+  // Exercise the portable device grab without touching the desktop pointer.
+  g.gdk_window_begin_move_drag(p, 1, 20, 30, 0);
+  g.gdk_device_warp(pointer, g.gdk_window_get_screen(p), 26, 27);
+  g.gdk_device_ungrab(pointer, 0);
+  const moved = g.gdk_window_get_position(p);
+  if (moved.x !== 17 || moved.y !== 18) {
+    throw new Error("move grab");
+  }
+  g.gdk_window_begin_resize_drag_for_device(p, 0, pointer, 1, 26, 27, 0);
+  g.gdk_device_warp(pointer, g.gdk_window_get_screen(p), 20, 30);
+  g.gdk_device_ungrab(pointer, 0);
+  if (g.gdk_window_get_width(p) !== 166 || g.gdk_window_get_height(p) !== 87) {
+    throw new Error("resize grab");
+  }
+  g.gdk_window_move_resize(p, 11, 21, 160, 90);
   g.gdk_window_hide(p);
   describe(c);
   describe(p);
