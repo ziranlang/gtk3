@@ -342,6 +342,32 @@ static Value event_get(void) {
   return display_get_event(zx_null());
 }
 
+static Value event_handler, handler_data, handler_notify;
+
+static void event_handler_set(Value handler, Value data, Value notify) {
+  Value previous = handler_notify, previous_data = handler_data;
+  event_handler = handler;
+  handler_data = data;
+  handler_notify = notify;
+  if (zx_truth(previous)) {
+    zx_call(previous, previous_data);
+  }
+}
+
+// One main-context turn. Dequeue before calling out so nested turns see the
+// next event and a handler can replace itself without affecting this call.
+static Value dispatch_event(void) {
+  Value e = event_get();
+  if (!zx_truth(e)) {
+    return zx_bool(0);
+  }
+  if (zx_truth(event_handler)) {
+    zx_call(event_handler, e, handler_data);
+  }
+  event_free(e);
+  return zx_bool(1);
+}
+
 static Value event_axis(Value e, double axis) {
   int t = kind(e);
   int axes = t == MOTION_NOTIFY_EVENT || t == BUTTON_PRESS_EVENT ||
@@ -444,6 +470,8 @@ extern zx_value gdk_event_new(double type);
 extern zx_value gdk_event_copy(zx_value event);
 extern void gdk_event_free(zx_value event);
 extern zx_value gdk_events_pending(void);
+extern void gdk_event_handler_set(zx_value handler, zx_value data, zx_value notify);
+extern zx_value gtk3_dispatch_event(void);
 extern void gdk_event_put(zx_value event);
 extern zx_value gdk_event_peek(void);
 extern zx_value gdk_event_get(void);
@@ -578,6 +606,9 @@ static void zx_module_init(void) {
   register_gdk_selection();
   register_gdk_drag();
   pending_events = zx_array();
+  event_handler = handler_data = handler_notify = zx_null();
+  zxv_export("gdk_event_handler_set", zxv_callback(event_handler_set));
+  zxv_export("gtk3_dispatch_event", zxv_callback(dispatch_event));
   zxv_export("gdk_display_has_pending", zxv_callback(display_has_pending));
   zxv_export("gdk_display_put_event", zxv_callback(display_put_event));
   zxv_export("gdk_display_peek_event", zxv_callback(display_peek_event));

@@ -23,3 +23,9 @@ Coordinates and centers return `{x, y}`. Root coordinates return `{x_root, y_roo
 `gdk_keyval_to_unicode` and `gdk_unicode_to_keyval` translate historical key symbols and Unicode characters. The two conversions are asymmetric for keys such as Return. `gdk_keyval_convert_case` returns `{lower, upper}`. The individual case converters and predicates use the same mapping, including symbols without case and the zero key value. This is layout-independent conversion after the host has translated a physical key.
 
 Run `python3 modules/gtk3/keymap.py` to regenerate the compact mapping tables with the pinned GDK library. The ZX client searches these tables without loading a host library. `sh modules/gtk3/tests/keymap.sh` compares a sample of historical key symbols, Unicode characters and special keys against the installed library.
+
+## Queued event delivery
+
+Use `gdk_event_handler_set(handler, data, notify)` to register a callback receiving `(event, data)`. Replacing or clearing it calls the previous `notify(data)`. A ZX host calls `gtk3_dispatch_event()` once per event turn. It returns false for an empty queue. The callback borrows the event for the duration of the call. Use `gdk_event_copy` to retain it. Reading the queue directly with `gdk_event_get` bypasses the handler.
+
+This reuses the portable display queue. `tests/event-life.sh` compares handler replacement and delivery with the installed GDK 3.24.49 main context (LGPL-2.1-or-later). Automatic native event-loop integration remains separate.

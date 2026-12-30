@@ -172,6 +172,10 @@ export declare function gdk_display_put_event(arg0: any, arg1: any): void;
 
 export declare function gdk_display_has_pending(arg0: any): any;
 
+export declare function gtk3_dispatch_event(): any;
+
+export declare function gdk_event_handler_set(arg0: any, arg1: any, arg2: any): void;
+
 export declare const GDK_DRAG_CANCEL_ERROR: number;
 export declare const GDK_DRAG_CANCEL_USER_CANCELLED: number;
 export declare const GDK_DRAG_CANCEL_NO_TARGET: number;

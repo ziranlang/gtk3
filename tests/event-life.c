@@ -1,6 +1,46 @@
 #include <gdk/gdk.h>
 #include <stdio.h>
 
+static int trace;
+
+static void destroy(gpointer data) {
+  trace = trace * 10 + GPOINTER_TO_INT(data);
+}
+
+static void receive(GdkEvent *event, gpointer data) {
+  if (event->type == GDK_BUTTON_RELEASE) {
+    trace = trace * 100 + 10 * GPOINTER_TO_INT(data) + event->button.button;
+  }
+}
+
+static void check_handler(void) {
+  GdkEvent *event = gdk_event_new(GDK_BUTTON_RELEASE);
+  event->any.window = g_object_ref(gdk_get_default_root_window());
+  gdk_event_set_device(event, gdk_seat_get_pointer(gdk_display_get_default_seat(
+                                  gdk_display_get_default())));
+  gdk_event_handler_set(receive, GINT_TO_POINTER(1), destroy);
+  event->button.button = 3;
+  gdk_event_put(event);
+  gdk_event_free(event);
+  gdk_event_handler_set(receive, GINT_TO_POINTER(2), destroy);
+  g_assert_cmpint(trace, ==, 1);
+  for (int i = 0; i < 50 && trace == 1; i++) {
+    g_main_context_iteration(NULL, FALSE);
+  }
+  g_assert_cmpint(trace, ==, 123);
+  gdk_event_handler_set(NULL, NULL, NULL);
+  printf("let trace=0;const destroy=(n:any)=>{trace=trace*10+n;};"
+         "const receive=(e:any,n:any)=>{trace=trace*100+10*n+e.button;};"
+         "g.gdk_event_handler_set(receive,1,destroy);"
+         "const release=g.gdk_event_new(7);release.button=3;"
+         "g.gdk_event_put(release);g.gdk_event_free(release);"
+         "g.gdk_event_handler_set(receive,2,destroy);"
+         "if(trace!==1||!g.gtk3_dispatch_event()||g.gtk3_dispatch_event())"
+         "throw new Error('handler dispatch');"
+         "g.gdk_event_handler_set(null,null,null);"
+         "if(Number(trace)!==%d)throw new Error('handler trace '+trace);\n", trace);
+}
+
 int main(int argc, char **argv) {
   gdk_init(&argc, &argv);
   puts("import * as g from 'ziran/gtk3/gdk';import { print } from 'ziran'; export "
@@ -82,6 +122,7 @@ int main(int argc, char **argv) {
            item->button.x);
     gdk_event_free(item);
   }
+  check_handler();
   puts(
       "if(g.gdk_events_pending()||g.gdk_event_get()!==null||g.gdk_event_peek()!==null)"
       "throw new Error('drain');const "
