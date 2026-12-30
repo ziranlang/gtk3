@@ -522,4 +522,117 @@ static void tree_reorder(Value m, Value it, Value order) {
 static void list_reorder(Value m, Value order) {
   tree_reorder(m, zx_null(), order);
 }
+
+static Value path_with_depth(Value path) {
+  return zx_props("indices", path_copy(path), "depth", path_depth(path));
+}
+
+static void column_types(Value m, double count, Value types) {
+  if (index_ok(count) && count > 0 && count == zxv_length(types) &&
+      !zx_number(zx_get(m, "serial"))) {
+    zx_set(m, "types", path_copy(types));
+  }
+}
+
+static Value insert_relative(Value m, Value parent_it, Value sibling, int after) {
+  if (!zxv_truth(sibling)) {
+    return store_insert(m, parent_it, after ? 0 : -1);
+  }
+  Value node = model_node(m, sibling);
+  if (!zxv_truth(node)) {
+    return zx_null();
+  }
+  Value p = zx_get(node, "up");
+  if (zxv_truth(parent_it) && !zx_equal(p, model_node(m, parent_it))) {
+    return zx_null();
+  }
+  return store_insert(m, iter_for(m, p), zx_number(zx_get(node, "index")) + after);
+}
+
+static Value tree_before(Value m, Value p, Value sibling) {
+  return insert_relative(m, p, sibling, 0);
+}
+
+static Value tree_after(Value m, Value p, Value sibling) {
+  return insert_relative(m, p, sibling, 1);
+}
+
+static Value list_before(Value m, Value sibling) {
+  return insert_relative(m, zx_null(), sibling, 0);
+}
+
+static Value list_after(Value m, Value sibling) {
+  return insert_relative(m, zx_null(), sibling, 1);
+}
+
+static Value tree_insert_values(Value m, Value p, double position, Value cols,
+                                Value values, double n) {
+  if (!index_ok(n) || n > zxv_length(cols) || n > zxv_length(values)) {
+    return zx_null();
+  }
+  Value it = store_insert(m, p, position);
+  if (zxv_truth(it)) {
+    store_values(m, it, cols, values, n);
+  }
+  return it;
+}
+
+static Value list_insert_values(Value m, double position, Value cols, Value values,
+                                double n) {
+  return tree_insert_values(m, zx_null(), position, cols, values, n);
+}
+
+static void move_relative(Value m, Value it, Value sibling, int after) {
+  Value node = model_node(m, it);
+  if (!zxv_truth(node)) {
+    return;
+  }
+  Value p = zx_get(node, "up"), kids = zx_get(p, "kids");
+  int from = zx_number(zx_get(node, "index"));
+  int to = after ? 0 : zxv_length(kids);
+  if (zxv_truth(sibling)) {
+    Value other = model_node(m, sibling);
+    if (!zxv_truth(other) || zx_equal(other, node) ||
+        !zx_equal(zx_get(other, "up"), p)) {
+      return;
+    }
+    to = zx_number(zx_get(other, "index")) + after;
+  }
+  if (to > from) {
+    to--;
+  }
+  if (to == from) {
+    return;
+  }
+  zxv_splice(kids, from, 1, zxv_undefined());
+  zxv_splice(kids, to, 0, zx_list(node));
+  reindex(kids, from < to ? from : to);
+  model_changed(m);
+}
+
+static void move_before(Value m, Value it, Value sibling) {
+  move_relative(m, it, sibling, 0);
+}
+
+static void move_after(Value m, Value it, Value sibling) {
+  move_relative(m, it, sibling, 1);
+}
+
+// Walk in depth-first model order. GTK stops on a true callback result.
+static void model_foreach(Value m, Value callback, Value data) {
+  Value n = nth_node(m, 0), version = zx_get(m, "revision");
+  while (zxv_truth(n)) {
+    Value stop = zx_call(callback, m, node_path(m, n), iter_for(m, n), data);
+    if (zxv_truth(stop) || !zx_equal(version, zx_get(m, "revision"))) {
+      return;
+    }
+    Value next = nth_node(n, 0);
+    while (!zxv_truth(next) && !zx_equal(n, m)) {
+      Value p = zx_get(n, "up");
+      next = nth_node(p, zx_number(zx_get(n, "index")) + 1);
+      n = p;
+    }
+    n = next;
+  }
+}
 #endif

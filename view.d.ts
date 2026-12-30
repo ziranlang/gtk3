@@ -1,4 +1,89 @@
 // Generated from the ZX01 image descriptor table.
+export declare function gtk_list_store_set_column_types(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_list_store_move_after(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_list_store_move_before(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_list_store_insert_with_valuesv(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: any,
+  arg4: number
+): any;
+
+export declare function gtk_list_store_insert_after(arg0: any, arg1: any): any;
+
+export declare function gtk_list_store_insert_before(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_store_set_column_types(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_tree_store_move_after(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_store_move_before(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_store_insert_with_valuesv(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any,
+  arg4: any,
+  arg5: number
+): any;
+
+export declare function gtk_tree_store_insert_after(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): any;
+
+export declare function gtk_tree_store_insert_before(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): any;
+
+export declare function gtk_tree_path_get_indices_with_depth(arg0: any): any;
+
+export declare function gtk_icon_view_selected_foreach(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_selection_selected_foreach(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_model_foreach(arg0: any, arg1: any, arg2: any): void;
+
 export declare const GTK_TREE_MODEL_LIST_ONLY: number;
 export declare const GTK_TREE_MODEL_ITERS_PERSIST: number;
 

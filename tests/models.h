@@ -15,6 +15,27 @@ static void check_iter(const char *expr, GtkTreeModel *model, GtkTreeIter *iter)
   gtk_tree_path_free(path);
 }
 
+static gboolean visit(GtkTreeModel *model, GtkTreePath *path, GtkTreeIter *it,
+                      gpointer user) {
+  (void)model;
+  (void)it;
+  GString *log = user;
+  char *text = gtk_tree_path_to_string(path);
+  g_string_append_printf(log, "[%s]", text);
+  g_free(text);
+  return gtk_tree_path_get_depth(path) == 3;
+}
+
+static void selected_visit(GtkTreeModel *model, GtkTreePath *path, GtkTreeIter *it,
+                           gpointer user) {
+  visit(model, path, it, user);
+}
+
+static void icon_visit(GtkIconView *v, GtkTreePath *path, gpointer user) {
+  (void)v;
+  visit(NULL, path, NULL, user);
+}
+
 static void models(void) {
   GtkTreePath *path = gtk_tree_path_new_from_string("2:11:4");
   GtkTreePath *copy = gtk_tree_path_copy(path);
@@ -47,6 +68,7 @@ static void models(void) {
   gtk_list_store_set(list, &two, 0, "café 😀", 1, 42, -1);
   GtkWidget *grid = gtk_icon_view_new_with_model(lm);
   g_object_ref_sink(grid);
+  gtk_icon_view_set_text_column(GTK_ICON_VIEW(grid), 0);
   GtkTreePath *second = gtk_tree_model_get_path(lm, &two);
   GtkTreeRowReference *ref = gtk_tree_row_reference_new(lm, second);
   gtk_icon_view_select_path(GTK_ICON_VIEW(grid), second);
@@ -81,7 +103,38 @@ static void models(void) {
          "ref)!==%s)throw new Error('remove row');\n",
          boolean(next), boolean(gtk_tree_row_reference_valid(ref)));
   check_iter("m.gtk_tree_model_get_path(list,two)", lm, &two);
+  GtkTreeIter inserted, extra;
+  int cols[] = {1};
+  GValue data[1] = {G_VALUE_INIT};
+  g_value_init(data, G_TYPE_INT);
+  g_value_set_int(data, 64);
+  gtk_list_store_insert_with_valuesv(list, &inserted, 1, cols, data, 1);
+  g_value_unset(data);
+  gtk_list_store_insert_before(list, &extra, &inserted);
+  gtk_list_store_move_after(list, &inserted, NULL);
+  gtk_list_store_move_before(list, &extra, NULL);
+  puts("const "
+       "inserted=m.gtk_list_store_insert_with_valuesv(list,1,[1],[64],1),extra=m.gtk_"
+       "list_store_insert_before(list,inserted);m.gtk_list_store_move_after(list,"
+       "inserted,null);m.gtk_list_store_move_before(list,extra,null);");
+  check_iter("m.gtk_tree_model_get_path(list,inserted)", lm, &inserted);
+  check_iter("m.gtk_tree_model_get_path(list,extra)", lm, &extra);
+  gtk_tree_model_get(lm, &inserted, 1, &number, -1);
+  printf("if(m.gtk_tree_model_get_value(list,inserted,1)!==%d)throw new Error('insert "
+         "values');\n",
+         number);
+  gtk_icon_view_set_selection_mode(GTK_ICON_VIEW(grid), GTK_SELECTION_MULTIPLE);
+  gtk_icon_view_select_all(GTK_ICON_VIEW(grid));
+  GString *log = g_string_new("");
+  gtk_icon_view_selected_foreach(GTK_ICON_VIEW(grid), icon_visit, log);
+  printf("m.gtk_icon_view_set_selection_mode(grid,3);m.gtk_icon_view_select_all(grid);"
+         "const "
+         "trace={text:''};m.gtk_icon_view_selected_foreach(grid,(v:any,p:any,d:any)=>{"
+         "d.text+='['+m.gtk_tree_path_to_string(p)+']';},trace);if(trace.text!=='%s')"
+         "throw new Error('foreach icons');\n",
+         log->str);
   gtk_tree_row_reference_free(ref);
+  gtk_icon_view_set_model(GTK_ICON_VIEW(grid), NULL);
   g_object_unref(grid);
   g_object_unref(list);
   GtkTreeStore *store = gtk_tree_store_new(1, G_TYPE_STRING);
@@ -126,6 +179,27 @@ static void models(void) {
   puts("m.gtk_tree_store_swap(store,child,sibling);");
   check_iter("m.gtk_tree_model_get_path(store,m.gtk_tree_selection_get_selected(sel))",
              tm, &grand);
+  GtkTreeIter relative;
+  gtk_tree_store_insert_after(store, &relative, NULL, &child);
+  gtk_tree_store_move_before(store, &sibling, &child);
+  puts("const "
+       "relative=m.gtk_tree_store_insert_after(store,null,child);m.gtk_tree_store_move_"
+       "before(store,sibling,child);");
+  check_iter("m.gtk_tree_model_get_path(store,relative)", tm, &relative);
+  g_string_truncate(log, 0);
+  gtk_tree_model_foreach(tm, visit, log);
+  printf("trace.text='';m.gtk_tree_model_foreach(store,(model:any,p:any,it:any,d:any)=>"
+         "{d.text+='['+m.gtk_tree_model_get_string_from_iter(model,it)+']';return "
+         "m.gtk_tree_path_get_depth(p)===3;},trace);if(trace.text!=='%s')throw new "
+         "Error('foreach tree');\n",
+         log->str);
+  g_string_truncate(log, 0);
+  gtk_tree_selection_selected_foreach(sel, selected_visit, log);
+  printf("trace.text='';m.gtk_tree_selection_selected_foreach(sel,(model:any,p:any,it:"
+         "any,d:any)=>{d.text+='['+m.gtk_tree_path_to_string(p)+']';},trace);if(trace."
+         "text!=='%s')throw new Error('foreach selection');\n",
+         log->str);
+  g_string_free(log, TRUE);
   gtk_tree_store_remove(store, &child);
   printf("m.gtk_tree_store_remove(store,child);if(m.gtk_tree_row_reference_valid("
          "leafref)!==%s||m.gtk_tree_selection_count_selected_rows(sel)!==%d)throw new "

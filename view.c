@@ -789,6 +789,29 @@ static Value bound_rect(Value v, Value path, Value cell) {
   return icon_rect(v, position_of(v, path), cell);
 }
 
+static void selected_foreach(Value v, Value callback, Value data) {
+  Value m = view_model(v);
+  if (!zxv_truth(m)) {
+    return;
+  }
+  Value snapshot = paths(v), version = zx_get(m, "revision");
+  for (int i = 0; i < zxv_length(snapshot); i++) {
+    Value path = zx_get(snapshot, i);
+    zx_call(callback, m, path, model_iter(m, path), data);
+    if (!zx_equal(version, zx_get(m, "revision"))) {
+      return;
+    }
+  }
+}
+
+static void icon_foreach(Value v, Value callback, Value data) {
+  for (int i = 0; i < count(v); i++) {
+    if (zxv_truth(selected(v, i))) {
+      zx_call(callback, v, visible_path(v, i), data);
+    }
+  }
+}
+
 extern double gtk3_cell_intersects(double x, double y, double width, double height,
                                    double ax, double ay, double aw, double ah,
                                    double nx, double ny, double nw, double nh);
@@ -1006,6 +1029,29 @@ extern zx_value gtk_tree_selection_iter_is_selected(zx_value v, zx_value it);
 extern double GTK_TREE_MODEL_ITERS_PERSIST;
 extern double GTK_TREE_MODEL_LIST_ONLY;
 
+extern void gtk_tree_model_foreach(zx_value m, zx_value callback, zx_value data);
+extern void gtk_tree_selection_selected_foreach(zx_value v, zx_value callback,
+                                                zx_value data);
+extern void gtk_icon_view_selected_foreach(zx_value v, zx_value callback,
+                                           zx_value data);
+extern zx_value gtk_tree_path_get_indices_with_depth(zx_value path);
+extern zx_value gtk_tree_store_insert_before(zx_value m, zx_value p, zx_value sibling);
+extern zx_value gtk_tree_store_insert_after(zx_value m, zx_value p, zx_value sibling);
+extern zx_value gtk_tree_store_insert_with_valuesv(zx_value m, zx_value p,
+                                                   double position, zx_value cols,
+                                                   zx_value values, double n);
+extern void gtk_tree_store_move_before(zx_value m, zx_value it, zx_value sibling);
+extern void gtk_tree_store_move_after(zx_value m, zx_value it, zx_value sibling);
+extern void gtk_tree_store_set_column_types(zx_value m, double count, zx_value types);
+extern zx_value gtk_list_store_insert_before(zx_value m, zx_value sibling);
+extern zx_value gtk_list_store_insert_after(zx_value m, zx_value sibling);
+extern zx_value gtk_list_store_insert_with_valuesv(zx_value m, double position,
+                                                   zx_value cols, zx_value values,
+                                                   double n);
+extern void gtk_list_store_move_before(zx_value m, zx_value it, zx_value sibling);
+extern void gtk_list_store_move_after(zx_value m, zx_value it, zx_value sibling);
+extern void gtk_list_store_set_column_types(zx_value m, double count, zx_value types);
+
 static void zx_module_init(void) {
   zxv_declared_public();
   zxv_export("gtk3_cell_intersects", zxv_callback(intersects));
@@ -1210,4 +1256,20 @@ static void zx_module_init(void) {
   zxv_export("gtk_tree_selection_iter_is_selected", zxv_callback(selected_iter));
   zxv_export("GTK_TREE_MODEL_ITERS_PERSIST", zxv_number(1));
   zxv_export("GTK_TREE_MODEL_LIST_ONLY", zxv_number(2));
+  zxv_export("gtk_tree_model_foreach", zxv_callback(model_foreach));
+  zxv_export("gtk_tree_selection_selected_foreach", zxv_callback(selected_foreach));
+  zxv_export("gtk_icon_view_selected_foreach", zxv_callback(icon_foreach));
+  zxv_export("gtk_tree_path_get_indices_with_depth", zxv_callback(path_with_depth));
+  zxv_export("gtk_tree_store_insert_before", zxv_callback(tree_before));
+  zxv_export("gtk_tree_store_insert_after", zxv_callback(tree_after));
+  zxv_export("gtk_tree_store_insert_with_valuesv", zxv_callback(tree_insert_values));
+  zxv_export("gtk_tree_store_move_before", zxv_callback(move_before));
+  zxv_export("gtk_tree_store_move_after", zxv_callback(move_after));
+  zxv_export("gtk_tree_store_set_column_types", zxv_callback(column_types));
+  zxv_export("gtk_list_store_insert_before", zxv_callback(list_before));
+  zxv_export("gtk_list_store_insert_after", zxv_callback(list_after));
+  zxv_export("gtk_list_store_insert_with_valuesv", zxv_callback(list_insert_values));
+  zxv_export("gtk_list_store_move_before", zxv_callback(move_before));
+  zxv_export("gtk_list_store_move_after", zxv_callback(move_after));
+  zxv_export("gtk_list_store_set_column_types", zxv_callback(column_types));
 }
