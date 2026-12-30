@@ -61,6 +61,11 @@
       "colors.h",
       "actions.h",
       "interaction.h",
+      "im.h",
+      "im-compose.h",
+      "fonts.h",
+      "accessiblemore.h",
+      "printing_ops.h",
       "generated.h"
     ]
   }

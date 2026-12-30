@@ -2647,28 +2647,8 @@ static void api_font_button_set_use_size(Value p0, Value p1) {
   control_set(p0, zx("gtk_use_size"), zx_bool(zxv_truth(p1)));
 }
 
-static Value api_font_chooser_get_font(Value p0) {
-  return control_get(p0, zx("gtk_font"), zx("Sans 10"));
-}
-
-static void api_font_chooser_set_font(Value p0, Value p1) {
-  control_set(p0, zx("gtk_font"), p1);
-}
-
-static Value api_font_chooser_get_font_desc(Value p0) {
-  return control_get(p0, zx("gtk_font_desc"), zx_null());
-}
-
-static void api_font_chooser_set_font_desc(Value p0, Value p1) {
-  control_set(p0, zx("gtk_font_desc"), p1);
-}
-
 static Value api_font_chooser_get_font_map(Value p0) {
   return control_get(p0, zx("gtk_font_map"), zx_null());
-}
-
-static void api_font_chooser_set_font_map(Value p0, Value p1) {
-  control_set(p0, zx("gtk_font_map"), p1);
 }
 
 static Value api_font_chooser_get_language(Value p0) {
@@ -2706,42 +2686,6 @@ static void api_font_chooser_set_show_preview_entry(Value p0, Value p1) {
 
 static Value api_font_selection_get_font_name(Value p0) {
   return control_get(p0, zx("gtk_font_name"), zx("Sans 10"));
-}
-
-static Value api_font_selection_set_font_name(Value p0, Value p1) {
-  if (!zxv_is_string(p1) || !zxv_length(p1)) {
-    return zx_bool(0);
-  }
-  control_set(p0, zx("gtk_font_name"), p1);
-  return zx_bool(1);
-}
-
-static Value api_font_selection_get_preview_text(Value p0) {
-  return control_get(p0, zx("gtk_preview_text"), zx("abcdefghijk ABCDEFGHIJK"));
-}
-
-static void api_font_selection_set_preview_text(Value p0, Value p1) {
-  control_set(p0, zx("gtk_preview_text"), p1);
-}
-
-static Value api_font_selection_dialog_get_font_name(Value p0) {
-  return control_get(p0, zx("gtk_font_name"), zx_null());
-}
-
-static Value api_font_selection_dialog_set_font_name(Value p0, Value p1) {
-  if (!zxv_is_string(p1) || !zxv_length(p1)) {
-    return zx_bool(0);
-  }
-  control_set(p0, zx("gtk_font_name"), p1);
-  return zx_bool(1);
-}
-
-static Value api_font_selection_dialog_get_preview_text(Value p0) {
-  return control_get(p0, zx("gtk_preview_text"), zx_null());
-}
-
-static void api_font_selection_dialog_set_preview_text(Value p0, Value p1) {
-  control_set(p0, zx("gtk_preview_text"), p1);
 }
 
 static Value api_frame_get_label(Value p0) {
