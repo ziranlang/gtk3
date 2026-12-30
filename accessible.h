@@ -664,11 +664,16 @@ static void item_semantics(Value v, Value state, Value column, Value cell,
       break;
     }
   }
+  // Keep the element ID stable when the host moves keyboard focus on click.
+  Value id = zx_join(semantic_id(v), "-row-",
+                     zxv_to_string(zx_get(zx_get(state, "node"), "id")));
+  if (tree) {
+    id = zx_join(id, "-col-",
+                 zxv_to_string(zx(zxv_index(zx_get(v, "columns"), column, 0))));
+  }
+  zx_set(props, "id", id);
   if (zx_equal(zx_get(v, "focusRow"), state) &&
       (!tree || zx_equal(zx_get(v, "focusColumn"), column))) {
-    Value id = zx_join(semantic_id(v), "-active-",
-                       zxv_to_string(zx_get(zx_get(state, "node"), "id")));
-    zx_set(props, "id", id);
     zx_set(v, "activeDescendant", id);
   }
   zx_set(props, "role", tree ? zx("gridcell") : zx("option"));

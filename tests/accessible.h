@@ -127,6 +127,7 @@ static void check_accessible(void) {
        "Preview');m.gtk_icon_view_set_cursor(iv,[0],null,false);const "
        "named=m.gtk3_render_widget(iv),option=named.children[0].props;if(option['aria-"
        "label']!=='Document'||option['aria-description']!=='Preview'||!option.id||"
+       "option.id!==ui.children[0].props.id||"
        "named.props['aria-activedescendant']!==option.id)throw new Error('ZX focus');");
   gtk_list_store_set(s, &first, 0, "Rename", -1);
   puts("m.gtk_list_store_set_value(s,first,0,'Rename');");
