@@ -80,4 +80,28 @@ int main(int argc, char **argv) {
   }
   printf("release %d %d\n", gdk_pointer_is_grabbed(),
          gdk_display_device_is_grabbed(display, k));
+  int pointer_status =
+      gdk_pointer_grab(target, FALSE, GDK_POINTER_MOTION_MASK, target, NULL, 0);
+  int keyboard_status = gdk_keyboard_grab(target, TRUE, 0);
+  GdkWindow *grab_window = NULL;
+  gboolean owner = TRUE;
+  int grabbed = gdk_device_grab_info_libgtk_only(display, p, &grab_window, &owner);
+  printf("legacy %d %d %d %d %d\n", pointer_status, keyboard_status, grabbed,
+         grab_window == target, owner);
+  gdk_display_warp_pointer(display, screen, 151, 122);
+  gdk_display_sync(display);
+  gdk_display_get_pointer(display, &screen, &x, &y, &mods);
+  printf("confine %d %d %u\n", x, y, mods);
+  gdk_pointer_ungrab(0);
+  gdk_keyboard_ungrab(0);
+  gdk_display_sync(display);
+  while (g_main_context_iteration(NULL, FALSE)) {
+  }
+  gdk_display_warp_pointer(display, screen, 23, 42);
+  gdk_display_sync(display);
+  w = gdk_display_get_window_at_pointer(display, &x, &y);
+  printf("hit %d %d %d %d %d\n", w == target, x, y,
+         gdk_display_pointer_is_grabbed(display),
+         gdk_display_device_is_grabbed(display, k));
+  gdk_window_destroy(target);
 }

@@ -140,4 +140,31 @@ export function main() {
     g.gdk_pointer_is_grabbed() ? 1 : 0,
     g.gdk_display_device_is_grabbed(d, k) ? 1 : 0
   ]);
+  const pointerStatus = g.gdk_pointer_grab(target, false, 4, target, null, 0);
+  const keyboardStatus = g.gdk_keyboard_grab(target, true, 0);
+  const info = g.gdk_device_grab_info_libgtk_only(d, p);
+  line([
+    "legacy",
+    pointerStatus,
+    keyboardStatus,
+    info ? 1 : 0,
+    info.grab_window === target ? 1 : 0,
+    info.owner_events ? 1 : 0
+  ]);
+  g.gdk_display_warp_pointer(d, screen, 151, 122);
+  const warped = g.gdk_display_get_pointer(d);
+  line(["confine", warped.x, warped.y, warped.mask]);
+  g.gdk_pointer_ungrab(0);
+  g.gdk_keyboard_ungrab(0);
+  g.gdk_display_warp_pointer(d, screen, 23, 42);
+  const hit = g.gdk_display_get_window_at_pointer(d);
+  line([
+    "hit",
+    hit.window === target ? 1 : 0,
+    hit.x,
+    hit.y,
+    g.gdk_display_pointer_is_grabbed(d) ? 1 : 0,
+    g.gdk_display_device_is_grabbed(d, k) ? 1 : 0
+  ]);
+  g.gdk_window_destroy(target);
 }

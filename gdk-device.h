@@ -82,6 +82,9 @@ static Value gd_input_device_manager_get_client_pointer(Value manager) {
 
 static Value gd_input_device_manager_list_devices(Value manager, double type) {
   Value seat = zx_get(manager, "seat");
+  if (type != 0 && type != 1 && type != 2) {
+    return zx_array();
+  }
   if (type == 0) {
     return gd_list(zx_get(manager, "masters"));
   }
@@ -97,10 +100,8 @@ static int gd_input_cap(Value device) {
   if (source == 5) {
     return 2;
   }
-  if (source >= 1 && source <= 3) {
-    return 4;
-  }
-  return source == 8 ? 0 : 1;
+  // GdkSeatDefault in 3.24.49 groups every other source as pointer.
+  return 1;
 }
 
 static Value gd_input_display_list_devices(Value display) {
@@ -141,7 +142,11 @@ static Value gd_input_seat_get_slaves(Value seat, double capabilities) {
 }
 
 static Value gd_input_device_list_slave_devices(Value device) {
-  Value out = zx_array(), list = zx_get(zx_get(device, "seat"), "slaves");
+  Value seat = zx_get(device, "seat");
+  if (!zxv_truth(seat)) {
+    return zx_array();
+  }
+  Value out = zx_array(), list = zx_get(seat, "slaves");
   for (int i = 0; i < zxv_length(list); i++) {
     Value d = zx_get(list, i);
     if (zx_equal(zx_get(d, "associated"), device)) {
@@ -327,7 +332,8 @@ static void gd_input_device_free_history(Value events, double count) {
 }
 
 static void gd_input_device_warp(Value device, Value screen, double x, double y) {
-  if (!zx_equal(zx_get(zx_get(device, "display"), "screen"), screen) ||
+  if (!zxv_truth(device) ||
+      !zx_equal(zx_get(zx_get(device, "display"), "screen"), screen) ||
       zx_number(zx_get(device, "source")) == 4) {
     return;
   }
@@ -471,7 +477,10 @@ static void gd_input_display_pointer_ungrab(Value display, double time) {
 }
 
 static void gd_input_display_keyboard_ungrab(Value display, double time) {
-  gd_input_device_ungrab(zx_get(gd_device_seat(display), "keyboard"), time);
+  Value seat = gd_device_seat(display);
+  if (zxv_truth(seat)) {
+    gd_input_device_ungrab(zx_get(seat, "keyboard"), time);
+  }
 }
 
 static Value gd_input_pointer_is_grabbed(void) {
@@ -487,8 +496,12 @@ static void gd_input_keyboard_ungrab(double time) {
 }
 
 static double gd_input_keyboard_grab(Value window, Value owner_events, double time) {
-  return gd_input_device_grab(zx_get(gd_device_seat(gd_default_display()), "keyboard"),
-                              window, 0, owner_events, 3 << 10, zx_null(), time);
+  Value seat = gd_device_seat(gd_default_display());
+  if (!zxv_truth(seat)) {
+    return 5;
+  }
+  return gd_input_device_grab(zx_get(seat, "keyboard"), window, 0, owner_events,
+                              3 << 10, zx_null(), time);
 }
 
 static double gd_input_pointer_grab(Value window, Value owner_events, double mask,
