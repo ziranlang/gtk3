@@ -38,6 +38,10 @@ Relative inserts and moves use sibling iterators. A null position means the end 
 
 ## Columns and cursors
 
-Attach `gtk_tree_view_column_new()` objects with `gtk_tree_view_append_column` or `gtk_tree_view_insert_column`. Supply one background rectangle per visible column in display order. Remeasure after changing visibility, order or sizing. A tree hit returns the column object when columns are attached and a numeric index otherwise. `gtk_tree_view_get_background_area` accepts either a column object or a visible index. Width constraints, sizing, header and sort indicator properties store presentation state. They do not trigger layout or model sorting.
+Attach `gtk_tree_view_column_new()` objects with `gtk_tree_view_append_column` or `gtk_tree_view_insert_column`. Supply one background rectangle per visible column in display order. Remeasure after changing visibility, order or sizing. A tree hit returns the column object when columns are attached and a numeric index otherwise. `gtk_tree_view_get_background_area` accepts either a column object or a visible index. Width constraints, sizing, header and sort indicator properties store presentation state. Remeasure the layout after changing them.
 
 `gtk_tree_view_set_cursor` selects the target row when selection is enabled. `gtk_icon_view_set_cursor` moves focus independently of selection. Cursor getters return null or a record containing `path`, `column` and `cell`. The editing flag only records the request. No native editor is created.
+
+## Sorting
+
+`gtk_tree_sortable_set_sort_column_id(store,column,order)` sorts siblings in list and tree stores. The getter returns `{column,order,sorted}`. Use `GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID` to stop sorting. Setting a sort ID on a tree column enables `gtk_tree_view_column_clicked` to toggle order and cycle through an installed default comparator. Sort callbacks take `(model,leftIter,rightIter,data)` and return a signed comparison. The portable callback API takes the function and data without a destroy notifier. Built-in text order compares character codes. Supply a comparator for locale-aware collation.

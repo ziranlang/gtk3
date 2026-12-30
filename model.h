@@ -173,7 +173,8 @@ static Value new_store(double n, Value types, int tree) {
     return zx_null();
   }
   return zx_props("types", path_copy(types), "tree", tree, "kids", zx_array(),
-                  "revision", 0, "serial", 0);
+                  "revision", 0, "serial", 0, "sortId", -2, "sortOrder", 0,
+                  "comparators", zx_object());
 }
 
 static Value list_new(double n, Value types) {
@@ -376,6 +377,8 @@ static void reindex(Value kids, int start) {
   }
 }
 
+#include "sortable.h"
+
 static Value store_insert(Value m, Value parent_iter, double pos) {
   Value p = parent_node(m, parent_iter);
   if (!zxv_truth(p) || (!zx_equal(p, m) && model_flags(m) == 3)) {
@@ -410,6 +413,7 @@ static Value store_insert(Value m, Value parent_iter, double pos) {
   }
   reindex(kids, pos);
   model_changed(m);
+  reposition(m, n);
   return iter_for(m, n);
 }
 
@@ -445,6 +449,7 @@ static void store_set(Value m, Value it, double col, Value value) {
   Value n = model_node(m, it);
   if (zxv_truth(n) && index_ok(col) && col < model_columns(m)) {
     zx_set(zx_get(n, "data"), col, value);
+    reposition(m, n);
   }
 }
 
@@ -452,9 +457,17 @@ static void store_values(Value m, Value it, Value cols, Value values, double n) 
   if (!index_ok(n) || n > zxv_length(cols) || n > zxv_length(values)) {
     return;
   }
-  for (int i = 0; i < n; i++) {
-    store_set(m, it, zx_number(zx_get(cols, i)), zx_get(values, i));
+  Value node = model_node(m, it);
+  if (!zxv_truth(node)) {
+    return;
   }
+  for (int i = 0; i < n; i++) {
+    double col = zx_number(zx_get(cols, i));
+    if (index_ok(col) && col < model_columns(m)) {
+      zx_set(zx_get(node, "data"), col, zx_get(values, i));
+    }
+  }
+  reposition(m, node);
 }
 
 static Value store_remove(Value m, Value it) {
@@ -483,6 +496,9 @@ static void store_clear(Value m) {
 }
 
 static void store_swap(Value m, Value a, Value b) {
+  if (sort_id(m) != -2) {
+    return;
+  }
   Value n = model_node(m, a), o = model_node(m, b);
   if (!zxv_truth(n) || !zxv_truth(o) || !zx_equal(zx_get(n, "up"), zx_get(o, "up"))) {
     return;
@@ -497,6 +513,9 @@ static void store_swap(Value m, Value a, Value b) {
 }
 
 static void tree_reorder(Value m, Value it, Value order) {
+  if (sort_id(m) != -2) {
+    return;
+  }
   Value p = parent_node(m, it);
   if (!zxv_truth(p)) {
     return;
@@ -583,6 +602,9 @@ static Value list_insert_values(Value m, double position, Value cols, Value valu
 }
 
 static void move_relative(Value m, Value it, Value sibling, int after) {
+  if (sort_id(m) != -2) {
+    return;
+  }
   Value node = model_node(m, it);
   if (!zxv_truth(node)) {
     return;

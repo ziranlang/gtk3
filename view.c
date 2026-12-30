@@ -1151,6 +1151,18 @@ extern double GTK_TREE_VIEW_COLUMN_FIXED;
 extern double GTK_SORT_ASCENDING;
 extern double GTK_SORT_DESCENDING;
 
+extern zx_value gtk_tree_sortable_get_sort_column_id(zx_value m);
+extern zx_value gtk_tree_sortable_has_default_sort_func(zx_value m);
+extern void gtk_tree_sortable_set_sort_column_id(zx_value m, double column,
+                                                 double order);
+extern void gtk_tree_sortable_set_sort_func(zx_value m, double column, zx_value func,
+                                            zx_value data);
+extern void gtk_tree_sortable_set_default_sort_func(zx_value m, zx_value func,
+                                                    zx_value data);
+extern void gtk_tree_view_column_clicked(zx_value m);
+extern double GTK_TREE_SORTABLE_DEFAULT_SORT_COLUMN_ID;
+extern double GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID;
+
 static void zx_module_init(void) {
   zxv_declared_public();
   zxv_export("gtk3_cell_intersects", zxv_callback(intersects));
@@ -1433,4 +1445,12 @@ static void zx_module_init(void) {
   zxv_export("GTK_TREE_VIEW_COLUMN_FIXED", zxv_number(2));
   zxv_export("GTK_SORT_ASCENDING", zxv_number(0));
   zxv_export("GTK_SORT_DESCENDING", zxv_number(1));
+  zxv_export("gtk_tree_sortable_get_sort_column_id", zxv_callback(sort_info));
+  zxv_export("gtk_tree_sortable_has_default_sort_func", zxv_callback(has_default_sort));
+  zxv_export("gtk_tree_sortable_set_sort_column_id", zxv_callback(set_sort));
+  zxv_export("gtk_tree_sortable_set_sort_func", zxv_callback(register_compare));
+  zxv_export("gtk_tree_sortable_set_default_sort_func", zxv_callback(default_compare));
+  zxv_export("gtk_tree_view_column_clicked", zxv_callback(column_clicked));
+  zxv_export("GTK_TREE_SORTABLE_DEFAULT_SORT_COLUMN_ID", zxv_number(-1));
+  zxv_export("GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID", zxv_number(-2));
 }

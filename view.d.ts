@@ -1,4 +1,32 @@
 // Generated from the ZX01 image descriptor table.
+export declare const GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID: number;
+export declare const GTK_TREE_SORTABLE_DEFAULT_SORT_COLUMN_ID: number;
+
+export declare function gtk_tree_view_column_clicked(arg0: any): void;
+
+export declare function gtk_tree_sortable_set_default_sort_func(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_sortable_set_sort_func(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_tree_sortable_set_sort_column_id(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_tree_sortable_has_default_sort_func(arg0: any): any;
+
+export declare function gtk_tree_sortable_get_sort_column_id(arg0: any): any;
+
 export declare const GTK_SORT_DESCENDING: number;
 export declare const GTK_SORT_ASCENDING: number;
 export declare const GTK_TREE_VIEW_COLUMN_FIXED: number;

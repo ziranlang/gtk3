@@ -17,6 +17,7 @@
   "hosts": {
     "include": [
       "model.h",
+      "sortable.h",
       "binding.h",
       "columns.h"
     ]

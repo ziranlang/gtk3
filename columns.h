@@ -94,7 +94,37 @@ static void col_set_reorderable(Value c, Value x) {
   zx_set(c, "reorderable", zx_bool(zxv_truth(x)));
 }
 
+static Value column_model(Value c) {
+  Value v = zx_get(c, "tree_view");
+  if (zxv_truth(v)) {
+    return view_model(v);
+  }
+  return zx_null();
+}
+
+static void column_clicked(Value c) {
+  Value m = column_model(c);
+  double id = zx_number(zx_get(c, "sort_column_id"));
+  if (!zxv_truth(m) || !zxv_truth(col_get_clickable(c)) || id < 0) {
+    return;
+  }
+  if (sort_id(m) != id) {
+    set_sort(m, id, 0);
+  } else if (!sort_order(m)) {
+    set_sort(m, id, 1);
+  } else if (zxv_truth(has_default_sort(m))) {
+    set_sort(m, -1, 0);
+  } else {
+    set_sort(m, id, 0);
+  }
+}
+
 static Value col_get_sort_indicator(Value c) {
+  Value m = column_model(c);
+  double id = zx_number(zx_get(c, "sort_column_id"));
+  if (id >= 0 && zxv_truth(m)) {
+    return zx_bool(sort_id(m) == id);
+  }
   return zx_get(c, "sort_indicator");
 }
 
@@ -103,6 +133,11 @@ static void col_set_sort_indicator(Value c, Value x) {
 }
 
 static double col_get_sort_order(Value c) {
+  Value m = column_model(c);
+  double id = zx_number(zx_get(c, "sort_column_id"));
+  if (id >= 0 && zxv_truth(m) && sort_id(m) == id) {
+    return sort_order(m);
+  }
   return zx_number(zx_get(c, "sort_order"));
 }
 

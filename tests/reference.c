@@ -52,6 +52,7 @@ static const char *boolean(gboolean value) {
 
 #include "models.h"
 #include "columns.h"
+#include "sortable.h"
 
 static void controls(void) {
   GtkWidget *panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 7);
@@ -271,6 +272,7 @@ int main(int argc, char **argv) {
   controls();
   models();
   check_columns();
+  check_sortable();
   puts("print('GTK differential passed');}");
   g_list_free(cells);
   gtk_widget_destroy(win);
