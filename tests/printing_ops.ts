@@ -116,5 +116,24 @@ export function main() {
       g.gtk_print_operation_run(op, i === 0 || i === 3 ? 2 : 3, null, null)
     );
   }
+  // A missing print provider must never report a submitted job. Errors are
+  // transferred once, either to the supplied output or to get_error().
+  let failed = g.gtk_print_operation_new();
+  let error: any = {};
+  if (
+    g.gtk_print_operation_run(failed, 1, null, error) !== 0 ||
+    !error.message ||
+    g.gtk_print_operation_get_error(failed) !== null
+  ) {
+    throw new Error("printer error transfer");
+  }
+  let missing = g.gtk_print_operation_new();
+  if (
+    g.gtk_print_operation_run(missing, 2, null, null) !== 0 ||
+    !g.gtk_print_operation_get_error(missing) ||
+    g.gtk_print_operation_get_error(missing) !== null
+  ) {
+    throw new Error("preview error transfer");
+  }
   print(exported_pdf());
 }

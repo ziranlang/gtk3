@@ -311,7 +311,7 @@ static int print_pdf(Value op) {
     zxv_append(offsets, zx(pos));
     int n = print_pdf_write(
         f, zx_join(zxv_to_string(zx(id)), " 0 obj\n", body, "\nendobj\n"));
-    pos = n < 0 ? -1 : pos + n;
+    pos = n < 0 || n > 2147483647 - pos ? -1 : pos + n;
   }
   Value size = zxv_to_string(zx(objects + 1));
   int ok = pos >= 0 && print_pdf_write(f, zx_join("xref\n0 ", size,
@@ -373,8 +373,7 @@ static void api_print_operation_draw_page_finish(Value op) {
   }
 }
 
-static double api_print_operation_run(Value op, double action, Value parent,
-                                      Value error) {
+static double print_run(Value op, double action, Value parent) {
   if (api_print_operation_get_status(op) != 0) {
     return 0;
   }
@@ -425,8 +424,13 @@ static double api_print_operation_run(Value op, double action, Value parent,
     return zx_number(control_get(op, zx("result"), zx(3)));
   }
   zx_set(op, "pdfPages", zx_array());
-  double result = print_export(op);
-  if (!result && zxv_truth(error)) {
+  return print_export(op);
+}
+
+static double api_print_operation_run(Value op, double action, Value parent,
+                                      Value error) {
+  double result = print_run(op, action, parent);
+  if (!result && zxv_truth(error) && zxv_truth(zx_get(op, "printError"))) {
     print_merge(error, api_print_operation_get_error(op));
   }
   return result;
