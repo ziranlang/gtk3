@@ -381,8 +381,8 @@ static Value gd_api_display_get_primary_monitor(Value d) {
 }
 
 static Value gd_api_display_get_app_launch_context(Value d) {
-  return zx_props("display", d, "screen", zx_get(d, "screen"), "desktop", -1,
-                  "timestamp", 0);
+  return zx_props("display", d, "screen", zx_null(), "desktop", -1, "timestamp", 0,
+                  "icon", zx_null(), "icon_name", zx_null());
 }
 
 static void gd_api_display_set_double_click_time(Value d, double value) {
