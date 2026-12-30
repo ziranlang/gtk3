@@ -36,6 +36,38 @@ export function main() {
   }
   const p = { src: "picture", width: 21, height: 13 },
     s = g.gtk_icon_source_new();
+  const demo = g.gtk_icon_theme_new(),
+    filename = "/icons/Demo/22x22/actions/demo-action.png";
+  g.gtk_icon_theme_set_screen(demo, {
+    iconRoots: {
+      "/icons": {
+        example: "demo-action",
+        icons: [
+          {
+            theme: "Demo",
+            name: "demo-action",
+            context: "Actions",
+            size: 22,
+            filename,
+            pixbuf: p
+          }
+        ]
+      }
+    }
+  });
+  g.gtk_icon_theme_set_search_path(demo, ["/icons"], 1);
+  g.gtk_icon_theme_set_custom_theme(demo, "Demo");
+  print(
+    g.gtk_icon_theme_get_example_icon_name(demo),
+    g.gtk_icon_theme_has_icon(demo, "demo-action"),
+    g.gtk_icon_theme_list_icons(demo, "Actions").indexOf("demo-action") >= 0 ? 1 : 0
+  );
+  const foundDemo = g.gtk_icon_theme_lookup_icon(demo, "demo-action-extra", 14, 24);
+  print(
+    g.gtk_icon_info_get_base_size(foundDemo),
+    g.gtk_icon_info_get_filename(foundDemo) === filename ? 1 : 0
+  );
+  dimensions(g.gtk_icon_info_load_icon(foundDemo));
   source(s);
   g.gtk_icon_source_set_icon_name(s, "example");
   g.gtk_icon_source_set_direction(s, 2);
@@ -55,6 +87,11 @@ export function main() {
   sizes(set);
   const second = g.gtk_icon_set_new_from_pixbuf(p);
   sizes(second);
+  const ctx = { direction: 1, state: 0 };
+  dimensions(g.gtk_icon_set_render_icon_pixbuf(second, ctx, 1));
+  dimensions(g.gtk_icon_set_render_icon_pixbuf(second, ctx, 6));
+  dimensions(g.gtk_icon_set_render_icon_pixbuf(second, ctx, custom));
+  dimensions(g.gtk_icon_set_render_icon_pixbuf(set, ctx, 6));
   sizes(g.gtk_icon_set_copy(set));
   const f = g.gtk_icon_factory_new();
   g.gtk_icon_factory_add(f, "test-item", set);

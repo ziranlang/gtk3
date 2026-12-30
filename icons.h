@@ -591,6 +591,16 @@ static Value icon_roots(Value t) {
     zxv_append(roots, zx_get(resources, i));
   }
   if (zxv_truth(screen)) {
+    // Resolve native-style path strings against the image's mounted icon roots.
+    Value mounts = zx_get(screen, "iconRoots");
+    if (zxv_truth(mounts)) {
+      for (int i = 0; i < zxv_length(roots); i++) {
+        Value path = zx_get(roots, i);
+        if (zxv_is_string(path) && zxv_truth(zx_get(mounts, path))) {
+          zx_set(roots, i, zx_get(mounts, path));
+        }
+      }
+    }
     zxv_append(roots, screen);
   }
   return roots;
@@ -757,12 +767,50 @@ static void api_icon_info_set_raw_coordinates(Value info, double raw) {
   zx_set(info, "raw", raw != 0);
 }
 
+static double icon_coordinate_scale(Value info) {
+  if (zxv_truth(zx_get(info, "raw"))) {
+    return 1;
+  }
+  double base = api_icon_info_get_base_size(info),
+         scale = zx_number(zx_get(info, "scale"));
+  if (base < 0) {
+    return zx_number(zx_get(info, "size")) * scale / 1000;
+  }
+  if (base > 0 && ((int)zx_number(zx_get(info, "flags")) & 16)) {
+    return zx_number(zx_get(info, "size")) * scale /
+           (base * api_icon_info_get_base_scale(info));
+  }
+  return scale / api_icon_info_get_base_scale(info);
+}
+
+static Value icon_position(Value p, double ratio) {
+  return zx_props("x", (int)(zx_number(zx_get(p, "x")) * ratio + 0.5), "y",
+                  (int)(zx_number(zx_get(p, "y")) * ratio + 0.5));
+}
+
 static Value api_icon_info_get_embedded_rect(Value info) {
-  return icon_metadata(info, zx("embedded_rect"));
+  Value rect = icon_metadata(info, zx("embedded_rect"));
+  if (!zxv_truth(rect)) {
+    return zx_null();
+  }
+  double ratio = icon_coordinate_scale(info);
+  Value out = icon_position(rect, ratio);
+  zx_set(out, "width", (int)(zx_number(zx_get(rect, "width")) * ratio + 0.5));
+  zx_set(out, "height", (int)(zx_number(zx_get(rect, "height")) * ratio + 0.5));
+  return out;
 }
 
 static Value api_icon_info_get_attach_points(Value info) {
-  return icon_metadata(info, zx("attach_points"));
+  Value points = icon_metadata(info, zx("attach_points"));
+  if (!zxv_truth(points)) {
+    return zx_null();
+  }
+  Value out = zx_array();
+  double ratio = icon_coordinate_scale(info);
+  for (int i = 0; i < zxv_length(points); i++) {
+    zxv_append(out, icon_position(zx_get(points, i), ratio));
+  }
+  return out;
 }
 
 static Value icon_find(Value entries, Value name, double size, double scale,
@@ -906,6 +954,10 @@ static Value api_icon_info_load_icon(Value info) {
     p = api_icon_info_get_filename(info);
   }
   double base = api_icon_info_get_base_size(info);
+  if (zxv_is_string(p) && base > 0) {
+    double extent = base * api_icon_info_get_base_scale(info);
+    p = zx_props("src", p, "width", extent, "height", extent);
+  }
   return icon_resize(p, ((flags & 16) || base < 0) ? size * scale : 0,
                      scale / api_icon_info_get_base_scale(info));
 }
@@ -1049,7 +1101,16 @@ static Value icon_render(Value set, double direction, double state, double size,
     if (zxv_truth(p)) {
       Value image =
           icon_resize(p, api_icon_source_get_size_wildcarded(s) ? pixels : 0, 1);
-      if (zxv_truth(image) && api_icon_source_get_state_wildcarded(s) && state == 4) {
+      if (!zxv_truth(image)) {
+        continue;
+      }
+      // GtkIconSet stretches wildcarded pixbuf sources to the registered rectangle.
+      if (!zxv_truth(name) && api_icon_source_get_size_wildcarded(s) &&
+          zxv_truth(dims)) {
+        zx_set(image, "width", pixels);
+        zx_set(image, "height", zx_number(zx_get(dims, "height")) * scale);
+      }
+      if (api_icon_source_get_state_wildcarded(s) && state == 4) {
         zx_set(image, "opacity", 0.5);
       }
       return image;

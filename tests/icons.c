@@ -31,7 +31,41 @@ static void source(GtkIconSource *s) {
       gtk_icon_source_get_pixbuf(s) != NULL);
 }
 
-int main(void) {
+static void theme_fixture(const char *root, GdkPixbuf *pixbuf) {
+  char *dir = g_build_filename(root, "Demo", "22x22", "actions", NULL);
+  char *index = g_build_filename(root, "Demo", "index.theme", NULL);
+  char *file = g_build_filename(dir, "demo-action.png", NULL);
+  g_assert_cmpint(g_mkdir_with_parents(dir, 0700), ==, 0);
+  g_assert(g_file_set_contents(
+      index,
+      "[Icon "
+      "Theme]\nName=Demo\nDirectories=22x22/actions\nExample=demo-action\n[22x22/"
+      "actions]\nSize=22\nType=Fixed\nContext=Actions\n",
+      -1, NULL));
+  g_assert(gdk_pixbuf_save(pixbuf, file, "png", NULL, NULL));
+  GtkIconTheme *theme = gtk_icon_theme_new();
+  gtk_icon_theme_set_search_path(theme, &root, 1);
+  gtk_icon_theme_set_custom_theme(theme, "Demo");
+  GList *icons = gtk_icon_theme_list_icons(theme, "Actions");
+  printf("%s %d %d\n", gtk_icon_theme_get_example_icon_name(theme),
+         gtk_icon_theme_has_icon(theme, "demo-action"),
+         g_list_find_custom(icons, "demo-action", (GCompareFunc)g_strcmp0) != NULL);
+  GtkIconInfo *i = gtk_icon_theme_lookup_icon(theme, "demo-action-extra", 14,
+                                              GTK_ICON_LOOKUP_GENERIC_FALLBACK |
+                                                  GTK_ICON_LOOKUP_FORCE_SIZE);
+  printf("%d %d\n", gtk_icon_info_get_base_size(i),
+         g_str_equal(file, gtk_icon_info_get_filename(i)));
+  dimensions(gtk_icon_info_load_icon(i, NULL));
+  g_object_unref(i);
+  g_list_free_full(icons, g_free);
+  g_object_unref(theme);
+  g_free(dir);
+  g_free(index);
+  g_free(file);
+}
+
+int main(int argc, char **argv) {
+  g_assert_cmpint(argc, ==, 2);
   gtk_init(NULL, NULL);
   GtkIconSize custom = gtk_icon_size_register("test-size", 17, 31);
   gtk_icon_size_register_alias("alias", custom);
@@ -43,6 +77,7 @@ int main(void) {
   }
   GdkPixbuf *p = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, 21, 13);
   gdk_pixbuf_fill(p, 0x336699ff);
+  theme_fixture(argv[1], p);
   GtkIconSource *s = gtk_icon_source_new();
   source(s);
   gtk_icon_source_set_icon_name(s, "example");
@@ -63,6 +98,12 @@ int main(void) {
   sizes(set);
   GtkIconSet *second = gtk_icon_set_new_from_pixbuf(p);
   sizes(second);
+  GtkWidget *button = gtk_button_new();
+  GtkStyleContext *ctx = gtk_widget_get_style_context(button);
+  dimensions(gtk_icon_set_render_icon_pixbuf(second, ctx, GTK_ICON_SIZE_MENU));
+  dimensions(gtk_icon_set_render_icon_pixbuf(second, ctx, GTK_ICON_SIZE_DIALOG));
+  dimensions(gtk_icon_set_render_icon_pixbuf(second, ctx, custom));
+  dimensions(gtk_icon_set_render_icon_pixbuf(set, ctx, GTK_ICON_SIZE_DIALOG));
   sizes(gtk_icon_set_copy(set));
   GtkIconFactory *f = gtk_icon_factory_new();
   gtk_icon_factory_add(f, "test-item", set);
