@@ -82,6 +82,17 @@ int main(int argc, char **argv) {
            item->button.x);
     gdk_event_free(item);
   }
-  puts("if(g.gdk_events_pending()||g.gdk_event_get()!==null||g.gdk_event_peek()!==null)"
-       "throw new Error('drain');print(cases.length+menus.length+3);}");
+  puts(
+      "if(g.gdk_events_pending()||g.gdk_event_get()!==null||g.gdk_event_peek()!==null)"
+      "throw new Error('drain');const "
+      "d=g.gdk_display_open({width:640,height:480});const "
+      "second=g.gdk_display_open({width:320,height:240});"
+      "const "
+      "input=g.gdk_event_new(4);input.axes=[10,20,0.5];g.gdk_event_set_device(input,{"
+      "uses:[1,2,3]});"
+      "g.gdk_event_put(input);input.axes[2]=0.75;g.gdk_display_put_event(second,input);"
+      "if(g.gdk_event_get_axis(g.gdk_display_get_event(second),3)!==0.75||g.gdk_"
+      "display_has_pending(second))throw new Error('display isolation');"
+      "if(g.gdk_event_get_axis(g.gdk_display_get_event(d),3)!==0.5||g.gdk_events_"
+      "pending())throw new Error('owned axes');print(cases.length+menus.length+5);}");
 }

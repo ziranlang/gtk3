@@ -241,6 +241,7 @@ static Value angle(Value a, Value b) {
 
 // Event records own their variable-length data, but retain references to
 // windows, devices, seats, screens and touch sequences when copied.
+static Value gd_default_display(void);
 static Value pending_events;
 
 static Value event_new(double type) {
@@ -315,7 +316,7 @@ static void event_put(Value e) {
   Value w = event_window(e),
         screen = zx_truth(w) ? zx_get(w, "screen") : zx_get(e, "screen");
   Value display = zx_truth(screen) ? zx_get(screen, "display") : zx_null();
-  display_put_event(display, e);
+  display_put_event(zx_truth(display) ? display : gd_default_display(), e);
 }
 
 static Value display_peek_event(Value display) {
@@ -460,6 +461,10 @@ extern void gdk_event_set_screen(zx_value event, zx_value value);
 extern zx_value gdk_event_get_screen(zx_value event);
 extern zx_value gdk_event_get_seat(zx_value event);
 
+#include "gdk-color.h"
+#include "gdk-display.h"
+#include "gdk-device.h"
+#include "gdk-window.h"
 #include "keyvals.h"
 
 extern zx_value gdk_keyval_name(double value);
@@ -558,6 +563,10 @@ extern double GDK_HINT_USER_SIZE;
 
 static void zx_module_init(void) {
   zxv_declared_public();
+  register_gdk_color();
+  register_gdk_display();
+  register_gdk_device();
+  register_gdk_window();
   pending_events = zx_array();
   zxv_export("gdk_display_has_pending", zxv_callback(display_has_pending));
   zxv_export("gdk_display_put_event", zxv_callback(display_put_event));
