@@ -1,0 +1,5 @@
+{
+ "format":1,"imageFormat":"ZX01","name":"ziran/gtk3","license":"BSD-3-Clause",
+ "description":"Portable GTK 3 icon and tree view hit testing, selection and widget state.",
+ "dependencies":{},"entries":{"view":{"source":"view.c","kind":"library"}},"assets":["LICENSE"]
+}
