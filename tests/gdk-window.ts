@@ -1,0 +1,75 @@
+import * as g from "ziran/gtk3/gdk";
+import { print } from "ziran";
+function describe(w: any) {
+  const r = g.gdk_window_get_geometry(w),
+    origin = g.gdk_window_get_origin(w);
+  print(
+    [
+      g.gdk_window_get_window_type(w),
+      r.x,
+      r.y,
+      r.width,
+      r.height,
+      origin.x,
+      origin.y,
+      g.gdk_window_get_state(w),
+      +g.gdk_window_is_visible(w),
+      +g.gdk_window_is_viewable(w),
+      +g.gdk_window_has_native(w),
+      g.gdk_window_get_events(w),
+      +g.gdk_window_get_accept_focus(w),
+      +g.gdk_window_get_focus_on_map(w),
+      +g.gdk_window_get_event_compression(w)
+    ].join(" ")
+  );
+}
+export function main() {
+  const a = { width: 160, height: 90, x: 11, y: 21, window_type: 1, event_mask: 256 };
+  const p = g.gdk_window_new(null, a, 12);
+  describe(p);
+  a.window_type = 2;
+  a.width = 20;
+  a.height = 15;
+  const c = g.gdk_window_new(p, a, 4),
+    s = g.gdk_window_new(p, a, 0);
+  g.gdk_window_show(c);
+  describe(c);
+  g.gdk_window_show(p);
+  describe(p);
+  describe(c);
+  g.gdk_window_move_resize(c, -3, 7, 35, 18);
+  g.gdk_window_set_events(c, 512);
+  g.gdk_window_set_event_compression(c, false);
+  describe(c);
+  g.gdk_window_lower(c);
+  const list = g.gdk_window_get_children(p);
+  g.gdk_window_raise(c);
+  print(
+    [
+      +(list[0] === s),
+      +(g.gdk_window_peek_children(p)[0] === c),
+      +(g.gdk_window_get_toplevel(c) === p),
+      +(g.gdk_window_get_display(c) === g.gdk_display_get_default()),
+      +(g.gdk_window_get_screen(c) === g.gdk_screen_get_default())
+    ].join(" ")
+  );
+  g.gdk_window_hide(p);
+  describe(c);
+  describe(p);
+  a.window_type = 5;
+  const o = g.gdk_window_new(null, a, 12);
+  describe(o);
+  const surface = g.gdk_offscreen_window_get_surface(o);
+  g.gdk_offscreen_window_set_embedder(o, p);
+  print(
+    [
+      +(!!surface && surface === g.gdk_offscreen_window_get_surface(o)),
+      +(g.gdk_offscreen_window_get_embedder(o) === p),
+      +(g.gdk_window_get_effective_parent(o) === p),
+      +(g.gdk_window_get_effective_toplevel(o) === p)
+    ].join(" ")
+  );
+  g.gdk_window_destroy(o);
+  g.gdk_window_destroy(p);
+  print([+g.gdk_window_is_destroyed(c), +g.gdk_window_is_destroyed(s)].join(" "));
+}
