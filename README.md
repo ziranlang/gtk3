@@ -129,3 +129,7 @@ This adapter uses the SDK's portable `zx_element`, signals and bindings. The nat
 Import `ziran/gtk3/gdk`. Pass the host's monitor and input descriptors to `gdk_display_open`. A display owns its screen, windows, seats, event queue and selection owners. Pass keymap entries from the host to translate keycodes and modifiers. The local drag and selection APIs route events among windows in the same display. They do not exchange data with external desktop clients or automatically follow host keyboard layout changes.
 
 Run `sh modules/gtk3/tests/gdk-all.sh` from the SDK checkout to compare geometry, colors, displays, windows, input, events, drag, selections and launch context with GDK 3.24.49. Run `python3 modules/gtk3/tests/inventory.py --list` to see missing declarations. Registration alone does not establish behavioral parity.
+
+### Frame clocks
+
+Get the top-level clock with `gdk_window_get_frame_clock(window)` and connect phase signals using `g_signal_connect` from `view`. Forward each ZX `onFrame` timestamp in milliseconds to `gtk3_frame_tick(clock, milliseconds)`. Its result indicates whether more phases or continuous updates are pending. Time getters and `gtk3_frame_feedback(timings, presented, interval, predicted)` use monotonic microseconds. Supply actual presentation feedback when the host reports it. A sample stays incomplete until that report arrives. The clock retains 16 frames and permits four layout passes in one frame, following [GDK 3.24.49](https://github.com/GNOME/gtk/blob/3.24.49/gdk/gdkframeclockidle.c).

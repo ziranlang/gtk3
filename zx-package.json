@@ -6,6 +6,7 @@
   "description": "Portable GTK 3 icon and tree view hit testing, selection and widget state.",
   "dependencies": {
     "ziran/color": "feefa1a39f1b20cbce4cf2668e7f13362c5e4c34",
+    "ziran/time": "57ba36ac7bebe68ef497690bfbae6999339b3954",
     "ziran/text": "e5c77a173a5a6c02bd9ef217f4b972cad3242f13"
   },
   "entries": {
@@ -30,6 +31,7 @@
       "gdk-display.h",
       "gdk-launch.h",
       "gdk-device.h",
+      "gdk-frame.h",
       "gdk-window.h",
       "gdk-keymap.h",
       "gdk-selection.h",

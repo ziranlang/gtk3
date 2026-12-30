@@ -696,6 +696,54 @@ export declare function gdk_window_begin_move_drag(...args: any[]): unknown;
 
 export declare function gdk_window_begin_move_drag_for_device(...args: any[]): unknown;
 
+export declare function gtk3_frame_feedback(...args: any[]): unknown;
+
+export declare function gtk3_frame_tick(...args: any[]): any;
+
+export declare function gdk_frame_timings_get_complete(...args: any[]): any;
+
+export declare function gdk_frame_timings_get_predicted_presentation_time(
+  ...args: any[]
+): number;
+
+export declare function gdk_frame_timings_get_presentation_time(...args: any[]): number;
+
+export declare function gdk_frame_timings_get_refresh_interval(...args: any[]): number;
+
+export declare function gdk_frame_timings_get_frame_time(...args: any[]): number;
+
+export declare function gdk_frame_timings_get_frame_counter(...args: any[]): number;
+
+export declare function gdk_frame_clock_end_updating(...args: any[]): unknown;
+
+export declare function gdk_frame_clock_begin_updating(...args: any[]): unknown;
+
+export declare function gdk_frame_clock_request_phase(...args: any[]): unknown;
+
+export declare function gdk_frame_clock_get_refresh_info(...args: any[]): any;
+
+export declare function gdk_frame_clock_get_frame_time(...args: any[]): number;
+
+export declare function gdk_frame_clock_get_current_timings(...args: any[]): any;
+
+export declare function gdk_frame_clock_get_timings(...args: any[]): any;
+
+export declare function gdk_frame_clock_get_history_start(...args: any[]): number;
+
+export declare function gdk_frame_clock_get_frame_counter(...args: any[]): number;
+
+export declare function gdk_frame_timings_unref(...args: any[]): unknown;
+
+export declare function gdk_frame_timings_ref(...args: any[]): any;
+
+export declare const GDK_FRAME_CLOCK_PHASE_AFTER_PAINT: number;
+export declare const GDK_FRAME_CLOCK_PHASE_RESUME_EVENTS: number;
+export declare const GDK_FRAME_CLOCK_PHASE_PAINT: number;
+export declare const GDK_FRAME_CLOCK_PHASE_LAYOUT: number;
+export declare const GDK_FRAME_CLOCK_PHASE_UPDATE: number;
+export declare const GDK_FRAME_CLOCK_PHASE_BEFORE_PAINT: number;
+export declare const GDK_FRAME_CLOCK_PHASE_FLUSH_EVENTS: number;
+export declare const GDK_FRAME_CLOCK_PHASE_NONE: number;
 export declare const GDK_SEAT_CAPABILITY_ALL: number;
 export declare const GDK_SEAT_CAPABILITY_ALL_POINTING: number;
 export declare const GDK_SEAT_CAPABILITY_KEYBOARD: number;

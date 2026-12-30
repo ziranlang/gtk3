@@ -465,6 +465,7 @@ extern zx_value gdk_event_get_seat(zx_value event);
 #include "gdk-display.h"
 #include "gdk-launch.h"
 #include "gdk-device.h"
+#include "gdk-frame.h"
 #include "gdk-window.h"
 #include "keyvals.h"
 #include "gdk-keymap.h"
@@ -571,6 +572,7 @@ static void zx_module_init(void) {
   register_gdk_display();
   register_gdk_launch();
   register_gdk_device();
+  register_gdk_frame();
   register_gdk_window();
   register_gdk_keymap();
   register_gdk_selection();

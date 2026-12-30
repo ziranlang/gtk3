@@ -104,7 +104,7 @@ static Value gw_new(Value p, Value a, double flags) {
     zx_set(w, "override_redirect", zx_get(a, "override_redirect"));
   }
   if (!gw_kind(p)) {
-    zx_set(w, "frame_clock", zx_object());
+    zx_set(w, "frame_clock", gf_new());
   }
   zxv_splice(gw_stack(p), 0, 0, zx_list(w));
   return w;
