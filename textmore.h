@@ -255,11 +255,22 @@ static int tm_hidden(Value b, int p) {
   return zxv_truth(tm_style(b, p, zx("gtk_invisible"), zx_bool(0)));
 }
 
-static Value tm_visible(Value b, int x, int y) {
+static Value tm_object(Value b, int p) {
+  Value objects = member_list(b, zx("embedded"));
+  for (int i = 0; i < zxv_length(objects); i++) {
+    Value obj = zx_get(objects, i);
+    if (zx_number(zx_get(obj, "offset")) == p) {
+      return obj;
+    }
+  }
+  return zx_null();
+}
+
+static Value tm_extract(Value b, int x, int y, int visible, int text_only) {
   Value text = text_of(b), out = zx("");
   int start = x;
   for (int i = x; i < y; i++) {
-    if (tm_hidden(b, i)) {
+    if ((visible && tm_hidden(b, i)) || (text_only && zxv_truth(tm_object(b, i)))) {
       if (start < i) {
         out = zx_join(out, character_slice(text, start, i));
       }
@@ -269,21 +280,26 @@ static Value tm_visible(Value b, int x, int y) {
   return zx_join(out, character_slice(text, start, y));
 }
 
+static Value tm_visible(Value b, int x, int y) {
+  return tm_extract(b, x, y, 1, 0);
+}
+
 static Value api_text_iter_get_visible_text(Value a, Value end) {
   int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end);
-  return tm_visible(api_text_iter_get_buffer(a), x < y ? x : y, x < y ? y : x);
+  return tm_extract(api_text_iter_get_buffer(a), x < y ? x : y, x < y ? y : x, 1, 1);
 }
 
 static Value api_text_buffer_get_slice(Value b, Value a, Value end, Value hidden) {
-  return api_text_buffer_get_text(b, a, end, hidden);
+  int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end);
+  return tm_extract(b, x < y ? x : y, x < y ? y : x, !zxv_truth(hidden), 0);
 }
 
 static Value api_text_iter_get_slice(Value a, Value end) {
-  return api_text_iter_get_text(a, end);
+  return api_text_buffer_get_slice(api_text_iter_get_buffer(a), a, end, zx_bool(1));
 }
 
 static Value api_text_iter_get_visible_slice(Value a, Value end) {
-  return api_text_iter_get_visible_text(a, end);
+  return api_text_buffer_get_slice(api_text_iter_get_buffer(a), a, end, zx_bool(0));
 }
 
 static Value api_text_mark_get_name(Value m) {
@@ -433,6 +449,17 @@ static int tm_shift(int p, int x, int removed, int added, int right) {
 }
 
 static void tm_edit(Value b, int start, int removed, int added) {
+  Value objects = member_list(b, zx("embedded"));
+  for (int i = zxv_length(objects) - 1; i >= 0; i--) {
+    Value obj = zx_get(objects, i);
+    int p = zx_number(zx_get(obj, "offset"));
+    if (p >= start && p < start + removed) {
+      zx_set(obj, "deleted", zx_bool(1));
+      zxv_splice(objects, i, 1, zxv_undefined());
+    } else if (p >= start) {
+      zx_set(obj, "offset", p + added - removed);
+    }
+  }
   Value marks = zx_get(b, "marks");
   for (int i = 0; i < zxv_length(marks); i++) {
     Value m = zx_get(marks, i);
@@ -745,6 +772,7 @@ static Value api_text_iter_backward_visible_lines(Value it, double n) {
 
 static Value api_text_buffer_create_tag(Value b, Value name, Value properties) {
   Value tag = api_text_tag_new(name);
+  zx_set(tag, "attributes", properties);
   if (zxv_truth(properties)) {
     Value keys = zxv_property_keys(properties);
     for (int i = 0; i < zxv_length(keys); i++) {
@@ -1074,12 +1102,14 @@ static Value tm_search(Value it, Value needle, int flags, Value limit, int dir) 
     needle = tm_fold(needle);
   }
   for (int x = dir > 0 ? lo : hi - 1; x >= lo && x < hi; x += dir) {
-    if ((flags & 1) && tm_hidden(b, x)) {
+    if (((flags & 1) && tm_hidden(b, x)) ||
+        ((flags & 2) && zxv_truth(tm_object(b, x)))) {
       continue;
     }
     Value part = zx("");
     for (int y = x; y < hi; y++) {
-      if ((flags & 1) && tm_hidden(b, y)) {
+      if (((flags & 1) && tm_hidden(b, y)) ||
+          ((flags & 2) && zxv_truth(tm_object(b, y)))) {
         continue;
       }
       part = zx_join(part, character_slice(text, y, y + 1));
@@ -1104,4 +1134,443 @@ static Value api_text_iter_forward_search(Value it, Value needle, double flags,
 static Value api_text_iter_backward_search(Value it, Value needle, double flags,
                                            Value limit) {
   return tm_search(it, needle, flags, limit, -1);
+}
+
+// Keep the replacement character in slices. A literal U+FFFC has no record
+// and therefore also survives get_text and GTK_TEXT_SEARCH_TEXT_ONLY.
+static Value api_text_child_anchor_new(void) {
+  return zx_props("gtkClass", "GtkTextChildAnchor", "widgets", zx_array());
+}
+
+static Value api_text_child_anchor_get_deleted(Value anchor) {
+  return control_get(anchor, zx("deleted"), zx_bool(0));
+}
+
+static Value api_text_child_anchor_get_widgets(Value anchor) {
+  return member_copy(anchor, zx("widgets"));
+}
+
+static void tm_embed(Value b, Value it, Value obj) {
+  int p = api_text_iter_get_offset(it);
+  api_text_buffer_insert(b, it, zx("￼"), -1);
+  zx_set(obj, "offset", p);
+  zx_set(obj, "buffer", b);
+  zxv_append(member_list(b, zx("embedded")), obj);
+}
+
+static void api_text_buffer_insert_child_anchor(Value b, Value it, Value anchor) {
+  if (!zxv_truth(zx_get(anchor, "buffer"))) {
+    tm_embed(b, it, anchor);
+  }
+}
+
+static Value api_text_buffer_create_child_anchor(Value b, Value it) {
+  Value anchor = api_text_child_anchor_new();
+  api_text_buffer_insert_child_anchor(b, it, anchor);
+  return anchor;
+}
+
+static Value api_text_buffer_get_iter_at_child_anchor(Value b, Value anchor) {
+  if (!zx_equal(zx_get(anchor, "buffer"), b) ||
+      zxv_truth(api_text_child_anchor_get_deleted(anchor))) {
+    return zx_null();
+  }
+  return api_text_buffer_get_iter_at_offset(b, zx_number(zx_get(anchor, "offset")));
+}
+
+static void api_text_buffer_insert_pixbuf(Value b, Value it, Value image) {
+  tm_embed(b, it, zx_props("pixbuf", image));
+}
+
+static Value api_text_iter_get_child_anchor(Value it) {
+  Value obj = tm_object(api_text_iter_get_buffer(it), api_text_iter_get_offset(it));
+  return zxv_truth(obj) && !zxv_truth(zx_get(obj, "pixbuf")) ? obj : zx_null();
+}
+
+static Value api_text_iter_get_pixbuf(Value it) {
+  Value obj = tm_object(api_text_iter_get_buffer(it), api_text_iter_get_offset(it));
+  return zxv_truth(obj) ? control_get(obj, zx("pixbuf"), zx_null()) : zx_null();
+}
+
+static Value api_text_iter_get_attributes(Value it, Value attrs) {
+  Value tags = api_text_iter_get_tags(it);
+  for (int i = 0; i < zxv_length(tags); i++) {
+    Value props = zx_get(zx_get(tags, i), "attributes");
+    if (!zxv_truth(props)) {
+      continue;
+    }
+    Value keys = zxv_property_keys(props);
+    for (int j = 0; j < zxv_length(keys); j++) {
+      Value key = zx_get(keys, j);
+      zx_set(attrs, key, zx_get(props, key));
+    }
+  }
+  return zx_bool(zxv_length(tags) > 0);
+}
+
+static Value api_text_tag_event(Value tag, Value object, Value event, Value it) {
+  Value handlers = member_copy(tag, zx("handlers"));
+  for (int after = 0; after < 2; after++) {
+    for (int i = 0; i < zxv_length(handlers); i++) {
+      Value h = zx_get(handlers, i);
+      if (zx_equal(zx_get(h, "name"), zx("event")) &&
+          !zxv_truth(zx_get(h, "blocked")) && zxv_truth(zx_get(h, "after")) == after &&
+          zxv_truth(zx_call(zx_get(h, "callback"), tag, object, event, it,
+                            zx_get(h, "data")))) {
+        return zx_bool(1);
+      }
+    }
+  }
+  return zx_bool(0);
+}
+
+// GTK's text buffer wire format starts with a 26-byte section identifier
+// and a big-endian byte length. The XML body is UTF-8, not ZX string units.
+static Value tm_mime(Value name) {
+  Value base = zx("application/x-gtk-text-buffer-rich-text");
+  return zxv_is_string(name) ? zx_join(base, ";format=", name) : base;
+}
+
+static Value tm_xml(Value s, int decode) {
+  Value entities = zx_list("&amp;", "&lt;", "&gt;", "&quot;", "&apos;"),
+        symbols = zx("&<>\"'"), out = zx("");
+  int start = 0;
+  for (int i = 0; i < zxv_length(s); i++) {
+    if (decode && zxv_char_code(s, i) != 38) {
+      continue;
+    }
+    for (int j = 0; j < 5; j++) {
+      Value entity = zx_get(entities, j), symbol = zxv_units(symbols, j, 1),
+            from = decode ? entity : symbol;
+      if (i + zxv_length(from) <= zxv_length(s) &&
+          zx_equal(zxv_units(s, i, zxv_length(from)), from)) {
+        out = zx_join(out, zxv_units(s, start, i - start), decode ? symbol : entity);
+        i += zxv_length(from) - 1;
+        start = i + 1;
+        break;
+      }
+    }
+  }
+  return zx_join(out, zxv_units(s, start, zxv_length(s) - start));
+}
+
+static Value tm_tag_xml(Value tag) {
+  Value name = zx_get(tag, "gtk_name"), props = zx_get(tag, "attributes");
+  if (!zxv_is_string(name)) {
+    return zx_null();
+  }
+  Value xml = zx_join("  <tag name=\"", tm_xml(name, 0), "\" priority=\"",
+                      zxv_to_string(zx_get(tag, "gtk_priority")), "\">\n");
+  Value keys = zx_list("editable", "invisible");
+  for (int i = 0; i < 2; i++) {
+    Value key = zx_get(keys, i), v = zx_get(tag, zx_join("gtk_", key));
+    if (!zx_equal(v, zxv_undefined())) {
+      xml = zx_join(xml, "   <attr name=\"", key, "\" type=\"gboolean\" value=\"",
+                    zxv_truth(v) ? zx("TRUE") : zx("FALSE"), "\" />\n");
+    }
+  }
+  if (zxv_truth(props) && zxv_length(zxv_property_keys(props)) > 2) {
+    return zx_null();
+  }
+  return zx_join(xml, "  </tag>\n");
+}
+
+static Value tm_encode(Value b, Value a, Value end) {
+  int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end);
+  Value text = zx(""), defs = zx(""), used = zx_array(), open = zx_array(),
+        it = api_text_iter_copy(a);
+  int run = x;
+  for (int p = x; p <= y; p++) {
+    if (p < y && zxv_truth(tm_object(b, p))) {
+      return zx_null();
+    }
+    api_text_iter_set_offset(it, p);
+    Value tags = p == y ? zx_array() : api_text_iter_get_tags(it);
+    int same = 0;
+    while (same < zxv_length(tags) && same < zxv_length(open) &&
+           zx_equal(zx_get(tags, same), zx_get(open, same))) {
+      same++;
+    }
+    if (p < y && same == zxv_length(tags) && same == zxv_length(open)) {
+      continue;
+    }
+    text = zx_join(text, tm_xml(character_slice(text_of(b), run, p), 0));
+    run = p;
+    for (int i = same; i < zxv_length(open); i++) {
+      text = zx_join(text, "</apply_tag>");
+    }
+    for (int i = same; i < zxv_length(tags); i++) {
+      Value tag = zx_get(tags, i);
+      if (zxv_index(used, tag, 0) < 0) {
+        Value declaration = tm_tag_xml(tag);
+        if (!zxv_truth(declaration)) {
+          return zx_null();
+        }
+        defs = zx_join(defs, declaration);
+        zxv_append(used, tag);
+      }
+      text = zx_join(text, "<apply_tag name=\"", tm_xml(zx_get(tag, "gtk_name"), 0),
+                     "\">");
+    }
+    open = tags;
+  }
+  Value xml = zx_join(" <text_view_markup>\n <tags>\n", defs, " </tags>\n<text>", text,
+                      "</text>\n</text_view_markup>\n"),
+        encode = zx_import("ziran/text/utf8.c", "encodeUtf8"),
+        bytes = zx_call(encode, xml),
+        out = zx_call(encode, "GTKTEXTBUFFERCONTENTS-0001");
+  int size = zxv_length(bytes);
+  for (int shift = 24; shift >= 0; shift -= 8) {
+    zxv_append(out, zx((size >> shift) & 255));
+  }
+  for (int i = 0; i < size; i++) {
+    zxv_append(out, zx_get(bytes, i));
+  }
+  return out;
+}
+
+static int tm_locate(Value s, Value needle, int start) {
+  for (int i = start; i + zxv_length(needle) <= zxv_length(s); i++) {
+    if (zxv_char_code(s, i) == zxv_char_code(needle, 0) &&
+        zx_equal(zxv_units(s, i, zxv_length(needle)), needle)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+static Value tm_attr(Value element, Value key) {
+  int i = tm_locate(element, zx_join(" ", key, "=\""), 0);
+  if (i < 0) {
+    return zx_null();
+  }
+  i += zxv_length(key) + 3;
+  int end = tm_locate(element, zx("\""), i);
+  return end < 0 ? zx_null() : tm_xml(zxv_units(element, i, end - i), 1);
+}
+
+static Value tm_decode(Value b, Value it, Value data, int length, int create) {
+  if (length < 30 || length > zxv_length(data)) {
+    return zx_bool(0);
+  }
+  Value decode = zx_import("ziran/text/utf8.c", "decodeUtf8");
+  if (!zx_equal(zx_call(decode, zxv_range(data, 0, 26)),
+                zx("GTKTEXTBUFFERCONTENTS-0001"))) {
+    return zx_bool(0);
+  }
+  double size = 0;
+  for (int i = 26; i < 30; i++) {
+    size = size * 256 + zx_number(zx_get(data, i));
+  }
+  if (size != length - 30) {
+    return zx_bool(0);
+  }
+  Value xml = zx_call(decode, zxv_range(data, 30, length));
+  if (!zxv_is_string(xml)) {
+    return zx_bool(0);
+  }
+  int pos = tm_locate(xml, zx("<text>"), 0), end = tm_locate(xml, zx("</text>"), 0);
+  if (pos < 0 || end < pos) {
+    return zx_bool(0);
+  }
+  Value props = zx_object(), pending = zx_array(), stack = zx_array(), text = zx(""),
+        table = zx_get(b, "table");
+  int def = tm_locate(xml, zx("<tag "), 0);
+  while (def >= 0 && def < pos) {
+    int close = tm_locate(xml, zx("</tag>"), def);
+    if (close < 0 || close > pos) {
+      return zx_bool(0);
+    }
+    Value body = zxv_units(xml, def, close - def), name = tm_attr(body, zx("name")),
+          attrs = zx_object();
+    if (!zxv_is_string(name)) {
+      return zx_bool(0);
+    }
+    int attr = tm_locate(body, zx("<attr "), 0);
+    while (attr >= 0) {
+      int stop = tm_locate(body, zx("/>"), attr);
+      if (stop < 0) {
+        return zx_bool(0);
+      }
+      Value element = zxv_units(body, attr, stop - attr),
+            key = tm_attr(element, zx("name")), v = tm_attr(element, zx("value"));
+      if (!zx_equal(key, zx("invisible")) && !zx_equal(key, zx("editable"))) {
+        return zx_bool(0);
+      }
+      zx_set(attrs, key, zx_bool(zx_equal(v, zx("TRUE"))));
+      attr = tm_locate(body, zx("<attr "), stop);
+    }
+    zx_set(props, name, attrs);
+    def = tm_locate(xml, zx("<tag "), close);
+  }
+  pos += 6;
+  while (pos < end) {
+    int next = tm_locate(xml, zx("<"), pos);
+    if (next < 0 || next > end) {
+      return zx_bool(0);
+    }
+    text = zx_join(text, tm_xml(zxv_units(xml, pos, next - pos), 1));
+    if (next == end) {
+      break;
+    }
+    int stop = tm_locate(xml, zx(">"), next);
+    if (stop < 0 || stop >= end) {
+      return zx_bool(0);
+    }
+    Value node = zxv_units(xml, next, stop - next + 1);
+    int offset = a_offset(text, -1, 1);
+    if (zx_equal(node, zx("</apply_tag>"))) {
+      int last = zxv_length(stack) - 1;
+      if (last < 0) {
+        return zx_bool(0);
+      }
+      Value item = zx_get(stack, last);
+      zx_set(item, "end", offset);
+      zxv_append(pending, item);
+      zxv_splice(stack, last, 1, zxv_undefined());
+    } else {
+      Value name = tm_attr(node, zx("name"));
+      if (tm_locate(node, zx("<apply_tag "), 0) != 0 || !zxv_is_string(name) ||
+          (!zxv_truth(api_text_tag_table_lookup(table, name)) &&
+           (!create || !zxv_truth(zx_get(props, name))))) {
+        return zx_bool(0);
+      }
+      zxv_append(stack, zx_props("name", name, "start", offset));
+    }
+    pos = stop + 1;
+  }
+  if (zxv_length(stack)) {
+    return zx_bool(0);
+  }
+  int base = api_text_iter_get_offset(it);
+  api_text_buffer_insert(b, it, text, -1);
+  for (int i = 0; i < zxv_length(pending); i++) {
+    Value item = zx_get(pending, i), name = zx_get(item, "name"),
+          tag = api_text_tag_table_lookup(table, name);
+    if (!zxv_truth(tag)) {
+      tag = api_text_buffer_create_tag(b, name, zx_get(props, name));
+    }
+    tm_change(b, tag, base + zx_number(zx_get(item, "start")),
+              base + zx_number(zx_get(item, "end")), 1);
+  }
+  return zx_bool(1);
+}
+
+static Value tm_registry(Value b, Value key) {
+  if (zx_equal(key, zx("serializers")) && !zxv_truth(zx_get(b, key))) {
+    zx_set(b, key,
+           zx_list(zx_props("gtk_name", tm_mime(zx_null()), "builtin", zx_bool(1))));
+  }
+  return member_list(b, key);
+}
+
+// MIME strings are the portable atom identity. A format's user data belongs
+// to its registration and is released on replacement or removal.
+static Value tm_format(Value b, Value key, Value mime) {
+  return tm_named(tm_registry(b, key), mime);
+}
+
+static void tm_unregister(Value b, Value key, Value mime) {
+  Value format = tm_format(b, key, mime);
+  if (zxv_truth(format)) {
+    member_remove(b, key, format);
+    Value destroy = zx_get(format, "destroy");
+    if (zxv_truth(destroy)) {
+      zx_call(destroy, zx_get(format, "data"));
+    }
+  }
+}
+
+static Value tm_register(Value b, Value key, Value mime, Value fn, Value data,
+                         Value destroy) {
+  tm_unregister(b, key, mime);
+  zxv_append(tm_registry(b, key), zx_props("gtk_name", mime, "fn", fn, "data", data,
+                                           "destroy", destroy, "create", zx_bool(0)));
+  return mime;
+}
+
+static Value tm_formats(Value b, Value key) {
+  Value out = zx_array(), items = tm_registry(b, key);
+  for (int i = 0; i < zxv_length(items); i++) {
+    zxv_append(out, zx_get(zx_get(items, i), "gtk_name"));
+  }
+  return out;
+}
+
+static Value api_text_buffer_register_serialize_format(Value b, Value mime, Value fn,
+                                                       Value data, Value destroy) {
+  return tm_register(b, zx("serializers"), mime, fn, data, destroy);
+}
+
+static Value api_text_buffer_register_deserialize_format(Value b, Value mime, Value fn,
+                                                         Value data, Value destroy) {
+  return tm_register(b, zx("deserializers"), mime, fn, data, destroy);
+}
+
+static void api_text_buffer_unregister_serialize_format(Value b, Value mime) {
+  tm_unregister(b, zx("serializers"), mime);
+}
+
+static void api_text_buffer_unregister_deserialize_format(Value b, Value mime) {
+  tm_unregister(b, zx("deserializers"), mime);
+}
+
+static Value api_text_buffer_get_serialize_formats(Value b) {
+  return tm_formats(b, zx("serializers"));
+}
+
+static Value api_text_buffer_get_deserialize_formats(Value b) {
+  return tm_formats(b, zx("deserializers"));
+}
+
+static void api_text_buffer_deserialize_set_can_create_tags(Value b, Value mime,
+                                                            Value allow) {
+  Value format = tm_format(b, zx("deserializers"), mime);
+  if (zxv_truth(format)) {
+    zx_set(format, "create", allow);
+  }
+}
+
+static Value api_text_buffer_deserialize_get_can_create_tags(Value b, Value mime) {
+  Value format = tm_format(b, zx("deserializers"), mime);
+  return zxv_truth(format) ? zx_get(format, "create") : zx_bool(0);
+}
+
+static Value api_text_buffer_serialize(Value b, Value content, Value mime, Value a,
+                                       Value end) {
+  Value format = tm_format(b, zx("serializers"), mime);
+  if (!zxv_truth(format)) {
+    return zx_null();
+  }
+  if (zxv_truth(zx_get(format, "builtin"))) {
+    return tm_encode(content, a, end);
+  }
+  return zx_call(zx_get(format, "fn"), b, content, a, end, zx_get(format, "data"));
+}
+
+static Value api_text_buffer_deserialize(Value b, Value content, Value mime, Value it,
+                                         Value data, double length) {
+  Value format = tm_format(b, zx("deserializers"), mime);
+  if (!zxv_truth(format)) {
+    return zx_bool(0);
+  }
+  if (zxv_truth(zx_get(format, "builtin"))) {
+    return tm_decode(content, it, data, length, zxv_truth(zx_get(format, "create")));
+  }
+  return zx_call(zx_get(format, "fn"), b, content, it, data, length,
+                 zx_get(format, "create"), zx_get(format, "data"));
+}
+
+static Value tm_tagset(Value b, Value key, Value name) {
+  Value mime = tm_register(b, key, tm_mime(name), zx_null(), zx_null(), zx_null());
+  zx_set(tm_format(b, key, mime), "builtin", zx_bool(1));
+  return mime;
+}
+
+static Value api_text_buffer_register_serialize_tagset(Value b, Value name) {
+  return tm_tagset(b, zx("serializers"), name);
+}
+
+static Value api_text_buffer_register_deserialize_tagset(Value b, Value name) {
+  return tm_tagset(b, zx("deserializers"), name);
 }

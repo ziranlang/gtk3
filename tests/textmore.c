@@ -27,6 +27,28 @@ static void boolean(const char *expr, int expected, int pos) {
     number("m.gtk_text_iter_get_offset(j)", gtk_text_iter_get_offset(&j), p);          \
   } while (0)
 
+static guint8 *encode(GtkTextBuffer *reg, GtkTextBuffer *content, const GtkTextIter *a,
+                      const GtkTextIter *z, gsize *len, gpointer data) {
+  (void)reg;
+  (void)data;
+  char *text = gtk_text_buffer_get_text(content, a, z, TRUE);
+  *len = strlen(text);
+  return (guint8 *)text;
+}
+
+static gboolean decode(GtkTextBuffer *reg, GtkTextBuffer *content, GtkTextIter *it,
+                       const guint8 *data, gsize len, gboolean create, gpointer user,
+                       GError **error) {
+  (void)reg;
+  (void)user;
+  (void)error;
+  if (!create) {
+    return FALSE;
+  }
+  gtk_text_buffer_insert(content, it, (const char *)data, len);
+  return TRUE;
+}
+
 int main(int argc, char **argv) {
   gtk_init(&argc, &argv);
   GtkTextBuffer *b = gtk_text_buffer_new(NULL);
@@ -128,6 +150,111 @@ int main(int argc, char **argv) {
        ",4,null);");
   number("m.gtk_text_iter_get_offset(match.start)", gtk_text_iter_get_offset(&a), 0);
   number("m.gtk_text_iter_get_offset(match.end)", gtk_text_iter_get_offset(&z), 0);
+  gtk_text_buffer_set_text(b, "ab", -1);
+  gtk_text_buffer_get_iter_at_offset(b, &i, 1);
+  GtkTextChildAnchor *anchor = gtk_text_buffer_create_child_anchor(b, &i);
+  g_object_ref(anchor);
+  GdkPixbuf *pix = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, 1, 1);
+  gtk_text_buffer_insert_pixbuf(b, &i, pix);
+  puts(
+      "m.gtk_text_buffer_set_text(b,'ab',-1);i=m.gtk_text_buffer_get_iter_at_offset(b,"
+      "1);const "
+      "anchor=m.gtk_text_buffer_create_child_anchor(b,i),pix={};m.gtk_text_buffer_"
+      "insert_pixbuf(b,i,pix);a=m.gtk_text_buffer_get_start_iter(b);z=m.gtk_text_"
+      "buffer_get_end_iter(b);i=m.gtk_text_buffer_get_iter_at_child_anchor(b,anchor);");
+  gtk_text_buffer_get_bounds(b, &a, &z);
+  gtk_text_buffer_get_iter_at_child_anchor(b, &i, anchor);
+  number("m.gtk_text_iter_get_offset(i)", gtk_text_iter_get_offset(&i), 0);
+  boolean("m.gtk_text_iter_get_child_anchor(i)===anchor",
+          gtk_text_iter_get_child_anchor(&i) == anchor, 0);
+  gtk_text_iter_forward_char(&i);
+  puts("m.gtk_text_iter_forward_char(i);");
+  boolean("m.gtk_text_iter_get_pixbuf(i)===pix", gtk_text_iter_get_pixbuf(&i) == pix,
+          0);
+  char *slice = gtk_text_iter_get_slice(&a, &z),
+       *plain = gtk_text_iter_get_text(&a, &z);
+  printf("if(m.gtk_text_iter_get_slice(a,z)!=='%s'||m.gtk_text_iter_get_text(a,z)!=='%"
+         "s')throw new Error('embedded');\n",
+         slice, plain);
+  g_free(slice);
+  g_free(plain);
+  gtk_text_buffer_set_text(b, "abc", -1);
+  puts("m.gtk_text_buffer_set_text(b,'abc',-1);");
+  boolean("m.gtk_text_child_anchor_get_deleted(anchor)",
+          gtk_text_child_anchor_get_deleted(anchor), 0);
+  g_object_unref(anchor);
+  g_object_unref(pix);
+  GdkAtom mime =
+      gtk_text_buffer_register_serialize_format(b, "text/x-test", encode, NULL, NULL);
+  gtk_text_buffer_register_deserialize_format(b, "text/x-test", decode, NULL, NULL);
+  puts("const "
+       "mime=m.gtk_text_buffer_register_serialize_format(b,'text/"
+       "x-test',(r:any,c:any,x:any,y:any,d:any)=>m.gtk_text_buffer_get_text(c,x,y,true)"
+       ",null,null);m.gtk_"
+       "text_buffer_register_deserialize_format(b,mime,(r:any,c:any,it:any,data:any,"
+       "len:number,create:any,d:any)=>{if("
+       "!create)return false;m.gtk_text_buffer_insert(c,it,data,len);return "
+       "true;},null,null);");
+  int count = 0;
+  g_free(gtk_text_buffer_get_serialize_formats(b, &count));
+  number("m.gtk_text_buffer_get_serialize_formats(b).length", count, 0);
+  gtk_text_buffer_deserialize_set_can_create_tags(b, mime, TRUE);
+  puts("m.gtk_text_buffer_deserialize_set_can_create_tags(b,mime,true);");
+  boolean("m.gtk_text_buffer_deserialize_get_can_create_tags(b,mime)",
+          gtk_text_buffer_deserialize_get_can_create_tags(b, mime), 0);
+  gtk_text_buffer_get_bounds(b, &a, &z);
+  gsize len;
+  guint8 *data = gtk_text_buffer_serialize(b, b, mime, &a, &z, &len);
+  puts("a=m.gtk_text_buffer_get_start_iter(b);z=m.gtk_text_buffer_get_end_iter(b);"
+       "const encoded=m.gtk_text_buffer_serialize(b,b,mime,a,z);");
+  boolean("m.gtk_text_buffer_deserialize(b,b,mime,z,encoded,encoded.length)",
+          gtk_text_buffer_deserialize(b, b, mime, &z, data, len, NULL), 0);
+  g_free(data);
+  number("m.gtk_text_buffer_get_char_count(b)", gtk_text_buffer_get_char_count(b), 0);
+  gtk_text_buffer_unregister_serialize_format(b, mime);
+  puts("m.gtk_text_buffer_unregister_serialize_format(b,mime);");
+  g_free(gtk_text_buffer_get_serialize_formats(b, &count));
+  number("m.gtk_text_buffer_get_serialize_formats(b).length", count, 0);
+  gtk_text_buffer_set_text(b, "a<&é", -1);
+  gtk_text_buffer_get_iter_at_offset(b, &a, 1);
+  gtk_text_buffer_get_iter_at_offset(b, &z, 3);
+  gtk_text_buffer_apply_tag(b, t, &a, &z);
+  gtk_text_buffer_get_bounds(b, &a, &z);
+  mime = gtk_text_buffer_register_serialize_tagset(b, "sample");
+  data = gtk_text_buffer_serialize(b, b, mime, &a, &z, &len);
+  puts("m.gtk_text_buffer_set_text(b,'a<&é',-1);m.gtk_text_buffer_apply_tag(b,t,m.gtk_"
+       "text_buffer_get_iter_at_offset(b,1),m.gtk_text_buffer_get_iter_at_offset(b,3));"
+       "const rich=m.gtk_text_buffer_register_serialize_tagset(b,'sample');const "
+       "bytes=m.gtk_text_buffer_serialize(b,b,rich,m.gtk_text_buffer_get_start_iter(b),"
+       "m.gtk_text_buffer_get_end_iter(b));");
+  printf("const nativeBytes=[");
+  for (gsize k = 0; k < len; k++) {
+    printf("%u,", data[k]);
+  }
+  puts("];if(bytes.length!==nativeBytes.length)throw new Error('size "
+       "'+bytes.length);for(let "
+       "k=0;k<bytes.length;k++){if(bytes[k]!==nativeBytes[k])throw new Error('wire "
+       "'+k);}");
+  GtkTextBuffer *dest = gtk_text_buffer_new(NULL);
+  gtk_text_buffer_get_start_iter(dest, &i);
+  gtk_text_buffer_register_deserialize_tagset(dest, "sample");
+  gtk_text_buffer_deserialize_set_can_create_tags(dest, mime, TRUE);
+  puts("const "
+       "dest=m.gtk_text_buffer_new(null);m.gtk_text_buffer_register_deserialize_tagset("
+       "dest,'sample');m.gtk_text_buffer_deserialize_set_can_create_tags(dest,rich,"
+       "true);");
+  boolean("m.gtk_text_buffer_deserialize(dest,dest,rich,m.gtk_text_buffer_get_start_"
+          "iter(dest),nativeBytes,nativeBytes.length)",
+          gtk_text_buffer_deserialize(dest, dest, mime, &i, data, len, NULL), 0);
+  gtk_text_buffer_get_bounds(dest, &a, &z);
+  visible = gtk_text_buffer_get_text(dest, &a, &z, FALSE);
+  printf(
+      "if(m.gtk_text_buffer_get_text(dest,m.gtk_text_buffer_get_start_iter(dest),m.gtk_"
+      "text_buffer_get_end_iter(dest),false)!=='%s')throw new Error('decoded');\n",
+      visible);
+  g_free(visible);
+  g_free(data);
+  g_object_unref(dest);
   puts("print('GTK 3.24.49 text differential passed');}");
   g_object_unref(b);
   return 0;
