@@ -9,6 +9,10 @@
     "view": {
       "source": "view.c",
       "kind": "library"
+    },
+    "gdk": {
+      "source": "gdk.c",
+      "kind": "library"
     }
   },
   "assets": [
