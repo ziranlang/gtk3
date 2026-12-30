@@ -20,7 +20,32 @@ const w = g.gtk_button_new(),
   s = g.gtk_style_context_get_screen(c),
   p = g.gtk_css_provider_new(),
   q = g.gtk_css_provider_new();
+
+function section(s: any) {
+  while (s) {
+    print(
+      g.gtk_css_section_get_section_type(s),
+      g.gtk_css_section_get_start_line(s),
+      g.gtk_css_section_get_start_position(s),
+      g.gtk_css_section_get_end_line(s),
+      g.gtk_css_section_get_end_position(s),
+      g.gtk_css_section_get_file(s) ? 1 : 0
+    );
+    s = g.gtk_css_section_get_parent(s);
+  }
+}
+
+const handler = g.g_signal_connect(
+  p,
+  "parsing-error",
+  (_p: any, s: any, error: any) => {
+    print(error.code);
+    section(s);
+  },
+  null
+);
 print(g.gtk_css_provider_load_from_data(p, "button { color: nope; }", -1) ? 1 : 0);
+g.g_signal_handler_disconnect(p, handler);
 print(
   g.gtk_css_provider_load_from_data(
     p,
@@ -32,6 +57,7 @@ print(
 );
 g.gtk_style_context_add_class(c, "hot");
 g.gtk_style_context_add_provider(c, p, 800);
+section(g.gtk_style_context_get_section(c, "color"));
 color(g.gtk_style_context_get_color(c, 0));
 color(g.gtk_style_context_get_color(c, 2));
 color(g.gtk_style_context_get_background_color(c, 0));
@@ -70,6 +96,7 @@ const mix = g.gtk_symbolic_color_new_mix(name, t, 0.25),
   alpha = g.gtk_symbolic_color_new_alpha(mix, 0.5);
 print(g.gtk_symbolic_color_to_string(alpha));
 color(g.gtk_symbolic_color_resolve(alpha, x));
+color(g.gtk_symbolic_color_resolve(g.gtk_symbolic_color_new_shade(r, 0.6), x));
 g.gtk_style_properties_clear(x);
 print(g.gtk_style_properties_lookup_color(x, "hot") === r ? 1 : 0);
 const theme = g.gtk_css_provider_get_named("Adwaita", null);
@@ -90,6 +117,7 @@ write_stylesheet();
 const path = "styles.css";
 print(g.gtk_css_provider_load_from_path(p, path) ? 1 : 0);
 print(g.gtk_css_provider_load_from_file(p, { path: path }) ? 1 : 0);
+section(g.gtk_style_context_get_section(c, "padding-left"));
 const values = g.gtk_style_context_get(c, 0, ["min-height", "color"]);
 print(g.gtk_style_context_get_style(c, "focus-line-width"), values["min-height"]);
 color(values.color);
@@ -125,3 +153,25 @@ for (const key of [
 ]) {
   color(g.gtk_style_context_lookup_color(c, key));
 }
+const parent = g.gtk_box_new(1, 0),
+  label = g.gtk_label_new("Text");
+g.gtk_container_add(parent, label);
+g.gtk_widget_set_name(parent, "parent");
+const child = g.gtk_widget_get_style_context(label);
+g.gtk_css_provider_load_from_data(
+  q,
+  "box#parent {color: #334455;} box > label {padding:2px 3px;}",
+  -1
+);
+g.gtk_style_context_add_provider_for_screen(s, q, 900);
+color(g.gtk_style_context_get_color(child, 0));
+box(g.gtk_style_context_get_padding(child, 0));
+g.gtk_style_context_remove_provider_for_screen(s, q);
+g.gtk_css_provider_load_from_data(
+  q,
+  "@define-color test #806040; label {color:lighter(@test); background-color: darker(@test);}",
+  -1
+);
+g.gtk_style_context_add_provider(child, q, 900);
+color(g.gtk_style_context_get_color(child, 0));
+color(g.gtk_style_context_get_background_color(child, 0));

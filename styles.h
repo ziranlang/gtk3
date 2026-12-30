@@ -290,6 +290,14 @@ static Value css_parse_color(char *s, int depth) {
     return api_symbolic_color_new_literal(
         css_rgba(channels[0], channels[1], channels[2], channels[3]));
   }
+  if (count == 1 && (zx_equal(fn, "lighter") || zx_equal(fn, "darker"))) {
+    char *operand = zxv_utf8(zx_get(args, 0));
+    Value base = css_parse_color(operand, depth + 1);
+    free(operand);
+    return zxv_truth(base)
+               ? api_symbolic_color_new_shade(base, zx_equal(fn, "lighter") ? 1.3 : .7)
+               : zx_null();
+  }
   int mix = zx_equal(fn, "mix");
   if (count != (mix ? 3 : 2)) {
     return zx_null();
@@ -410,7 +418,7 @@ static int css_declare(Value d, Value k, Value v) {
     if (!zxv_truth(c)) {
       return 0;
     }
-    v = api_symbolic_color_to_string(c);
+    v = c;
   } else if (css_suffix(k, zx("width")) || css_suffix(k, zx("height")) ||
              css_suffix(k, zx("left")) || css_suffix(k, zx("right")) ||
              css_suffix(k, zx("top")) || css_suffix(k, zx("bottom"))) {
@@ -436,7 +444,64 @@ static Value api_css_provider_new(void) {
                   zx_object());
 }
 
-static int css_sheet(Value p, char *s) {
+// GTK reports zero-based byte offsets within each source line. Keep the
+// line starts once per document, even when UTF-8 contains multibyte text.
+static Value css_section(Value doc, Value parent, int type, int start, int end) {
+  return zx_props("lines", zx_get(doc, "lines"), "file", zx_get(doc, "file"), "parent",
+                  parent, "sectionType", type, "start", start, "end", end);
+}
+
+static double api_css_section_get_section_type(Value section) {
+  return metric(section, zx("sectionType"));
+}
+
+static Value api_css_section_get_parent(Value section) {
+  return zx_get(section, "parent");
+}
+
+static Value api_css_section_get_file(Value section) {
+  return zx_get(section, "file");
+}
+
+static double css_location(Value section, Value key, int column) {
+  Value lines = zx_get(section, "lines");
+  int pos = metric(section, key), low = 0, high = zxv_length(lines);
+  while (high - low > 1) {
+    int mid = low + (high - low) / 2;
+    if (zx_number(zx_get(lines, mid)) <= pos) {
+      low = mid;
+    } else {
+      high = mid;
+    }
+  }
+  return column ? pos - zx_number(zx_get(lines, low)) : low;
+}
+
+static double api_css_section_get_start_line(Value section) {
+  return css_location(section, zx("start"), 0);
+}
+
+static double api_css_section_get_end_line(Value section) {
+  return css_location(section, zx("end"), 0);
+}
+
+static double api_css_section_get_start_position(Value section) {
+  return css_location(section, zx("start"), 1);
+}
+
+static double api_css_section_get_end_position(Value section) {
+  return css_location(section, zx("end"), 1);
+}
+
+static int css_sheet(Value p, char *s, Value file) {
+  Value lines = zx_list(zx(0));
+  for (int j = 0; s[j]; j++) {
+    if (s[j] == '\n') {
+      zxv_append(lines, zx(j + 1));
+    }
+  }
+  Value doc = zx_props("lines", lines, "file", file, "parent", zx_null(), "sectionType",
+                       0, "start", 0, "end", 0);
   int i = 0, ok = 1;
   while (s[i]) {
     if (s[i] == '/' && s[i + 1] == '*') {
@@ -486,7 +551,8 @@ static int css_sheet(Value p, char *s) {
       i++;
       continue;
     }
-    Value selectors = zx_array();
+    Value selectors = zx_array(), rule = css_section(doc, doc, 4, i, i),
+          sections = zx_object();
     while (1) {
       int a = i;
       while (s[i] && s[i] != ',' && s[i] != '{') {
@@ -513,6 +579,7 @@ static int css_sheet(Value p, char *s) {
       while (css_ident(s[i])) {
         i++;
       }
+      int declarationStart = a;
       Value k = css_part(s, a, i);
       while (css_space(s[i])) {
         i++;
@@ -540,7 +607,25 @@ static int css_sheet(Value p, char *s) {
         }
         i++;
       }
-      if (!css_declare(d, k, css_part(s, a, i))) {
+      while (a < i && css_space(s[a])) {
+        a++;
+      }
+      Value declaration = css_section(doc, rule, 6, declarationStart, i),
+            value = css_section(doc, declaration, 7, a, i), parsed = zx_object();
+      if (css_declare(parsed, k, css_part(s, a, i))) {
+        Value keys = zxv_property_keys(parsed);
+        for (int j = 0; j < zxv_length(keys); j++) {
+          Value key = zx_get(keys, j);
+          zx_set(d, key, zx_get(parsed, key));
+          zx_set(sections, key, value);
+        }
+      } else {
+        zx_set(rule, "end", i);
+        zx_set(doc, "end", i);
+        dispatch(p, zx("parsing-error"), 2, value,
+                 zx_props("code", 1, "domain", api_css_provider_error_quark(),
+                          "message", zx_join("Invalid CSS value for ", k)),
+                 zx_null());
         ok = 0;
       }
     }
@@ -548,15 +633,20 @@ static int css_sheet(Value p, char *s) {
       return 0;
     }
     i++;
+    while (css_space(s[i])) {
+      i++;
+    }
+    zx_set(rule, "end", i);
     for (int j = 0; j < zxv_length(selectors); j++) {
-      zxv_append(zx_get(p, "rules"),
-                 zx_props("selector", zx_get(selectors, j), "values", d));
+      zxv_append(zx_get(p, "rules"), zx_props("selector", zx_get(selectors, j),
+                                              "values", d, "sections", sections));
     }
   }
+  zx_set(doc, "end", i);
   return ok;
 }
 
-static Value api_css_provider_load_from_data(Value p, Value data, double length) {
+static Value css_load(Value p, Value data, double length, Value file) {
   if (!zxv_is_string(data)) {
     return zx_bool(0);
   }
@@ -569,11 +659,15 @@ static Value api_css_provider_load_from_data(Value p, Value data, double length)
   }
   zx_set(p, "colors", zx_object());
   zx_set(p, "rules", zx_array());
-  int ok = css_sheet(p, s);
+  int ok = css_sheet(p, s, file);
   free(s);
   invalidate_paint(p);
   emit_signal(p, zx("changed"));
   return zx_bool(ok);
+}
+
+static Value api_css_provider_load_from_data(Value p, Value data, double length) {
+  return css_load(p, data, length, zx_null());
 }
 
 static Value api_css_provider_to_string(Value p) {
@@ -591,7 +685,11 @@ static Value api_css_provider_to_string(Value p) {
                   " {\n");
     for (int j = 0; j < zxv_length(keys); j++) {
       Value k = zx_get(keys, j);
-      out = zx_join(out, "  ", k, ": ", zx_get(d, k), ";\n");
+      Value value = zx_get(d, k);
+      if (!zxv_is_string(value)) {
+        value = api_symbolic_color_to_string(value);
+      }
+      out = zx_join(out, "  ", k, ": ", value, ";\n");
     }
     out = zx_join(out, "}\n");
   }
@@ -858,7 +956,7 @@ static int css_match(char *s, Value path, Value c, int state) {
   return score;
 }
 
-static Value css_cascade(Value c, int state) {
+static Value css_cascade_values(Value c, int state, int sections) {
   Value all = css_providers(c), out = zx_object(), path = api_style_context_get_path(c);
   if (!zxv_truth(path)) {
     path = api_widget_path_new();
@@ -870,7 +968,7 @@ static Value css_cascade(Value c, int state) {
         Value k = zx_get(zx_get(entries, j), "name"),
               v = api_style_properties_get_property(p, k, state);
         if (!zx_equal(v, zx_null())) {
-          zx_set(out, k, v);
+          zx_set(out, k, sections ? zx_null() : v);
         }
       }
       continue;
@@ -889,12 +987,21 @@ static Value css_cascade(Value c, int state) {
         Value key = zx_get(keys, k);
         if (rank >= metric(scores, key)) {
           zx_set(scores, key, rank);
-          zx_set(out, key, zx_get(d, key));
+          zx_set(out, key, zx_get(sections ? zx_get(rule, "sections") : d, key));
         }
       }
     }
   }
   return out;
+}
+
+static Value css_cascade(Value c, int state) {
+  return css_cascade_values(c, state, 0);
+}
+
+static Value api_style_context_get_section(Value c, Value key) {
+  return control_get(css_cascade_values(c, api_style_context_get_state(c), 1), key,
+                     zx_null());
 }
 
 static Value css_computed_color(Value c, Value d, Value key) {
@@ -905,6 +1012,25 @@ static Value css_computed_color(Value c, Value d, Value key) {
     }
     if (!zx_equal(key, "color")) {
       return css_computed_color(c, d, zx("color"));
+    }
+    // Foreground is inherited. Follow explicit context parents as well as
+    // the live widget tree, and reject malformed cyclic parent links.
+    Value seen = zx_array();
+    while (zxv_truth(c) && zxv_index(seen, c, 0) < 0) {
+      zxv_append(seen, c);
+      Value w = zx_get(c, "widget"), up = api_style_context_get_parent(c);
+      if (!zxv_truth(up) && zxv_truth(w) && zxv_truth(parent(w))) {
+        up = api_widget_get_style_context(parent(w));
+      }
+      if (!zxv_truth(up)) {
+        break;
+      }
+      c = up;
+      Value inherited = zx_get(css_cascade(c, api_style_context_get_state(c)), "color");
+      if (zxv_truth(inherited) && !zx_equal(inherited, "currentColor")) {
+        return css_resolve(zxv_is_string(inherited) ? css_color(inherited) : inherited,
+                           css_context_colors(c), 0);
+      }
     }
     return api_style_context_lookup_color(c, zx("theme_fg_color"));
   }
@@ -1034,7 +1160,7 @@ static Value api_css_provider_load_from_path(Value p, Value path) {
     return zx_bool(0);
   }
   Value source = bx_file(path);
-  return api_css_provider_load_from_data(p, source, -1);
+  return css_load(p, source, -1, zx_props("path", path));
 }
 
 static Value api_css_provider_load_from_file(Value p, Value file) {

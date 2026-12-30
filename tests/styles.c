@@ -10,6 +10,24 @@ static void box(GtkBorder b) {
   g_print("%d %d %d %d\n", b.top, b.right, b.bottom, b.left);
 }
 
+static void section(GtkCssSection *s) {
+  while (s) {
+    g_print("%d %d %d %d %d %d\n", gtk_css_section_get_section_type(s),
+            gtk_css_section_get_start_line(s), gtk_css_section_get_start_position(s),
+            gtk_css_section_get_end_line(s), gtk_css_section_get_end_position(s),
+            gtk_css_section_get_file(s) != NULL);
+    s = gtk_css_section_get_parent(s);
+  }
+}
+
+static void on_error(GtkCssProvider *p, GtkCssSection *s, GError *error,
+                     gpointer data) {
+  (void)p;
+  (void)data;
+  g_print("%d\n", error->code);
+  section(s);
+}
+
 int main(void) {
   gtk_init(NULL, NULL);
   GtkWidget *w = gtk_button_new();
@@ -20,9 +38,11 @@ int main(void) {
   GtkBorder b;
   GValue v = G_VALUE_INIT;
   GError *err = NULL;
+  gulong handler = g_signal_connect(p, "parsing-error", G_CALLBACK(on_error), NULL);
   g_print("%d\n",
           gtk_css_provider_load_from_data(p, "button { color: nope; }", -1, &err));
   g_clear_error(&err);
+  g_signal_handler_disconnect(p, handler);
   g_print("%d\n", gtk_css_provider_load_from_data(
                       p,
                       "@define-color ink #123456; button.hot:hover {color: blue;} "
@@ -32,6 +52,7 @@ int main(void) {
                       -1, NULL));
   gtk_style_context_add_class(c, "hot");
   gtk_style_context_add_provider(c, GTK_STYLE_PROVIDER(p), 800);
+  section(gtk_style_context_get_section(c, "color"));
   gtk_style_context_get_color(c, 0, &a);
   color(a);
   gtk_style_context_get_color(c, 2, &a);
@@ -90,6 +111,9 @@ int main(void) {
   g_print("%s\n", gtk_symbolic_color_to_string(alpha));
   gtk_symbolic_color_resolve(alpha, x, &a);
   color(a);
+  GtkSymbolicColor *shade = gtk_symbolic_color_new_shade(r, 0.6);
+  gtk_symbolic_color_resolve(shade, x, &a);
+  color(a);
   gtk_style_properties_clear(x);
   g_print("%d\n", gtk_style_properties_lookup_color(x, "hot") == r);
   GtkCssProvider *theme = gtk_css_provider_get_named("Adwaita", NULL);
@@ -109,6 +133,7 @@ int main(void) {
   GFile *file = g_file_new_for_path(path);
   g_print("%d\n", gtk_css_provider_load_from_file(p, file, NULL));
   g_object_unref(file);
+  section(gtk_style_context_get_section(c, "padding-left"));
   int width = 0, height = 0;
   GdkRGBA *fg = NULL;
   gtk_style_context_get_style(c, "focus-line-width", &width, NULL);
@@ -141,5 +166,28 @@ int main(void) {
     gtk_style_context_lookup_color(c, names[i], &a);
     color(a);
   }
+  GtkWidget *parent = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0),
+            *label = gtk_label_new("Text");
+  gtk_container_add(GTK_CONTAINER(parent), label);
+  gtk_widget_set_name(parent, "parent");
+  GtkStyleContext *child = gtk_widget_get_style_context(label);
+  gtk_css_provider_load_from_data(
+      q, "box#parent {color: #334455;} box > label {padding:2px 3px;}", -1, NULL);
+  gtk_style_context_add_provider_for_screen(s, GTK_STYLE_PROVIDER(q), 900);
+  gtk_style_context_get_color(child, 0, &a);
+  color(a);
+  gtk_style_context_get_padding(child, 0, &b);
+  box(b);
+  gtk_style_context_remove_provider_for_screen(s, GTK_STYLE_PROVIDER(q));
+  gtk_css_provider_load_from_data(
+      q,
+      "@define-color test #806040; label {color:lighter(@test); background-color: "
+      "darker(@test);}",
+      -1, NULL);
+  gtk_style_context_add_provider(child, GTK_STYLE_PROVIDER(q), 900);
+  gtk_style_context_get_color(child, 0, &a);
+  color(a);
+  gtk_style_context_get_background_color(child, 0, &a);
+  color(a);
   return 0;
 }
