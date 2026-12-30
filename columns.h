@@ -102,10 +102,10 @@ static Value column_model(Value c) {
   return zx_null();
 }
 
-static void column_clicked(Value c) {
+static void sort_by_column(Value c) {
   Value m = column_model(c);
   double id = zx_number(zx_get(c, "sort_column_id"));
-  if (!zxv_truth(m) || !zxv_truth(col_get_clickable(c)) || id < 0) {
+  if (!zxv_truth(m) || id < 0) {
     return;
   }
   if (sort_id(m) != id) {
@@ -117,6 +117,14 @@ static void column_clicked(Value c) {
   } else {
     set_sort(m, id, 0);
   }
+}
+
+static void column_clicked(Value c) {
+  if (!zxv_truth(col_get_clickable(c))) {
+    return;
+  }
+  sort_by_column(c);
+  emit_signal(c, zx("clicked"));
 }
 
 static Value col_get_sort_indicator(Value c) {

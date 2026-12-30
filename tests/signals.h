@@ -64,6 +64,24 @@ static void check_signals(void) {
        "handler_is_connected(bt,handle))throw new Error('disconnect');");
   check_trace("toggle");
   g_object_unref(button);
+  GtkTreeViewColumn *header = g_object_ref_sink(gtk_tree_view_column_new());
+  g_signal_connect(header, "clicked", G_CALLBACK(note), "H");
+  g_signal_connect_after(header, "clicked", G_CALLBACK(note), "A");
+  gtk_tree_view_column_clicked(header);
+  gtk_tree_view_column_set_clickable(header, TRUE);
+  gtk_tree_view_column_clicked(header);
+  gtk_tree_view_column_set_clickable(header, FALSE);
+  gtk_tree_view_column_clicked(header);
+  puts("const header=m.gtk_tree_view_column_new();"
+       "m.g_signal_connect(header,'clicked',logEvent,'H');"
+       "m.g_signal_connect_after(header,'clicked',logEvent,'A');"
+       "m.gtk_tree_view_column_clicked(header);"
+       "m.gtk_tree_view_column_set_clickable(header,true);"
+       "m.gtk_tree_view_column_clicked(header);"
+       "m.gtk_tree_view_column_set_clickable(header,false);"
+       "m.gtk_tree_view_column_clicked(header);");
+  check_trace("column click");
+  g_object_unref(header);
   GtkWidget *entry = g_object_ref_sink(gtk_entry_new());
   g_signal_connect(entry, "changed", G_CALLBACK(note), "E");
   g_signal_connect(entry, "show", G_CALLBACK(note), "S");
