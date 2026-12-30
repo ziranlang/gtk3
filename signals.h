@@ -167,10 +167,12 @@ static void selection_changed(Value v) {
 }
 
 static void adjustment_changed(Value a) {
+  invalidate_paint(a);
   emit_signal(a, zx("changed"));
 }
 
 static void value_changed(Value a) {
+  invalidate_paint(a);
   emit_signal(a, zx("value-changed"));
 }
 

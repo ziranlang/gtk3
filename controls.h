@@ -28,6 +28,9 @@ static void control_set(Value v, Value key, Value value) {
   if (zx_equal(key, "gtk_fraction") || zx_equal(key, "gtk_progress_fraction") ||
       zx_equal(key, "gtk_alignment")) {
     value = zx(clamp(zx_number(value), 0, 1));
+    if (zx_equal(key, "gtk_fraction")) {
+      zx_set(v, "pulse", zx_null());
+    }
   }
   if (zx_equal(key, "gtk_position") && zxv_truth(zx_get(v, "entry"))) {
     int n = a_offset(text_of(v), -1, 1);
@@ -54,8 +57,16 @@ static void control_set(Value v, Value key, Value value) {
   }
   if (zx_equal(zx_get(v, "gtkClass"), "GtkSwitch") &&
       (zx_equal(key, "gtk_state") || zx_equal(key, "active"))) {
+    if (zx_equal(zx_get(v, key), value)) {
+      return;
+    }
     zx_set(v, "gtk_state", value);
     zx_set(v, "active", value);
+    invalidate_paint(v);
+    if (zx_equal(key, "active")) {
+      dispatch(v, zx("state-set"), 1, value, zx_null(), zx_null());
+    }
+    return;
   }
   if (zx_equal(key, "gtk_reveal_child")) {
     zx_set(v, "revealed", value);
@@ -96,11 +107,31 @@ static void image_assign(Value v, int storage, Value data, Value size) {
   zx_set(v, "storage", zxv_truth(data) ? storage : 0);
   zx_set(v, "source", data);
   zx_set(v, "iconSize", size);
+  if (!zxv_truth(data)) {
+    intrinsic(v, 0, 0);
+  } else if (zxv_is_string(data)) {
+    intrinsic(v, 16, 16);
+  } else {
+    intrinsic(v, larger(1, metric(data, zx("width"))),
+              larger(1, metric(data, zx("height"))));
+  }
   invalidate_paint(v);
 }
 
 static void control_init(Value v) {
   Value cls = zx_get(v, "gtkClass");
+  if (zx_equal(cls, "GtkSwitch")) {
+    intrinsic(v, 50, 26);
+  }
+  if (zx_equal(cls, "GtkProgressBar") || zx_equal(cls, "GtkLevelBar") ||
+      zx_equal(cls, "GtkScale") || zx_equal(cls, "GtkScrollbar") ||
+      zx_equal(cls, "GtkHScale") || zx_equal(cls, "GtkVScale") ||
+      zx_equal(cls, "GtkHScrollbar") || zx_equal(cls, "GtkVScrollbar")) {
+    int vertical = get_orientation(v) != 0;
+    int bar = zx_equal(cls, "GtkProgressBar") || zx_equal(cls, "GtkLevelBar");
+    zx_set(v, "track", bar ? 2 : 1);
+    intrinsic(v, vertical ? (bar ? 18 : 34) : 120, vertical ? 120 : (bar ? 18 : 34));
+  }
   if (zx_equal(cls, "GtkListBox") || zx_equal(cls, "GtkMenu") ||
       zx_equal(cls, "GtkActionBar") || zx_equal(cls, "GtkHeaderBar") ||
       zx_equal(cls, "GtkToolbar")) {

@@ -867,7 +867,7 @@ static void set_homogeneous(Value v, Value x) {
 }
 
 static double get_orientation(Value v) {
-  return zx_number(zx_get(v, "orientation"));
+  return zxv_truth(zx_get(v, "orientation")) ? 1 : 0;
 }
 
 static void set_orientation(Value v, double x) {
@@ -1756,13 +1756,16 @@ extern zx_value gtk_layout_get_vadjustment(zx_value p0);
 extern zx_value gtk_layout_new(zx_value p0, zx_value p1);
 extern void gtk_layout_set_hadjustment(zx_value p0, zx_value p1);
 extern void gtk_layout_set_vadjustment(zx_value p0, zx_value p1);
+extern void gtk_level_bar_add_offset_value(zx_value p0, zx_value p1, double p2);
 extern zx_value gtk_level_bar_get_inverted(zx_value p0);
 extern double gtk_level_bar_get_max_value(zx_value p0);
 extern double gtk_level_bar_get_min_value(zx_value p0);
 extern double gtk_level_bar_get_mode(zx_value p0);
+extern zx_value gtk_level_bar_get_offset_value(zx_value p0, zx_value p1);
 extern double gtk_level_bar_get_value(zx_value p0);
 extern zx_value gtk_level_bar_new(void);
 extern zx_value gtk_level_bar_new_for_interval(zx_value p0, zx_value p1);
+extern void gtk_level_bar_remove_offset_value(zx_value p0, zx_value p1);
 extern void gtk_level_bar_set_inverted(zx_value p0, zx_value p1);
 extern void gtk_level_bar_set_max_value(zx_value p0, double p1);
 extern void gtk_level_bar_set_min_value(zx_value p0, double p1);
@@ -2088,9 +2091,11 @@ extern zx_value gtk_range_get_flippable(zx_value p0);
 extern zx_value gtk_range_get_inverted(zx_value p0);
 extern double gtk_range_get_lower_stepper_sensitivity(zx_value p0);
 extern double gtk_range_get_min_slider_size(zx_value p0);
+extern zx_value gtk_range_get_range_rect(zx_value p0);
 extern zx_value gtk_range_get_restrict_to_fill_level(zx_value p0);
 extern double gtk_range_get_round_digits(zx_value p0);
 extern zx_value gtk_range_get_show_fill_level(zx_value p0);
+extern zx_value gtk_range_get_slider_range(zx_value p0);
 extern zx_value gtk_range_get_slider_size_fixed(zx_value p0);
 extern double gtk_range_get_upper_stepper_sensitivity(zx_value p0);
 extern double gtk_range_get_value(zx_value p0);
@@ -2153,12 +2158,14 @@ extern zx_value gtk_revealer_new(void);
 extern void gtk_revealer_set_reveal_child(zx_value p0, zx_value p1);
 extern void gtk_revealer_set_transition_duration(zx_value p0, double p1);
 extern void gtk_revealer_set_transition_type(zx_value p0, double p1);
+extern void gtk_scale_add_mark(zx_value p0, double p1, double p2, zx_value p3);
 extern zx_value gtk_scale_button_get_adjustment(zx_value p0);
 extern double gtk_scale_button_get_value(zx_value p0);
 extern zx_value gtk_scale_button_new(zx_value p0, zx_value p1, zx_value p2, zx_value p3,
                                      zx_value p4);
 extern void gtk_scale_button_set_adjustment(zx_value p0, zx_value p1);
 extern void gtk_scale_button_set_value(zx_value p0, double p1);
+extern void gtk_scale_clear_marks(zx_value p0);
 extern double gtk_scale_get_digits(zx_value p0);
 extern zx_value gtk_scale_get_draw_value(zx_value p0);
 extern zx_value gtk_scale_get_has_origin(zx_value p0);
@@ -4349,14 +4356,20 @@ static void zx_module_init(void) {
   zxv_export("gtk_layout_new", zxv_callback(api_layout_new));
   zxv_export("gtk_layout_set_hadjustment", zxv_callback(api_layout_set_hadjustment));
   zxv_export("gtk_layout_set_vadjustment", zxv_callback(api_layout_set_vadjustment));
+  zxv_export("gtk_level_bar_add_offset_value",
+             zxv_callback(api_level_bar_add_offset_value));
   zxv_export("gtk_level_bar_get_inverted", zxv_callback(api_level_bar_get_inverted));
   zxv_export("gtk_level_bar_get_max_value", zxv_callback(api_level_bar_get_max_value));
   zxv_export("gtk_level_bar_get_min_value", zxv_callback(api_level_bar_get_min_value));
   zxv_export("gtk_level_bar_get_mode", zxv_callback(api_level_bar_get_mode));
+  zxv_export("gtk_level_bar_get_offset_value",
+             zxv_callback(api_level_bar_get_offset_value));
   zxv_export("gtk_level_bar_get_value", zxv_callback(api_level_bar_get_value));
   zxv_export("gtk_level_bar_new", zxv_callback(api_level_bar_new));
   zxv_export("gtk_level_bar_new_for_interval",
              zxv_callback(api_level_bar_new_for_interval));
+  zxv_export("gtk_level_bar_remove_offset_value",
+             zxv_callback(api_level_bar_remove_offset_value));
   zxv_export("gtk_level_bar_set_inverted", zxv_callback(api_level_bar_set_inverted));
   zxv_export("gtk_level_bar_set_max_value", zxv_callback(api_level_bar_set_max_value));
   zxv_export("gtk_level_bar_set_min_value", zxv_callback(api_level_bar_set_min_value));
@@ -4850,11 +4863,13 @@ static void zx_module_init(void) {
              zxv_callback(api_range_get_lower_stepper_sensitivity));
   zxv_export("gtk_range_get_min_slider_size",
              zxv_callback(api_range_get_min_slider_size));
+  zxv_export("gtk_range_get_range_rect", zxv_callback(api_range_get_range_rect));
   zxv_export("gtk_range_get_restrict_to_fill_level",
              zxv_callback(api_range_get_restrict_to_fill_level));
   zxv_export("gtk_range_get_round_digits", zxv_callback(api_range_get_round_digits));
   zxv_export("gtk_range_get_show_fill_level",
              zxv_callback(api_range_get_show_fill_level));
+  zxv_export("gtk_range_get_slider_range", zxv_callback(api_range_get_slider_range));
   zxv_export("gtk_range_get_slider_size_fixed",
              zxv_callback(api_range_get_slider_size_fixed));
   zxv_export("gtk_range_get_upper_stepper_sensitivity",
@@ -4959,12 +4974,14 @@ static void zx_module_init(void) {
              zxv_callback(api_revealer_set_transition_duration));
   zxv_export("gtk_revealer_set_transition_type",
              zxv_callback(api_revealer_set_transition_type));
+  zxv_export("gtk_scale_add_mark", zxv_callback(api_scale_add_mark));
   zxv_export("gtk_scale_button_get_adjustment", zxv_callback(adjustment_for));
   zxv_export("gtk_scale_button_get_value", zxv_callback(range_read));
   zxv_export("gtk_scale_button_new", zxv_callback(api_scale_button_new));
   zxv_export("gtk_scale_button_set_adjustment",
              zxv_callback(api_scale_button_set_adjustment));
   zxv_export("gtk_scale_button_set_value", zxv_callback(range_write));
+  zxv_export("gtk_scale_clear_marks", zxv_callback(api_scale_clear_marks));
   zxv_export("gtk_scale_get_digits", zxv_callback(api_scale_get_digits));
   zxv_export("gtk_scale_get_draw_value", zxv_callback(api_scale_get_draw_value));
   zxv_export("gtk_scale_get_has_origin", zxv_callback(api_scale_get_has_origin));

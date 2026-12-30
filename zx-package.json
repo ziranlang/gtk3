@@ -31,6 +31,7 @@
       "navigation.h",
       "paint.h",
       "render.h",
+      "inputs.h",
       "controls.h",
       "tree.h",
       "pages.h",

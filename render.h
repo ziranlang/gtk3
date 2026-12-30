@@ -2,6 +2,10 @@
 #define GTK3_RENDER_H
 
 static Value activate(Value v) {
+  if (zx_equal(zx_get(v, "gtkClass"), "GtkSwitch")) {
+    control_set(v, zx("active"), zx_bool(!zxv_truth(get_active(v))));
+    return zx_bool(1);
+  }
   if (zxv_truth(zx_get(v, "button"))) {
     click(v);
     return zx_bool(1);
@@ -39,6 +43,7 @@ static void edited(Value v, Value input) {
 }
 
 #include "paint.h"
+#include "inputs.h"
 
 static Value render_node(Value v, double left, double top) {
   Value a = bounds(v);
@@ -71,6 +76,10 @@ static Value render_node(Value v, double left, double top) {
                     zxv_to_string(zx(alloc_height(v))), "px;");
   }
   zx_set(props, "style", style);
+  Value face = input_face(v, props);
+  if (zxv_truth(face)) {
+    return face;
+  }
   if (zxv_truth(zx_get(v, "rows")) && zxv_truth(view_model(v)) &&
       (zxv_truth(zx_get(v, "tree")) ? n_columns(v) > 0
                                     : zxv_length(renderers(v)) > 0)) {

@@ -8,7 +8,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
 os.chdir(root)
-if len(sys.argv) == 1 or sys.argv[1] in ('--views', '--editor'):
+if len(sys.argv) == 1 or sys.argv[1] in ('--views', '--editor', '--inputs'):
     entry = sys.argv[1][2:] if len(sys.argv) > 1 else 'window'
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         os.environ.pop(key, None)
@@ -39,6 +39,22 @@ try:
     def frame():
         time.sleep(.35)
         return subprocess.check_output(['import', '-window', window, '-depth', '8', 'rgb:-'])
+    if Path(sys.argv[1]).stem == 'inputs':
+        def tap(x,y):
+            subprocess.run(['xdotool','mousemove','--window',window,str(x),str(y),'click','1'],check=True)
+            return frame()
+        before=frame()
+        assert len(before)==240*160*3, len(before)
+        row=240*40*3
+        assert len(set(before[3*row::3]))>2, 'GtkImage pixbuf'
+        active=tap(120,20)
+        assert active[:row]!=before[:row], 'switch did not activate'
+        moved=tap(180,60)
+        assert moved[row:2*row]!=active[row:2*row], 'slider did not move'
+        assert moved[2*row:3*row]!=active[2*row:3*row], 'progress did not update'
+        assert tap(120,20)[:row]==before[:row], 'switch did not reset'
+        print('GTK3 switch, scale, progress and image passed')
+        sys.exit(0)
     if Path(sys.argv[1]).stem == 'editor':
         def action(*args):
             subprocess.run(['xdotool', *args], check=True)

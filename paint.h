@@ -67,6 +67,31 @@ static void header_click(Value c) {
   }
 }
 
+static void paint_pixbuf(Value kids, Value value, double w, double h) {
+  if (zxv_truth(value)) {
+    Value src = zxv_is_string(value) ? value : zx_get(value, "src");
+    if (!zxv_is_string(value) && (zxv_is_number(zx_get(value, "__ziranResource")) ||
+                                  zxv_is_number(zx_get(value, "__ziranImage")))) {
+      src = value;
+    }
+    if (zxv_truth(src)) {
+      double iw = zxv_is_string(value) ? h : metric(value, zx("width")),
+             ih = zxv_is_string(value) ? h : metric(value, zx("height"));
+      if (iw <= 0 || iw > w) {
+        iw = w;
+      }
+      if (ih <= 0 || ih > h) {
+        ih = h;
+      }
+      Value css =
+          zx_join(position_css((int)((w - iw) / 2), (int)((h - ih) / 2), iw, ih),
+                  "pointer-events:none;object-fit:contain;");
+      zxv_append(kids,
+                 zx_element("img", zx_props("src", src, "style", css), zx_array()));
+    }
+  }
+}
+
 static Value cell_node(Value v, Value state, Value column, Value cell, Value area,
                        int disclosure) {
   double x = metric(area, zx("x")), y = metric(area, zx("y")),
@@ -124,28 +149,7 @@ static Value cell_node(Value v, Value state, Value column, Value cell, Value are
   } else if (zxv_truth(cell)) {
     Value kind = zx_get(cell, "kind"), value = zx_get(cell, kind);
     if (zx_equal(kind, "pixbuf")) {
-      if (zxv_truth(value)) {
-        Value src = zxv_is_string(value) ? value : zx_get(value, "src");
-        if (!zxv_is_string(value) && (zxv_is_number(zx_get(value, "__ziranResource")) ||
-                                      zxv_is_number(zx_get(value, "__ziranImage")))) {
-          src = value;
-        }
-        if (zxv_truth(src)) {
-          double iw = zxv_is_string(value) ? h : metric(value, zx("width")),
-                 ih = zxv_is_string(value) ? h : metric(value, zx("height"));
-          if (iw <= 0 || iw > w) {
-            iw = w;
-          }
-          if (ih <= 0 || ih > h) {
-            ih = h;
-          }
-          Value css =
-              zx_join(position_css((int)((w - iw) / 2), (int)((h - ih) / 2), iw, ih),
-                      "pointer-events:none;object-fit:contain;");
-          zxv_append(kids,
-                     zx_element("img", zx_props("src", src, "style", css), zx_array()));
-        }
-      }
+      paint_pixbuf(kids, value, w, h);
     } else if (zx_equal(kind, "active")) {
       zx_set(target, "activatable",
              zxv_truth(zx_get(cell, "activatable")) &&

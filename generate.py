@@ -21,7 +21,7 @@ def expose(name, result, args, body=None, symbol=None):
     exports[name] = (result, signature, symbol)
 
 
-headers = ['controls.h', 'tree.h', 'pages.h', 'collections.h', 'editing.h']
+headers = ['controls.h', 'tree.h', 'pages.h', 'collections.h', 'editing.h', 'inputs.h']
 for header in headers:
     for result, name, args in re.findall(r'static\s+(Value|double|void)\s+api_(\w+)\s*\(([^)]*)\)\s*\{', (root / header).read_text()):
         expose(name, result, re.findall(r'\b(Value|double)\b', args))

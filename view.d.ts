@@ -2626,6 +2626,8 @@ export declare function gtk_scale_get_draw_value(arg0: any): any;
 
 export declare function gtk_scale_get_digits(arg0: any): number;
 
+export declare function gtk_scale_clear_marks(arg0: any): void;
+
 export declare function gtk_scale_button_set_value(arg0: any, arg1: number): void;
 
 export declare function gtk_scale_button_set_adjustment(arg0: any, arg1: any): void;
@@ -2641,6 +2643,13 @@ export declare function gtk_scale_button_new(
 export declare function gtk_scale_button_get_value(arg0: any): number;
 
 export declare function gtk_scale_button_get_adjustment(arg0: any): any;
+
+export declare function gtk_scale_add_mark(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: any
+): void;
 
 export declare function gtk_revealer_set_transition_type(arg0: any, arg1: number): void;
 
@@ -2802,11 +2811,15 @@ export declare function gtk_range_get_upper_stepper_sensitivity(arg0: any): numb
 
 export declare function gtk_range_get_slider_size_fixed(arg0: any): any;
 
+export declare function gtk_range_get_slider_range(arg0: any): any;
+
 export declare function gtk_range_get_show_fill_level(arg0: any): any;
 
 export declare function gtk_range_get_round_digits(arg0: any): number;
 
 export declare function gtk_range_get_restrict_to_fill_level(arg0: any): any;
+
+export declare function gtk_range_get_range_rect(arg0: any): any;
 
 export declare function gtk_range_get_min_slider_size(arg0: any): number;
 
@@ -3604,11 +3617,15 @@ export declare function gtk_level_bar_set_max_value(arg0: any, arg1: number): vo
 
 export declare function gtk_level_bar_set_inverted(arg0: any, arg1: any): void;
 
+export declare function gtk_level_bar_remove_offset_value(arg0: any, arg1: any): void;
+
 export declare function gtk_level_bar_new_for_interval(arg0: any, arg1: any): any;
 
 export declare function gtk_level_bar_new(): any;
 
 export declare function gtk_level_bar_get_value(arg0: any): number;
+
+export declare function gtk_level_bar_get_offset_value(arg0: any, arg1: any): any;
 
 export declare function gtk_level_bar_get_mode(arg0: any): number;
 
@@ -3617,6 +3634,12 @@ export declare function gtk_level_bar_get_min_value(arg0: any): number;
 export declare function gtk_level_bar_get_max_value(arg0: any): number;
 
 export declare function gtk_level_bar_get_inverted(arg0: any): any;
+
+export declare function gtk_level_bar_add_offset_value(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
 
 export declare function gtk_layout_set_vadjustment(arg0: any, arg1: any): void;
 
