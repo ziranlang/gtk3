@@ -84,6 +84,24 @@ export function main() {
   );
   const clip = g.gdk_window_get_visible_region(c)[0];
   print([clip.x, clip.y, clip.width, clip.height].join(" "));
+  g.gdk_window_get_update_area(p);
+  g.gdk_window_invalidate_rect(p, { x: -1, y: 4, width: 8, height: 9 }, false);
+  const areas = g.gdk_window_get_update_area(p);
+  let left = 160,
+    top = 90,
+    right = 0,
+    bottom = 0;
+  for (const area of areas) {
+    left = Math.min(left, area.x);
+    top = Math.min(top, area.y);
+    right = Math.max(right, area.x + area.width);
+    bottom = Math.max(bottom, area.y + area.height);
+  }
+  print(
+    [left, top, right - left, bottom - top, +!!g.gdk_window_get_update_area(p)].join(
+      " "
+    )
+  );
   g.gdk_window_get_update_area(c);
   g.gdk_window_invalidate_rect(c, { x: -1, y: 4, width: 8, height: 9 }, false);
   const damage = g.gdk_window_get_update_area(c)[0];

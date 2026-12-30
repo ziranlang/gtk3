@@ -55,6 +55,20 @@ int main(int argc, char **argv) {
   cairo_region_get_extents(clip, &r);
   printf("%d %d %d %d\n", r.x, r.y, r.width, r.height);
   cairo_region_destroy(clip);
+  cairo_region_t *parent_area = gdk_window_get_update_area(p);
+  if (parent_area) {
+    cairo_region_destroy(parent_area);
+  }
+  GdkRectangle parent_rect = {-1, 4, 8, 9};
+  gdk_window_invalidate_rect(p, &parent_rect, FALSE);
+  parent_area = gdk_window_get_update_area(p);
+  cairo_region_get_extents(parent_area, &r);
+  cairo_region_destroy(parent_area);
+  parent_area = gdk_window_get_update_area(p);
+  printf("%d %d %d %d %d\n", r.x, r.y, r.width, r.height, !!parent_area);
+  if (parent_area) {
+    cairo_region_destroy(parent_area);
+  }
   cairo_region_t *previous = gdk_window_get_update_area(c);
   if (previous) {
     cairo_region_destroy(previous);

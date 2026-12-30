@@ -491,12 +491,15 @@ static void gw_lower(Value w) {
   gw_restack(w, zx_null(), zx_bool(0));
 }
 
+static void gw_invalidate_rect(Value w, Value rect, Value children);
+
 static void gw_show_unraised(Value w) {
   if (!zxv_truth(gw_is_visible(w))) {
     gw_state(w, 1, 0);
     if (!gw_kind(gw_parent(w))) {
       gw_state(w, 128, 1);
     }
+    gw_invalidate_rect(w, zx_null(), zx_bool(1));
   }
 }
 
@@ -776,7 +779,8 @@ static double gw_get_source_events(Value w, double source) {
 }
 
 static Value gw_pointer(Value w) {
-  return zx_get(gd_device_seat(gw_get_display(w)), "pointer");
+  Value seat = gd_device_seat(gw_get_display(w));
+  return zxv_truth(seat) ? zx_get(seat, "pointer") : zx_null();
 }
 
 static Value gw_hit(Value w, double x, double y) {
@@ -796,6 +800,9 @@ static Value gw_hit(Value w, double x, double y) {
 }
 
 static Value gw_get_device_position_double(Value w, Value device) {
+  if (!zxv_truth(device)) {
+    return zx_null();
+  }
   Value origin = gw_get_origin(w);
   double x = zx_number(zx_get(device, "x")) - gw_num(origin, zx("x")),
          y = zx_number(zx_get(device, "y")) - gw_num(origin, zx("y"));
@@ -805,6 +812,9 @@ static Value gw_get_device_position_double(Value w, Value device) {
 
 static Value gw_get_device_position(Value w, Value device) {
   Value r = gw_get_device_position_double(w, device);
+  if (!zxv_truth(r)) {
+    return zx_null();
+  }
   zx_set(r, "x", gw_num(r, zx("x")));
   zx_set(r, "y", gw_num(r, zx("y")));
   return r;
@@ -816,6 +826,9 @@ static Value gw_get_pointer(Value w) {
 
 static Value gw_at_pointer(void) {
   Value w = gd_default_root(), r = gw_get_pointer(w);
+  if (!zxv_truth(r)) {
+    return zx_null();
+  }
   while (zxv_truth(zx_get(r, "window"))) {
     w = zx_get(r, "window");
     r = gw_get_pointer(w);
@@ -1015,10 +1028,18 @@ static void gw_damage(Value w, Value region, int recurse, Value func, Value data
   if (gw_dead(w) || !zxv_truth(gw_is_viewable(w))) {
     return;
   }
-  Value visible = gw_get_visible_region(w), dirty = zx_get(w, "dirty");
+  // Client-side children share the backing window's damage queue.
+  Value owner = w;
+  int dx = 0, dy = 0;
+  while (!zxv_truth(gw_has_native(owner)) && gw_kind(owner) == 2) {
+    dx += gw_num(owner, zx("x"));
+    dy += gw_num(owner, zx("y"));
+    owner = gw_parent(owner);
+  }
+  Value visible = gw_get_visible_region(w), dirty = zx_get(owner, "dirty");
   if (!zxv_is_array(dirty)) {
     dirty = zx_array();
-    zx_set(w, "dirty", dirty);
+    zx_set(owner, "dirty", dirty);
   }
   Value handler = zx_get(w, "invalidate_handler");
   if (zxv_truth(handler)) {
@@ -1027,7 +1048,7 @@ static void gw_damage(Value w, Value region, int recurse, Value func, Value data
   for (int i = 0; i < zxv_length(visible); i++) {
     Value parts = gw_cut(region, zx_get(visible, i), 0);
     for (int j = 0; j < zxv_length(parts); j++) {
-      gw_union(dirty, zx_get(parts, j));
+      gw_union(dirty, gw_offset(zx_get(parts, j), dx, dy));
     }
   }
   if (!recurse) {
@@ -1056,9 +1077,47 @@ static void gw_invalidate_rect(Value w, Value rect, Value children) {
 }
 
 static Value gw_get_update_area(Value w) {
-  Value dirty = zx_get(w, "dirty");
-  zx_set(w, "dirty", zx_null());
-  return zxv_is_array(dirty) && zxv_length(dirty) ? dirty : zx_null();
+  Value owner = w;
+  int dx = 0, dy = 0;
+  while (!zxv_truth(gw_has_native(owner)) && gw_kind(owner) == 2) {
+    dx += gw_num(owner, zx("x"));
+    dy += gw_num(owner, zx("y"));
+    owner = gw_parent(owner);
+  }
+  Value dirty = zx_get(owner, "dirty");
+  if (!zxv_is_array(dirty) || !zxv_length(dirty)) {
+    return zx_null();
+  }
+  Value visible = gw_get_visible_region(w), out = zx_array();
+  for (int i = 0; i < zxv_length(visible); i++) {
+    Value parts = gw_cut(dirty, gw_offset(zx_get(visible, i), dx, dy), 0);
+    for (int j = 0; j < zxv_length(parts); j++) {
+      gw_union(out, zx_get(parts, j));
+    }
+  }
+  if (!zxv_length(out)) {
+    return zx_null();
+  }
+  // A parent's update must not consume pending exposure on its children.
+  Value consumed = out, children = gw_stack(w);
+  for (int i = 0; i < zxv_length(children); i++) {
+    Value c = zx_get(children, i);
+    if (zxv_truth(gw_has_native(c))) {
+      continue;
+    }
+    Value clip = gw_get_visible_region(c);
+    for (int j = 0; j < zxv_length(clip); j++) {
+      consumed = gw_cut(
+          consumed,
+          gw_offset(zx_get(clip, j), dx + gw_num(c, zx("x")), dy + gw_num(c, zx("y"))),
+          1);
+    }
+  }
+  for (int i = 0; i < zxv_length(consumed); i++) {
+    dirty = gw_cut(dirty, zx_get(consumed, i), 1);
+  }
+  zx_set(owner, "dirty", dirty);
+  return gw_shift(out, -dx, -dy);
 }
 
 static void gw_freeze_updates(Value w) {
