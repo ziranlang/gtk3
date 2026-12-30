@@ -1,4 +1,131 @@
 // Generated from the ZX01 image descriptor table.
+export declare const GTK_WINDOW_POPUP: number;
+export declare const GTK_WINDOW_TOPLEVEL: number;
+export declare const GTK_PACK_END: number;
+export declare const GTK_PACK_START: number;
+export declare const GTK_ALIGN_BASELINE: number;
+export declare const GTK_ALIGN_CENTER: number;
+export declare const GTK_ALIGN_END: number;
+export declare const GTK_ALIGN_START: number;
+export declare const GTK_ALIGN_FILL: number;
+
+export declare function gtk_widget_get_vexpand(arg0: any): any;
+
+export declare function gtk_widget_set_vexpand(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_get_hexpand(arg0: any): any;
+
+export declare function gtk_widget_set_hexpand(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_get_valign(arg0: any): number;
+
+export declare function gtk_widget_set_valign(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_get_halign(arg0: any): number;
+
+export declare function gtk_widget_set_halign(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_get_margin_bottom(arg0: any): number;
+
+export declare function gtk_widget_set_margin_bottom(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_get_margin_top(arg0: any): number;
+
+export declare function gtk_widget_set_margin_top(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_get_margin_end(arg0: any): number;
+
+export declare function gtk_widget_set_margin_end(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_get_margin_start(arg0: any): number;
+
+export declare function gtk_widget_set_margin_start(arg0: any, arg1: number): void;
+
+export declare function gtk_drawing_area_new(): any;
+
+export declare function gtk3_render_window(arg0: any): any;
+
+export declare function gtk3_render_widget(arg0: any): any;
+
+export declare function gtk3_set_intrinsic_size(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_widget_queue_draw(arg0: any): void;
+
+export declare function gtk_widget_activate(arg0: any): any;
+
+export declare function gtk_widget_compute_expand(arg0: any, arg1: number): any;
+
+export declare function gtk_widget_size_allocate(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_get_allocated_height(arg0: any): number;
+
+export declare function gtk_widget_get_allocated_width(arg0: any): number;
+
+export declare function gtk_widget_get_allocation(arg0: any): any;
+
+export declare function gtk_widget_get_requisition(arg0: any): any;
+
+export declare function gtk_widget_get_preferred_size(arg0: any): any;
+
+export declare function gtk_widget_get_preferred_height(arg0: any): any;
+
+export declare function gtk_widget_get_preferred_width(arg0: any): any;
+
+export declare function gtk_window_get_default_size(arg0: any): any;
+
+export declare function gtk_window_set_default_size(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_window_get_window_type(arg0: any): number;
+
+export declare function gtk_window_get_title(arg0: any): any;
+
+export declare function gtk_window_set_title(arg0: any, arg1: any): void;
+
+export declare function gtk_window_new(arg0: number): any;
+
+export declare function gtk_bin_get_child(arg0: any): any;
+
+export declare function gtk_container_set_border_width(arg0: any, arg1: number): void;
+
+export declare function gtk_container_get_border_width(arg0: any): number;
+
+export declare function gtk_box_reorder_child(arg0: any, arg1: any, arg2: number): void;
+
+export declare function gtk_box_set_child_packing(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: number,
+  arg5: number
+): void;
+
+export declare function gtk_box_query_child_packing(arg0: any, arg1: any): any;
+
+export declare function gtk_box_pack_end(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: number
+): void;
+
+export declare function gtk_box_pack_start(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: number
+): void;
+
 export declare function gtk_tree_model_rows_reordered(
   arg0: any,
   arg1: any,

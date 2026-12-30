@@ -20,7 +20,9 @@
       "model.h",
       "sortable.h",
       "binding.h",
-      "columns.h"
+      "columns.h",
+      "layout.h",
+      "render.h"
     ]
   }
 }

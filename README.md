@@ -10,7 +10,7 @@ Create `gtk_icon_view_new()` or `gtk_tree_view_new()`. Supply each visible row i
 
 `gtk_icon_view_get_item_at_pos(view,x,y)` returns null for a miss or a record with `path` and `cell` (renderer index). `gtk_icon_view_get_path_at_pos` returns only the index or null. `gtk_tree_view_get_path_at_pos` returns null or a record with `path`, `column`, `cell_x` and `cell_y`. Treat path zero as a hit. The flat tree model uses the preceding row at shared boundaries. GTK's internal tree shape can affect ties in larger models.
 
-Use `gtk_icon_view_set_selection_mode` on the view or `gtk_tree_selection_set_mode` on `gtk_tree_view_get_selection(view)`. Both support NONE, SINGLE (default), BROWSE and MULTIPLE through the `GTK_SELECTION_*` constants. Use the corresponding `select_path`, `unselect_path`, `path_is_selected`, `select_all` and `unselect_all` functions. Widget visibility, sensitivity and size requests are local state. Native rendering, general GObject introspection and automatic layout remain outside this entry.
+Use `gtk_icon_view_set_selection_mode` on the view or `gtk_tree_selection_set_mode` on `gtk_tree_view_get_selection(view)`. Both support NONE, SINGLE (default), BROWSE and MULTIPLE through the `GTK_SELECTION_*` constants. Use the corresponding `select_path`, `unselect_path`, `path_is_selected`, `select_all` and `unselect_all` functions. Widget visibility, sensitivity and size requests are local state. General GObject introspection and automatic view cell layout remain outside this entry.
 
 Run `modules/gtk3/tests/check.sh` from the SDK to compare allocations, hits and selection against the installed GTK 3 development library under Xvfb. See also [GTK tree view](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreeview.c) and [tree selection](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreeselection.c).
 
@@ -22,7 +22,7 @@ Use `gtk3_set_row_cells(view,path,cells)` to remeasure without losing selection 
 
 ## Controls and inventory
 
-Boxes hold ordered children. `gtk_widget_show_all` respects `no_show_all`, and `gtk_widget_is_sensitive` and `gtk_widget_is_visible` include ancestor state. Removing a child detaches its parent. Labels, entries, buttons and toggle buttons expose text or activation state. Adjustments clamp values to the scrollable extent and can reveal a page interval. These objects represent portable control state and do not create native windows.
+Boxes hold ordered children. `gtk_widget_show_all` respects `no_show_all`, and `gtk_widget_is_sensitive` and `gtk_widget_is_visible` include ancestor state. Removing a child detaches its parent. Labels, entries, buttons and toggle buttons expose text or activation state. Adjustments clamp values to the scrollable extent and can reveal a page interval. Constructing controls creates portable state. Render a window explicitly to mount its controls.
 
 `python3 modules/gtk3/tests/inventory.py --list` compares generated declarations from every package entry to unique function, method and constructor identifiers in Debian's Gtk-3.0.gir and Gdk-3.0.gir for [GTK 3.24.49](https://gitlab.gnome.org/GNOME/gtk/-/tree/3.24.49) (LGPL-2.1-or-later). The script checks both file digests. It lists signals, properties, virtual methods, constants and function macros separately as unassessed. Registration alone does not establish behavior, signature parity or binary compatibility.
 
@@ -53,3 +53,11 @@ Call `g_signal_connect(instance, name, callback, data)` or `g_signal_connect_aft
 Models emit `row-inserted`, `row-changed` and `row-has-child-toggled` with path and iterator, `row-deleted` with the old path and `rows-reordered` with parent path, parent iterator and the new-to-old index array. Sort changes emit `sort-column-changed`. Attach `changed` to the tree selection or `selection-changed` to an icon view. The portable tree selection shares its view's identity. Explicit activation uses `gtk_tree_view_row_activated` or `gtk_icon_view_item_activated`.
 
 Controls emit `show`, `hide`, entry `changed`, button `clicked`, toggle `toggled`, and adjustment `changed` and `value-changed`. This dispatcher implements the listed events. It does not discover signal types dynamically or run a native event loop.
+
+## Layout and ZX windows
+
+Build a `gtk_window_new(GTK_WINDOW_TOPLEVEL)` with one child, set the title and default size, and call `gtk_widget_show_all(window)`. Return `gtk3_render_window(window)` from the C99 `zx_view` entry. [The window fixture](tests/window.c) connects a toggle button to a label. Run `python3 modules/gtk3/tests/window.py` from the SDK to check the rendered result and click on a private X server.
+
+This adapter uses the SDK's portable `zx_element`, signals and bindings. The native ZX host owns the window, font rendering and input. GTK-style layout follows [GtkBox 3.24.49](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkbox.c) and [GtkWidget](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkwidget.c) (LGPL-2.1-or-later). Box packing, expansion, spacing, borders, margins, alignment and homogeneous allocation are computed in portable C99. Use `gtk_widget_size_allocate` with a rectangle and `gtk3_render_widget` to embed an allocated subtree. Input and button events update state and redraw the mounted window. Call `gtk_widget_queue_draw` after external changes.
+
+`gtk_widget_get_preferred_size` returns minimum and natural requisitions. The per-axis getters return minimum and natural numbers. For fixed-size content both use the same measurement. Text metrics are estimates unless supplied through `gtk3_set_intrinsic_size(widget,width,height)`. The renderer covers boxes, labels, buttons, toggles and text entries. Theme-specific metrics, wrapping, baseline alignment, arbitrary drawing-area contents and automatic tree and icon rendering remain open.
