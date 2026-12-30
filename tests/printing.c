@@ -114,6 +114,35 @@ int main(void) {
   gtk_print_settings_foreach(s, setting, NULL);
   GET(resolution_x);
   GET(resolution_y);
+  GKeyFile *file = g_key_file_new();
+  gtk_page_setup_to_key_file(t, file, NULL);
+  gtk_print_settings_to_key_file(s, file, NULL);
+  gtk_paper_size_to_key_file(p, file, "Media");
+  puts("p=m.gtk_page_setup_get_paper_size(t);let "
+       "file:any={};m.gtk_page_setup_to_key_file(t,file,null);m.gtk_print_settings_to_"
+       "key_file(s,file,null);m.gtk_paper_size_to_key_file(p,file,'Media');");
+  printf("eq(file['Page Setup'].Orientation,'%s');eq(file['Print "
+         "Settings'].quality,'%s');eq(file.Media.Width,'%s');\n",
+         g_key_file_get_string(file, "Page Setup", "Orientation", NULL),
+         g_key_file_get_string(file, "Print Settings", "quality", NULL),
+         g_key_file_get_string(file, "Media", "Width", NULL));
+  puts("p=m.gtk_paper_size_new_from_key_file(file,'Media');");
+  paper(gtk_paper_size_new_from_key_file(file, "Media", NULL));
+  puts("t=m.gtk_page_setup_new_from_key_file(file,null);s=m.gtk_print_settings_new_"
+       "from_key_file(file,null);eq(m.gtk_page_setup_load_key_file(t,file,'missing'),0)"
+       ";eq(m.gtk_print_settings_load_key_file(s,file,'missing'),0);");
+  gtk_print_settings_set_printer(s, " Desk\\jet\nA");
+  puts("m.gtk_print_settings_set_printer(s,' "
+       "Desk\\\\jet\\nA');eq(m.gtk_print_settings_to_file(s,'settings.ini'),1);eq(m."
+       "gtk_page_setup_to_file(t,'page.ini'),1);s=m.gtk_print_settings_new_from_file('"
+       "settings.ini');t=m.gtk_page_setup_new_from_file('page.ini');eq(m.gtk_print_"
+       "settings_get_printer(s),' "
+       "Desk\\\\jet\\nA');eq(m.gtk_print_settings_load_file(s,'settings.ini'),1);eq(m."
+       "gtk_page_setup_load_file(t,'page.ini'),1);eq(m.gtk_print_settings_new_from_"
+       "file('missing.ini'),null);");
+  printf("eq(m.gtk_page_setup_get_page_width(t,3),%.17g);\n",
+         gtk_page_setup_get_page_width(t, GTK_UNIT_MM));
+  GET(scale);
   puts("print('GTK 3.24.49 printing passed');}");
   return 0;
 }

@@ -805,6 +805,10 @@ static Value api_paper_size_new_from_gvariant(Value d) {
   return api_paper_size_new_custom(name, display, w, h, 3);
 }
 
+static Value print_page_orientations(void) {
+  return zx_list("portrait", "landscape", "reverse-portrait", "reverse-landscape");
+}
+
 static Value print_orientations(void) {
   return zx_list("portrait", "landscape", "reverse_portrait", "reverse_landscape");
 }
@@ -976,7 +980,7 @@ static Value api_page_setup_to_gvariant(Value s) {
     zx_set(d, k, zx_get(s, k));
   }
   zx_set(d, "Orientation",
-         zx_get(print_orientations(), api_page_setup_get_orientation(s)));
+         zx_get(print_page_orientations(), api_page_setup_get_orientation(s)));
   return d;
 }
 
@@ -994,7 +998,7 @@ static Value api_page_setup_new_from_gvariant(Value d) {
     }
   }
   api_page_setup_set_orientation(
-      s, print_enum(print_orientations(), zx_get(d, "Orientation"), 0));
+      s, print_enum(print_page_orientations(), zx_get(d, "Orientation"), 0));
   return s;
 }
 
@@ -1404,4 +1408,294 @@ static Value api_print_settings_get_page_ranges(Value s) {
     zxv_append(ranges, zx_props("start", a, "end", b));
   }
   return ranges;
+}
+
+// Key files are group dictionaries of decoded strings. Named streams use the
+// image filesystem, with the same lifetime as other C99 files in the app.
+#include <stdio.h>
+#include <stdlib.h>
+
+static void print_merge(Value dest, Value src) {
+  Value keys = zxv_property_keys(src);
+  for (int i = 0; i < zxv_length(keys); i++) {
+    Value k = zx_get(keys, i), v = zx_get(src, k);
+    if (zxv_is_number(v)) {
+      api_print_settings_set_double(dest, k, zx_number(v));
+    } else {
+      zx_set(dest, k, v);
+    }
+  }
+}
+
+static Value print_group(Value file, Value name, int create) {
+  if (!zxv_truth(file)) {
+    return zx_null();
+  }
+  Value g = zx_get(file, name);
+  if (!zxv_truth(g) && create) {
+    g = api_print_settings_new();
+    zx_set(file, name, g);
+  }
+  return g;
+}
+
+static Value print_setup_group(Value name) {
+  return zxv_is_string(name) ? name : zx("Page Setup");
+}
+
+static Value print_settings_group(Value name) {
+  return zxv_is_string(name) ? name : zx("Print Settings");
+}
+
+static Value print_read_geometry(Value file, Value name, int page) {
+  Value g = print_group(file, name, 0);
+  if (!zxv_truth(g)) {
+    return zx_null();
+  }
+  Value d = print_clone(g), fields = print_margins();
+  zxv_append(fields, zx("Width"));
+  zxv_append(fields, zx("Height"));
+  for (int i = page ? 0 : 4; i < 6; i++) {
+    Value k = zx_get(fields, i), v = zx_get(g, k);
+    if (!zxv_is_string(v) || !zxv_length(v)) {
+      return zx_null();
+    }
+    double n = zx_number(v);
+    if (n != n) {
+      return zx_null();
+    }
+    zx_set(d, k, n);
+  }
+  return page ? api_page_setup_new_from_gvariant(d)
+              : api_paper_size_new_from_gvariant(d);
+}
+
+static void api_paper_size_to_key_file(Value p, Value file, Value name) {
+  print_merge(print_group(file, name, 1), api_paper_size_to_gvariant(p));
+}
+
+static Value api_paper_size_new_from_key_file(Value file, Value name) {
+  if (!zxv_is_string(name)) {
+    name = zx_get(zxv_property_keys(file), 0);
+  }
+  return print_read_geometry(file, name, 0);
+}
+
+static void api_page_setup_to_key_file(Value s, Value file, Value name) {
+  print_merge(print_group(file, print_setup_group(name), 1),
+              api_page_setup_to_gvariant(s));
+}
+
+static Value api_page_setup_new_from_key_file(Value file, Value name) {
+  return print_read_geometry(file, print_setup_group(name), 1);
+}
+
+static double api_page_setup_load_key_file(Value s, Value file, Value name) {
+  Value d = api_page_setup_new_from_key_file(file, name);
+  if (!zxv_truth(d)) {
+    return 0;
+  }
+  zx_set(s, "paper", zx_get(d, "paper"));
+  zx_set(s, "Orientation", zx_get(d, "Orientation"));
+  Value keys = print_margins();
+  for (int i = 0; i < 4; i++) {
+    Value k = zx_get(keys, i);
+    zx_set(s, k, zx_get(d, k));
+  }
+  return 1;
+}
+
+static void api_print_settings_to_key_file(Value s, Value file, Value name) {
+  print_merge(print_group(file, print_settings_group(name), 1), s);
+}
+
+static double api_print_settings_load_key_file(Value s, Value file, Value name) {
+  Value group = print_group(file, print_settings_group(name), 0);
+  if (!zxv_truth(group)) {
+    return 0;
+  }
+  print_merge(s, group);
+  return 1;
+}
+
+static Value api_print_settings_new_from_key_file(Value file, Value name) {
+  Value s = api_print_settings_new();
+  return api_print_settings_load_key_file(s, file, name) ? s : zx_null();
+}
+
+static int print_write_entry(FILE *f, Value key, Value value) {
+  char *k = zxv_utf8(key), *v = zxv_utf8(value);
+  int ok = fputs(k, f) >= 0 && fputc('=', f) >= 0, leading = 1;
+  for (int i = 0; ok && v[i]; i++) {
+    int c = (unsigned char)v[i];
+    if (c == '\n' || c == '\r' || c == '\\' || (leading && (c == ' ' || c == '\t'))) {
+      ok = fputc('\\', f) >= 0;
+      c = c == '\n' ? 'n' : c == '\r' ? 'r' : c == ' ' ? 's' : c == '\t' ? 't' : c;
+    } else {
+      leading = 0;
+    }
+    if (ok) {
+      ok = fputc(c, f) >= 0;
+    }
+  }
+  free(k);
+  free(v);
+  return ok && fputc('\n', f) >= 0;
+}
+
+static double print_save(Value path, Value group, int page) {
+  char *filename = zxv_utf8(path);
+  FILE *f = fopen(filename, "w");
+  free(filename);
+  if (!f) {
+    return 0;
+  }
+  int ok = fputs(page ? "[Page Setup]\n" : "[Print Settings]\n", f) >= 0;
+  Value keys = zxv_property_keys(group);
+  for (int i = 0; ok && i < zxv_length(keys); i++) {
+    Value k = zx_get(keys, i);
+    ok = print_write_entry(f, k, zx_get(group, k));
+  }
+  return fclose(f) == 0 && ok;
+}
+
+static int print_read_line(Value file, Value *group, char *line, int n) {
+  int i = 0;
+  while (i < n && (line[i] == ' ' || line[i] == '\t')) {
+    i++;
+  }
+  if (i == n || line[i] == '#') {
+    return 1;
+  }
+  if (line[i] == '[') {
+    while (n > i && (line[n - 1] == ' ' || line[n - 1] == '\t')) {
+      n--;
+    }
+    if (n <= i + 2 || line[n - 1] != ']') {
+      return 0;
+    }
+    line[n - 1] = 0;
+    *group = print_group(file, zxv_string(line + i + 1), 1);
+    return 1;
+  }
+  if (!zxv_truth(*group)) {
+    return 0;
+  }
+  int a = i;
+  while (i < n && line[i] != '=') {
+    i++;
+  }
+  if (i == n) {
+    return 0;
+  }
+  int b = i++;
+  while (b > a && (line[b - 1] == ' ' || line[b - 1] == '\t')) {
+    b--;
+  }
+  if (a == b) {
+    return 0;
+  }
+  line[b] = 0;
+  while (i < n && (line[i] == ' ' || line[i] == '\t')) {
+    i++;
+  }
+  int start = i, j = i;
+  while (i < n) {
+    int c = line[i++];
+    if (c == '\\') {
+      if (i == n) {
+        return 0;
+      }
+      c = line[i++];
+      if (c == 's') {
+        c = ' ';
+      } else if (c == 'n') {
+        c = '\n';
+      } else if (c == 'r') {
+        c = '\r';
+      } else if (c == 't') {
+        c = '\t';
+      } else if (c != '\\') {
+        return 0;
+      }
+    }
+    line[j++] = c;
+  }
+  line[j] = 0;
+  zx_set(*group, zxv_string(line + a), zxv_string(line + start));
+  return 1;
+}
+
+static Value print_load(Value path) {
+  char *filename = zxv_utf8(path);
+  FILE *f = fopen(filename, "r");
+  free(filename);
+  if (!f) {
+    return zx_null();
+  }
+  Value file = api_print_settings_new(), group = zx_null();
+  int cap = 256, n = 0;
+  char *line = malloc(cap);
+  int ok = line != NULL;
+  while (ok) {
+    int c = fgetc(f);
+    if (c == EOF || c == '\n') {
+      if (n && line[n - 1] == '\r') {
+        n--;
+      }
+      line[n] = 0;
+      ok = print_read_line(file, &group, line, n);
+      n = 0;
+      if (c == EOF) {
+        break;
+      }
+    } else {
+      if (n == cap - 1) {
+        if (cap > 1073741823) {
+          ok = 0;
+          break;
+        }
+        cap *= 2;
+        char *more = realloc(line, cap);
+        if (!more) {
+          ok = 0;
+          break;
+        }
+        line = more;
+      }
+      line[n++] = c;
+    }
+  }
+  free(line);
+  if (ferror(f)) {
+    ok = 0;
+  }
+  fclose(f);
+  return ok ? file : zx_null();
+}
+
+static double api_page_setup_to_file(Value s, Value path) {
+  Value file = zx_object();
+  api_page_setup_to_key_file(s, file, zx_null());
+  return print_save(path, zx_get(file, "Page Setup"), 1);
+}
+
+static double api_print_settings_to_file(Value s, Value path) {
+  return print_save(path, s, 0);
+}
+
+static Value api_page_setup_new_from_file(Value path) {
+  return api_page_setup_new_from_key_file(print_load(path), zx_null());
+}
+
+static Value api_print_settings_new_from_file(Value path) {
+  return api_print_settings_new_from_key_file(print_load(path), zx_null());
+}
+
+static double api_page_setup_load_file(Value s, Value path) {
+  return api_page_setup_load_key_file(s, print_load(path), zx_null());
+}
+
+static double api_print_settings_load_file(Value s, Value path) {
+  return api_print_settings_load_key_file(s, print_load(path), zx_null());
 }
