@@ -4,6 +4,26 @@ Import `ziran/gtk3/view`. `gtk3_cell_intersects(x,y,width,height,ax,ay,aw,ah,nx,
 
 The behavior reference is [GTK 3.24.49 gtkiconview.c](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkiconview.c) (LGPL-2.1-or-later). This independent BSD implementation uses ZX values. The SDK UI and raster packages do not own GTK renderer selection. Linking GTK would require a host display and GObject. No GTK code or binary ABI is included.
 
+## Install with Ziran
+
+Add the registry dependency to `ziran.toml`.
+
+```toml
+[dependencies]
+"ziran/gtk3" = "latest"
+```
+
+Run `ziran update` and then `ziran install` from the application directory. Commit `ziran.lock` to reproduce the resolved build. Check its `commit` field when using new APIs. The registry advances separately from Git, so `latest` can lag behind this checkout.
+
+```c
+#include <zx.h>
+
+double overlaps_icon(void) {
+  Value intersects = zx_import("ziran/gtk3/view", "gtk3_cell_intersects");
+  return zx_number(zx_call(intersects, 0, 0, 5, 5, 4, 4, 8, 8, 0, 14, 20, 8));
+}
+```
+
 ## Model-backed views
 
 [The C99 file view](tests/views.c) shares a store between a grid and a tree. Bind the grid with `gtk_icon_view_new_with_model(store)`, then set `gtk_icon_view_set_text_column(grid,0)` and `gtk_icon_view_set_pixbuf_column(grid,1)`. Supply a ZX image resource or an object with `src`, `width` and `height` for the pixbuf. The fixture imports an embedded resource through [picture.ts](tests/picture.ts).
@@ -48,7 +68,11 @@ Boxes hold ordered children. `gtk_widget_show_all` respects `no_show_all`, and `
 
 `python3 modules/gtk3/tests/inventory.py --list` compares generated declarations from every package entry to unique function, method and constructor identifiers in Debian's Gtk-3.0.gir and Gdk-3.0.gir for [GTK 3.24.49](https://gitlab.gnome.org/GNOME/gtk/-/tree/3.24.49) (LGPL-2.1-or-later). The script checks both file digests. It lists signals, properties, virtual methods, constants and function macros separately as unassessed. Registration alone does not establish behavior, signature parity or binary compatibility.
 
-`python3 modules/gtk3/tests/exports.py` builds and runs a ZX client that checks every registered GTK function is callable and enforces a 50% floor against the pinned GTK inventory. `python3 modules/gtk3/tests/properties.py` compares defaults and boolean changes against installed GTK on a private display in the C locale. `sh modules/gtk3/tests/check.sh` checks behavior including tree traversal, selection filters, page ordering, list and flow selection, combo-box identity, spin-button wrapping and Unicode edits.
+`python3 modules/gtk3/tests/exports.py` builds and runs a ZX client that checks every registered GTK function is callable and enforces a 90% floor against the pinned GTK inventory. `python3 modules/gtk3/tests/properties.py` compares defaults and boolean changes against installed GTK on a private display in the C locale. `sh modules/gtk3/tests/check.sh` checks behavior including tree traversal, selection filters, page ordering, list and flow selection, combo-box identity, spin-button wrapping and Unicode edits.
+
+At [aac5a9c](https://git.waozi.xyz/ziran/gtk3/commit/aac5a9cd63ec47aea4d8a49210e2fea61881b7fc), the ZX client resolved 3,557 of 3,937 GTK functions (90.35%). The remaining 380 include native embedding, GL contexts and theme APIs. GDK is counted separately. Run `sh modules/gtk3/tests/all.sh` from the SDK for the export gate, native comparisons and private-window interaction tests.
+
+Store varargs use a flat array such as `[0, "file", 1, 42, -1]`. Constructors take the column count and a type array. Tree row drags use a selection record with `target` set to `GTK_TREE_MODEL_ROW`. Drops copy the subtree into the same unsorted model. Deleting the source is a separate step. List and flow boxes accept arrays or models with an `items` array and an `items-changed` signal. Container child setters take a property record, and getters take an array of names. Event routing uses portable GDK records, with `widget` or `window.widget` identifying the target. `gtk_get_current_event_state` returns the modifier mask or null.
 
 The portable control layer reuses the widget, adjustment, signal, model and layout code in this module. `properties.txt` records GTK 3.24.49 defaults, with `~` representing spaces. `constructors.txt` lists constructors, their shared base and argument names. These tables describe supported state and drive `generate.py`. The generator emits typed C99 adapters and the declaration and registration blocks in `view.c`. Run it from the SDK with `python3 modules/gtk3/generate.py`, then `npm run format -- modules/gtk3/generated.h modules/gtk3/view.c` and `python3 tools/module-bindings.py modules/gtk3`. Building a consumer requires neither Python nor GTK.
 
