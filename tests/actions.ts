@@ -184,3 +184,19 @@ g.gtk_action_group_add_actions_full(
 g.gtk_action_group_remove_action(group, g.gtk_action_group_get_action(group, "A"));
 g.gtk_action_activate(g.gtk_action_group_get_action(group, "B"));
 g.gtk_action_group_remove_action(group, g.gtk_action_group_get_action(group, "B"));
+g.gtk_action_group_add_actions(
+  group,
+  [{ name: "save", stock_id: "gtk-save" }],
+  1,
+  null
+);
+const save = g.gtk_action_group_get_action(group, "save");
+const key = g.gtk_accel_map_lookup_entry(g.gtk_action_get_accel_path(save));
+print(
+  "stock",
+  g.gtk_action_get_label(save),
+  g.gtk_action_get_short_label(save),
+  key.key,
+  key.mods,
+  g.gtk_action_create_icon(save, 1) ? 1 : 0
+);

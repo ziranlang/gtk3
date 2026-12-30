@@ -61,7 +61,7 @@ static void api_action_disconnect_accelerator(Value a) {
 static Value api_action_create_icon(Value a, double size) {
   Value stock = api_action_get_stock_id(a), icon = api_action_get_gicon(a),
         name = api_action_get_icon_name(a);
-  if (zxv_truth(stock)) {
+  if (zxv_truth(stock) && zxv_truth(api_icon_factory_lookup_default(stock))) {
     return api_image_new_from_stock(stock, zx(size));
   }
   if (zxv_truth(icon)) {
@@ -473,6 +473,10 @@ static void action_entries(Value g, Value entries, double count, int kind,
     Value label = api_action_group_translate_string(g, zx_get(e, "label")),
           tip = api_action_group_translate_string(g, zx_get(e, "tooltip")),
           stock = control_get(e, zx("stock_id"), zx_null()), cb = zx_get(e, "callback");
+    Value stockItem = zxv_truth(stock) ? api_stock_lookup(stock) : zx_null();
+    if (zxv_truth(stockItem) && !zxv_is_string(label)) {
+      label = zx_get(stockItem, "label");
+    }
     Value a = kind == 2
                   ? api_radio_action_new(name, label, tip, stock, zx_get(e, "value"))
               : kind == 1 ? api_toggle_action_new(name, label, tip, stock)
@@ -496,8 +500,20 @@ static void action_entries(Value g, Value entries, double count, int kind,
       zx_set(a, "entryBatch", batch);
       zx_set(batch, "count", metric(batch, zx("count")) + 1);
     }
-    api_action_group_add_action_with_accel(
-        g, a, control_get(e, zx("accelerator"), zx_null()));
+    Value accelerator = control_get(e, zx("accelerator"), zx_null());
+    api_action_group_add_action_with_accel(g, a, accelerator);
+    // The map is observable as soon as the entry is added, before any proxy exists.
+    Value path = api_action_get_accel_path(a);
+    if (zxv_is_string(accelerator)) {
+      Value parsed = api_accelerator_parse(accelerator);
+      if (metric(parsed, zx("key"))) {
+        api_accel_map_add_entry(path, metric(parsed, zx("key")),
+                                metric(parsed, zx("mods")));
+      }
+    } else if (zxv_truth(stockItem) && metric(stockItem, zx("keyval"))) {
+      api_accel_map_add_entry(path, metric(stockItem, zx("keyval")),
+                              metric(stockItem, zx("modifier")));
+    }
   }
   if (zxv_truth(first) && zxv_truth(changed)) {
     signal_connect(first, zx("changed"), changed, data);

@@ -120,5 +120,13 @@ int main(int argc, char **argv) {
   gtk_action_group_remove_action(g, gtk_action_group_get_action(g, "A"));
   gtk_action_activate(gtk_action_group_get_action(g, "B"));
   gtk_action_group_remove_action(g, gtk_action_group_get_action(g, "B"));
+  GtkActionEntry stock[] = {{"save", "gtk-save", NULL, NULL, NULL, NULL}};
+  gtk_action_group_add_actions(g, stock, 1, NULL);
+  GtkAction *save = gtk_action_group_get_action(g, "save");
+  GtkAccelKey key = {0};
+  gtk_accel_map_lookup_entry(gtk_action_get_accel_path(save), &key);
+  g_print("stock %s %s %u %u %d\n", gtk_action_get_label(save),
+          gtk_action_get_short_label(save), key.accel_key, key.accel_mods,
+          gtk_action_create_icon(save, GTK_ICON_SIZE_MENU) != NULL);
   return 0;
 }
