@@ -11,3 +11,9 @@ Run `sh modules/gtk3/tests/geometry.sh` in the SDK to compare the ZX implementat
 Pass a record with the event `type`, `window` and public fields of the corresponding `GdkEvent` union member. Use `hardware_keycode` for the physical key, `keyval` for the translated key and `sequence` for the touch sequence. Unsupported output parameters return `null`, so a valid zero remains distinguishable. `gdk_event_get_time` returns zero for events without timestamps.
 
 Coordinates and centers return `{x, y}`. Root coordinates return `{x_root, y_root}`. Smooth scrolling returns `{delta_x, delta_y}` and discrete scrolling returns a direction. Pair measurements use local coordinates and angles in radians. Run `sh modules/gtk3/tests/events.sh` from the SDK for a differential test of event kinds, scroll directions and point pairs against GDK 3.24.49.
+
+## Keyboard conversion
+
+`gdk_keyval_to_unicode` and `gdk_unicode_to_keyval` translate historical key symbols and Unicode characters. The two conversions are asymmetric for keys such as Return. `gdk_keyval_convert_case` returns `{lower, upper}`. The individual case converters and predicates use the same mapping, including symbols without case and the zero key value. This is layout-independent conversion after the host has translated a physical key.
+
+Run `python3 modules/gtk3/keymap.py` to regenerate the compact mapping tables with the pinned GDK library. The ZX client searches these tables without loading a host library. `sh modules/gtk3/tests/keymap.sh` compares a sample of historical key symbols, Unicode characters and special keys against the installed library.

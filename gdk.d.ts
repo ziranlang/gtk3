@@ -1,4 +1,11 @@
 // Generated from the ZX01 image descriptor table.
+export interface KeyRange {
+  first: number;
+  last: number;
+  stride: number;
+  mapped: number;
+}
+
 export declare const GDK_SCROLL_SMOOTH: number;
 export declare const GDK_SCROLL_RIGHT: number;
 export declare const GDK_SCROLL_LEFT: number;
@@ -105,3 +112,17 @@ export declare function gdk_window_constrain_size(
   arg2: number,
   arg3: number
 ): any;
+
+export declare function gdk_keyval_is_lower(arg0: number): any;
+
+export declare function gdk_keyval_is_upper(arg0: number): any;
+
+export declare function gdk_keyval_convert_case(arg0: number): any;
+
+export declare function gdk_keyval_to_lower(arg0: number): number;
+
+export declare function gdk_keyval_to_upper(arg0: number): number;
+
+export declare function gdk_unicode_to_keyval(arg0: number): number;
+
+export declare function gdk_keyval_to_unicode(arg0: number): number;

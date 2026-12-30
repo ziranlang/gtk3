@@ -239,6 +239,79 @@ static Value angle(Value a, Value b) {
   return measure(a, b, 2);
 }
 
+// GDK uses both historical X keysyms and Unicode-tagged key values. Case
+// conversion of tagged characters can produce a historical keysym again.
+typedef struct {
+  unsigned first, last, stride, mapped;
+} KeyRange;
+
+#include "keymap.h"
+#define translate(table, key, other)                                                   \
+  key_lookup(table, sizeof(table) / sizeof(table[0]), key, other)
+
+static unsigned key_lookup(const KeyRange *table, int count, unsigned key,
+                           unsigned other) {
+  int start = 0;
+  while (start < count) {
+    int mid = start + (count - start) / 2;
+    const KeyRange *row = table + mid;
+    if (key < row->first) {
+      count = mid;
+    } else if (key > row->last) {
+      start = mid + 1;
+    } else {
+      unsigned offset = key - row->first;
+      return offset % row->stride ? other : row->mapped + offset;
+    }
+  }
+  return other;
+}
+
+static int tagged(unsigned key) {
+  return (key >> 24) == 1;
+}
+
+static double to_unicode(double value) {
+  unsigned key = (unsigned)value;
+  return tagged(key) ? key & 0xffffff : translate(key_unicode, key, 0);
+}
+
+static double from_unicode(double value) {
+  unsigned code = (unsigned)value;
+  return translate(unicode_key, code, code | 0x1000000);
+}
+
+static double upper_key(double value) {
+  unsigned key = (unsigned)value;
+  return tagged(key) ? translate(unicode_upper, key, from_unicode(key & 0xffffff))
+                     : translate(key_upper, key, key);
+}
+
+static double lower_key(double value) {
+  unsigned key = (unsigned)value;
+  return tagged(key) ? translate(unicode_lower, key, from_unicode(key & 0xffffff))
+                     : translate(key_lower, key, key);
+}
+
+static Value key_case(double value) {
+  return zx_props("lower", lower_key(value), "upper", upper_key(value));
+}
+
+static Value is_upper(double value) {
+  return zx_bool(value != 0 && value == upper_key(value));
+}
+
+static Value is_lower(double value) {
+  return zx_bool(value != 0 && value == lower_key(value));
+}
+
+extern double gdk_keyval_to_unicode(double value);
+extern double gdk_unicode_to_keyval(double value);
+extern double gdk_keyval_to_upper(double value);
+extern double gdk_keyval_to_lower(double value);
+extern zx_value gdk_keyval_convert_case(double value);
+extern zx_value gdk_keyval_is_upper(double value);
+extern zx_value gdk_keyval_is_lower(double value);
 extern zx_value gdk_event_get_event_type(zx_value event);
 extern zx_value gdk_event_get_event_sequence(zx_value event);
 extern zx_value gdk_event_get_coords(zx_value event);
@@ -326,6 +399,14 @@ extern double GDK_HINT_USER_SIZE;
 
 static void zx_module_init(void) {
   zxv_declared_public();
+  zxv_export("gdk_keyval_to_unicode", zxv_callback(to_unicode));
+  zxv_export("gdk_unicode_to_keyval", zxv_callback(from_unicode));
+  zxv_export("gdk_keyval_to_upper", zxv_callback(upper_key));
+  zxv_export("gdk_keyval_to_lower", zxv_callback(lower_key));
+  zxv_export("gdk_keyval_convert_case", zxv_callback(key_case));
+  zxv_export("gdk_keyval_is_upper", zxv_callback(is_upper));
+  zxv_export("gdk_keyval_is_lower", zxv_callback(is_lower));
+
   zxv_export("gdk_window_constrain_size", zxv_callback(constrain));
   zxv_export("GDK_HINT_POS", zxv_number(1));
   zxv_export("GDK_HINT_MIN_SIZE", zxv_number(2));
