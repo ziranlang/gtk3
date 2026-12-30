@@ -44,6 +44,28 @@ int main(int argc, char **argv) {
          gdk_window_get_display(c) == gdk_display_get_default(),
          gdk_window_get_screen(c) == gdk_screen_get_default());
   g_list_free(list);
+  GdkDevice *pointer =
+      gdk_seat_get_pointer(gdk_display_get_default_seat(gdk_display_get_default()));
+  gdk_window_set_device_events(c, pointer, GDK_BUTTON_PRESS_MASK);
+  gdk_window_set_source_events(c, GDK_SOURCE_MOUSE, GDK_BUTTON_RELEASE_MASK);
+  printf("%d %d\n", gdk_window_get_device_events(c, pointer),
+         gdk_window_get_source_events(c, GDK_SOURCE_MOUSE));
+  cairo_region_t *clip = gdk_window_get_visible_region(c);
+  GdkRectangle r;
+  cairo_region_get_extents(clip, &r);
+  printf("%d %d %d %d\n", r.x, r.y, r.width, r.height);
+  cairo_region_destroy(clip);
+  cairo_region_t *previous = gdk_window_get_update_area(c);
+  if (previous) {
+    cairo_region_destroy(previous);
+  }
+  GdkRectangle rect = {-1, 4, 8, 9};
+  gdk_window_invalidate_rect(c, &rect, FALSE);
+  cairo_region_t *damage = gdk_window_get_update_area(c);
+  cairo_region_get_extents(damage, &r);
+  printf("%d %d %d %d %d\n", r.x, r.y, r.width, r.height,
+         !gdk_window_get_update_area(c));
+  cairo_region_destroy(damage);
   gdk_window_hide(p);
   describe(c);
   describe(p);

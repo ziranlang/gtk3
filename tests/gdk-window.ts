@@ -1,5 +1,6 @@
 import * as g from "ziran/gtk3/gdk";
 import { print } from "ziran";
+
 function describe(w: any) {
   const r = g.gdk_window_get_geometry(w),
     origin = g.gdk_window_get_origin(w);
@@ -23,7 +24,26 @@ function describe(w: any) {
     ].join(" ")
   );
 }
+
 export function main() {
+  const d = g.gdk_display_open({
+    width: 1280,
+    height: 720,
+    scale_factor: 1,
+    devices: [
+      {
+        name: "pointer",
+        device_type: 0,
+        uses: [],
+        history: [],
+        source: 0,
+        x: 0,
+        y: 0,
+        mask: 0
+      }
+    ]
+  });
+  g.gdk_display_manager_set_default_display(g.gdk_display_manager_get(), d);
   const a = { width: 160, height: 90, x: 11, y: 21, window_type: 1, event_mask: 256 };
   const p = g.gdk_window_new(null, a, 12);
   describe(p);
@@ -51,6 +71,29 @@ export function main() {
       +(g.gdk_window_get_toplevel(c) === p),
       +(g.gdk_window_get_display(c) === g.gdk_display_get_default()),
       +(g.gdk_window_get_screen(c) === g.gdk_screen_get_default())
+    ].join(" ")
+  );
+  const pointer = g.gdk_seat_get_pointer(g.gdk_display_get_default_seat(d));
+  g.gdk_window_set_device_events(c, pointer, 256);
+  g.gdk_window_set_source_events(c, 0, 512);
+  print(
+    [
+      g.gdk_window_get_device_events(c, pointer),
+      g.gdk_window_get_source_events(c, 0)
+    ].join(" ")
+  );
+  const clip = g.gdk_window_get_visible_region(c)[0];
+  print([clip.x, clip.y, clip.width, clip.height].join(" "));
+  g.gdk_window_get_update_area(c);
+  g.gdk_window_invalidate_rect(c, { x: -1, y: 4, width: 8, height: 9 }, false);
+  const damage = g.gdk_window_get_update_area(c)[0];
+  print(
+    [
+      damage.x,
+      damage.y,
+      damage.width,
+      damage.height,
+      +!g.gdk_window_get_update_area(c)
     ].join(" ")
   );
   g.gdk_window_hide(p);
