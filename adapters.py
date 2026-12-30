@@ -130,3 +130,53 @@ def register(expose):
         add(key+'_copy','vv','record_copy(p0)')
     for key in ['border','requisition','widget_path']:
         add(key+'_free','-v','record_release(p0)')
+    for op,verb in [('mark','add'),('unmark','remove')]:
+        add('calendar_'+op+'_day','-vn',f'if(p1>0&&p1<=31)member_{verb}(p0,zx("days"),zx(p1))')
+    add('calendar_clear_marks','-v','control_set(p0,zx("days"),zx_array())')
+    add('native_dialog_show','-v','show(p0)')
+    add('native_dialog_hide','-v','hide(p0)')
+    add('native_dialog_get_visible','vv','zx_bool(zxv_truth(visible(p0)))')
+    add('native_dialog_destroy','-v','hide(p0);zx_set(p0,"destroyed",1);zx_set(p0,"handlers",zx_array())')
+    add('app_chooser_get_content_type','vv','control_get(p0,zx("gtk_content_type"),zx_null())')
+    add('app_chooser_get_app_info','vv','control_get(p0,zx("appInfo"),zx_null())')
+    add('app_chooser_dialog_get_widget','vv','zx_get(p0,"chooserWidget")')
+    pair('app_chooser_dialog','heading','heading')
+    add('label_set_pattern','-vv','control_set(p0,zx("pattern"),p1)')
+    add('label_get_current_uri','vv','control_get(p0,zx("currentUri"),zx_null())')
+    for name in ['text','markup','custom','icon','tip_area']:
+        add('tooltip_set_'+name,'-vv',f'control_set(p0,zx("{name}"),p1)')
+    for kind in ['gicon','stock','icon_name']:
+        add('tooltip_set_icon_from_'+kind,'-vvn',f'control_set(p0,zx("icon"),zx_props("{kind}",p1,"size",p2))')
+    add('widget_trigger_tooltip_query','-v','dispatch(p0,zx("query-tooltip"),3,zx(-1),zx(-1),record_field(p0,zx("tooltip")))')
+    add('tooltip_trigger_tooltip_query','-v','Value a=api_window_list_toplevels();for(int i=0;i<zxv_length(a);i++){Value w=zx_get(a,i);if(zx_equal(api_widget_get_display(w),p0))api_widget_trigger_tooltip_query(w);}')
+    for event in ['pressed','released','enter','leave']:
+        add('button_'+event,'-v',f'zx_set(p0,"'+('down' if event in ['pressed','released'] else 'inside')+'",'+str(int(event in ['pressed','enter']))+f');emit_signal(p0,zx("{event}"));invalidate_paint(p0)')
+    add('button_get_event_window','vv','api_widget_get_window(p0)')
+    for name in ['child_secondary','child_non_homogeneous']:
+        add('button_box_set_'+name,'-vvv',f'if(zx_equal(parent(p1),p0))control_set(p1,zx("{name}"),p2)')
+        add('button_box_get_'+name,'vvv',f'zx_bool(zx_equal(parent(p1),p0)&&zxv_truth(zx_get(p1,"{name}")))')
+    for name,fields in [('alignment_set','xalign yalign xscale yscale'),('alignment_set_padding','top bottom left right'),('misc_set_alignment','xalign yalign'),('misc_set_padding','xpad ypad'),('layout_set_size','layoutWidth layoutHeight'),('scrolled_window_set_policy','horizontal vertical')]:
+        keys=fields.split()
+        add(name,'-v'+'n'*len(keys),''.join(f'control_set(p0,zx("gtk_{k}"),zx(p{i+1}));' for i,k in enumerate(keys)))
+        if name!='alignment_set':
+            add(name.replace('_set_','_get_'),'vv','zx_props('+','.join(f'"{k.removeprefix("layout").lower()}",zx_number(control_get(p0,zx("gtk_{k}"),zx({1 if k in ["horizontal","vertical"] else 0.5 if k.endswith("align") else 0})))' for k in keys)+')')
+    add('scrolled_window_unset_placement','-v','zx_set(p0,"gtk_placement",zxv_undefined());redraw(p0)')
+    add('layout_get_bin_window','vv','api_widget_get_window(p0)')
+    add('tree_view_get_bin_window','vv','api_widget_get_window(p0)')
+    for owner in ['layout','fixed']:
+        for name in ['put','move']:
+            add(owner+'_'+name,'-vvnn',('add_child(p0,p1);' if name=='put' else '')+'if(zx_equal(parent(p1),p0)){zx_set(p1,"fixedX",p2);zx_set(p1,"fixedY",p3);redraw(p0);}')
+    add('overlay_add_overlay','-vv','add_child(p0,p1);zx_set(p1,"overlay",1)')
+    add('overlay_reorder_overlay','-vvn','reorder_child(p0,p1,p2<0?-1:p2+1)')
+    add('overlay_set_overlay_pass_through','-vvv','if(zx_equal(parent(p1),p0))control_set(p1,zx("passThrough"),p2)')
+    add('overlay_get_overlay_pass_through','vvv','zx_bool(zx_equal(parent(p1),p0)&&zxv_truth(zx_get(p1,"passThrough")))')
+    for name in ['row','col']:
+        key='row' if name=='row' else 'column'
+        add('table_get_default_'+name+'_spacing','nv',f'metric(p0,zx("gtk_{key}_spacing"))')
+        add('table_get_'+name+'_spacing','nvn',f'zx_number(control_get(record_field(p0,zx("{key}Spacings")),zxv_to_string(zx(p1)),zx(api_table_get_default_{name}_spacing(p0))))')
+        add('table_set_'+name+'_spacing','-vnn',f'zx_set(record_field(p0,zx("{key}Spacings")),zxv_to_string(zx(p1)),p2);redraw(p0)')
+        add('table_set_'+name+'_spacings','-vn',f'zx_set(p0,"{key}Spacings",zx_object());control_set(p0,zx("gtk_{key}_spacing"),zx(p1));redraw(p0)')
+    add('table_get_size','vv','zx_props("rows",metric(p0,zx("gtk_rows")),"columns",metric(p0,zx("gtk_columns")))')
+    add('table_resize','-vnn','Value a=children(p0);for(int i=0;i<zxv_length(a);i++){Value r=zx_get(zx_get(a,i),"gridArea");if(zxv_truth(r)){p1=larger(p1,metric(r,zx("y"))+metric(r,zx("height")));p2=larger(p2,metric(r,zx("x"))+metric(r,zx("width")));}}zx_set(p0,"gtk_rows",larger(p1,1));zx_set(p0,"gtk_columns",larger(p2,1));redraw(p0)')
+    add('table_attach','-vvnnnnnnnn','if(p3>p2&&p5>p4){add_child(p0,p1);zx_set(p1,"gridArea",rect(p2,p4,p3-p2,p5-p4));zx_set(p1,"attachOptions",zx_props("x",p6,"y",p7,"xpad",p8,"ypad",p9));api_table_resize(p0,metric(p0,zx("gtk_rows")),metric(p0,zx("gtk_columns")));}')
+    add('table_attach_defaults','-vvnnnn','api_table_attach(p0,p1,p2,p3,p4,p5,5,5,0,0)')

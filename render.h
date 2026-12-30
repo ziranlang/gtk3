@@ -75,6 +75,9 @@ static Value render_node(Value v, double left, double top) {
     style = zx_join(style, "text-align:center;line-height:",
                     zxv_to_string(zx(alloc_height(v))), "px;");
   }
+  if (zxv_truth(zx_get(v, "passThrough"))) {
+    style = zx_join(style, "pointer-events:none;");
+  }
   zx_set(props, "style", style);
   Value face = input_face(v, props);
   if (zxv_truth(face)) {

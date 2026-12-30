@@ -755,6 +755,373 @@ static void api_widget_path_free(Value p0) {
   record_release(p0);
 }
 
+static void api_calendar_mark_day(Value p0, double p1) {
+  if (p1 > 0 && p1 <= 31) {
+    member_add(p0, zx("days"), zx(p1));
+  }
+}
+
+static void api_calendar_unmark_day(Value p0, double p1) {
+  if (p1 > 0 && p1 <= 31) {
+    member_remove(p0, zx("days"), zx(p1));
+  }
+}
+
+static void api_calendar_clear_marks(Value p0) {
+  control_set(p0, zx("days"), zx_array());
+}
+
+static void api_native_dialog_show(Value p0) {
+  show(p0);
+}
+
+static void api_native_dialog_hide(Value p0) {
+  hide(p0);
+}
+
+static Value api_native_dialog_get_visible(Value p0) {
+  return zx_bool(zxv_truth(visible(p0)));
+}
+
+static void api_native_dialog_destroy(Value p0) {
+  hide(p0);
+  zx_set(p0, "destroyed", 1);
+  zx_set(p0, "handlers", zx_array());
+}
+
+static Value api_app_chooser_get_content_type(Value p0) {
+  return control_get(p0, zx("gtk_content_type"), zx_null());
+}
+
+static Value api_app_chooser_get_app_info(Value p0) {
+  return control_get(p0, zx("appInfo"), zx_null());
+}
+
+static Value api_app_chooser_dialog_get_widget(Value p0) {
+  return zx_get(p0, "chooserWidget");
+}
+
+static Value api_app_chooser_dialog_get_heading(Value p0) {
+  return control_get(p0, zx("heading"), zx_null());
+}
+
+static void api_app_chooser_dialog_set_heading(Value p0, Value p1) {
+  control_set(p0, zx("heading"), p1);
+}
+
+static void api_label_set_pattern(Value p0, Value p1) {
+  control_set(p0, zx("pattern"), p1);
+}
+
+static Value api_label_get_current_uri(Value p0) {
+  return control_get(p0, zx("currentUri"), zx_null());
+}
+
+static void api_tooltip_set_text(Value p0, Value p1) {
+  control_set(p0, zx("text"), p1);
+}
+
+static void api_tooltip_set_markup(Value p0, Value p1) {
+  control_set(p0, zx("markup"), p1);
+}
+
+static void api_tooltip_set_custom(Value p0, Value p1) {
+  control_set(p0, zx("custom"), p1);
+}
+
+static void api_tooltip_set_icon(Value p0, Value p1) {
+  control_set(p0, zx("icon"), p1);
+}
+
+static void api_tooltip_set_tip_area(Value p0, Value p1) {
+  control_set(p0, zx("tip_area"), p1);
+}
+
+static void api_tooltip_set_icon_from_gicon(Value p0, Value p1, double p2) {
+  control_set(p0, zx("icon"), zx_props("gicon", p1, "size", p2));
+}
+
+static void api_tooltip_set_icon_from_stock(Value p0, Value p1, double p2) {
+  control_set(p0, zx("icon"), zx_props("stock", p1, "size", p2));
+}
+
+static void api_tooltip_set_icon_from_icon_name(Value p0, Value p1, double p2) {
+  control_set(p0, zx("icon"), zx_props("icon_name", p1, "size", p2));
+}
+
+static void api_widget_trigger_tooltip_query(Value p0) {
+  dispatch(p0, zx("query-tooltip"), 3, zx(-1), zx(-1), record_field(p0, zx("tooltip")));
+}
+
+static void api_tooltip_trigger_tooltip_query(Value p0) {
+  Value a = api_window_list_toplevels();
+  for (int i = 0; i < zxv_length(a); i++) {
+    Value w = zx_get(a, i);
+    if (zx_equal(api_widget_get_display(w), p0)) {
+      api_widget_trigger_tooltip_query(w);
+    }
+  };
+}
+
+static void api_button_pressed(Value p0) {
+  zx_set(p0, "down", 1);
+  emit_signal(p0, zx("pressed"));
+  invalidate_paint(p0);
+}
+
+static void api_button_released(Value p0) {
+  zx_set(p0, "down", 0);
+  emit_signal(p0, zx("released"));
+  invalidate_paint(p0);
+}
+
+static void api_button_enter(Value p0) {
+  zx_set(p0, "inside", 1);
+  emit_signal(p0, zx("enter"));
+  invalidate_paint(p0);
+}
+
+static void api_button_leave(Value p0) {
+  zx_set(p0, "inside", 0);
+  emit_signal(p0, zx("leave"));
+  invalidate_paint(p0);
+}
+
+static Value api_button_get_event_window(Value p0) {
+  return api_widget_get_window(p0);
+}
+
+static void api_button_box_set_child_secondary(Value p0, Value p1, Value p2) {
+  if (zx_equal(parent(p1), p0)) {
+    control_set(p1, zx("child_secondary"), p2);
+  }
+}
+
+static Value api_button_box_get_child_secondary(Value p0, Value p1) {
+  return zx_bool(zx_equal(parent(p1), p0) && zxv_truth(zx_get(p1, "child_secondary")));
+}
+
+static void api_button_box_set_child_non_homogeneous(Value p0, Value p1, Value p2) {
+  if (zx_equal(parent(p1), p0)) {
+    control_set(p1, zx("child_non_homogeneous"), p2);
+  }
+}
+
+static Value api_button_box_get_child_non_homogeneous(Value p0, Value p1) {
+  return zx_bool(zx_equal(parent(p1), p0) &&
+                 zxv_truth(zx_get(p1, "child_non_homogeneous")));
+}
+
+static void api_alignment_set(Value p0, double p1, double p2, double p3, double p4) {
+  control_set(p0, zx("gtk_xalign"), zx(p1));
+  control_set(p0, zx("gtk_yalign"), zx(p2));
+  control_set(p0, zx("gtk_xscale"), zx(p3));
+  control_set(p0, zx("gtk_yscale"), zx(p4));
+  ;
+}
+
+static void api_alignment_set_padding(Value p0, double p1, double p2, double p3,
+                                      double p4) {
+  control_set(p0, zx("gtk_top"), zx(p1));
+  control_set(p0, zx("gtk_bottom"), zx(p2));
+  control_set(p0, zx("gtk_left"), zx(p3));
+  control_set(p0, zx("gtk_right"), zx(p4));
+  ;
+}
+
+static Value api_alignment_get_padding(Value p0) {
+  return zx_props("top", zx_number(control_get(p0, zx("gtk_top"), zx(0))), "bottom",
+                  zx_number(control_get(p0, zx("gtk_bottom"), zx(0))), "left",
+                  zx_number(control_get(p0, zx("gtk_left"), zx(0))), "right",
+                  zx_number(control_get(p0, zx("gtk_right"), zx(0))));
+}
+
+static void api_misc_set_alignment(Value p0, double p1, double p2) {
+  control_set(p0, zx("gtk_xalign"), zx(p1));
+  control_set(p0, zx("gtk_yalign"), zx(p2));
+  ;
+}
+
+static Value api_misc_get_alignment(Value p0) {
+  return zx_props("xalign", zx_number(control_get(p0, zx("gtk_xalign"), zx(0.5))),
+                  "yalign", zx_number(control_get(p0, zx("gtk_yalign"), zx(0.5))));
+}
+
+static void api_misc_set_padding(Value p0, double p1, double p2) {
+  control_set(p0, zx("gtk_xpad"), zx(p1));
+  control_set(p0, zx("gtk_ypad"), zx(p2));
+  ;
+}
+
+static Value api_misc_get_padding(Value p0) {
+  return zx_props("xpad", zx_number(control_get(p0, zx("gtk_xpad"), zx(0))), "ypad",
+                  zx_number(control_get(p0, zx("gtk_ypad"), zx(0))));
+}
+
+static void api_layout_set_size(Value p0, double p1, double p2) {
+  control_set(p0, zx("gtk_layoutWidth"), zx(p1));
+  control_set(p0, zx("gtk_layoutHeight"), zx(p2));
+  ;
+}
+
+static Value api_layout_get_size(Value p0) {
+  return zx_props("width", zx_number(control_get(p0, zx("gtk_layoutWidth"), zx(0))),
+                  "height", zx_number(control_get(p0, zx("gtk_layoutHeight"), zx(0))));
+}
+
+static void api_scrolled_window_set_policy(Value p0, double p1, double p2) {
+  control_set(p0, zx("gtk_horizontal"), zx(p1));
+  control_set(p0, zx("gtk_vertical"), zx(p2));
+  ;
+}
+
+static Value api_scrolled_window_get_policy(Value p0) {
+  return zx_props("horizontal", zx_number(control_get(p0, zx("gtk_horizontal"), zx(1))),
+                  "vertical", zx_number(control_get(p0, zx("gtk_vertical"), zx(1))));
+}
+
+static void api_scrolled_window_unset_placement(Value p0) {
+  zx_set(p0, "gtk_placement", zxv_undefined());
+  redraw(p0);
+}
+
+static Value api_layout_get_bin_window(Value p0) {
+  return api_widget_get_window(p0);
+}
+
+static Value api_tree_view_get_bin_window(Value p0) {
+  return api_widget_get_window(p0);
+}
+
+static void api_layout_put(Value p0, Value p1, double p2, double p3) {
+  add_child(p0, p1);
+  if (zx_equal(parent(p1), p0)) {
+    zx_set(p1, "fixedX", p2);
+    zx_set(p1, "fixedY", p3);
+    redraw(p0);
+  };
+}
+
+static void api_layout_move(Value p0, Value p1, double p2, double p3) {
+  if (zx_equal(parent(p1), p0)) {
+    zx_set(p1, "fixedX", p2);
+    zx_set(p1, "fixedY", p3);
+    redraw(p0);
+  };
+}
+
+static void api_fixed_put(Value p0, Value p1, double p2, double p3) {
+  add_child(p0, p1);
+  if (zx_equal(parent(p1), p0)) {
+    zx_set(p1, "fixedX", p2);
+    zx_set(p1, "fixedY", p3);
+    redraw(p0);
+  };
+}
+
+static void api_fixed_move(Value p0, Value p1, double p2, double p3) {
+  if (zx_equal(parent(p1), p0)) {
+    zx_set(p1, "fixedX", p2);
+    zx_set(p1, "fixedY", p3);
+    redraw(p0);
+  };
+}
+
+static void api_overlay_add_overlay(Value p0, Value p1) {
+  add_child(p0, p1);
+  zx_set(p1, "overlay", 1);
+}
+
+static void api_overlay_reorder_overlay(Value p0, Value p1, double p2) {
+  reorder_child(p0, p1, p2 < 0 ? -1 : p2 + 1);
+}
+
+static void api_overlay_set_overlay_pass_through(Value p0, Value p1, Value p2) {
+  if (zx_equal(parent(p1), p0)) {
+    control_set(p1, zx("passThrough"), p2);
+  }
+}
+
+static Value api_overlay_get_overlay_pass_through(Value p0, Value p1) {
+  return zx_bool(zx_equal(parent(p1), p0) && zxv_truth(zx_get(p1, "passThrough")));
+}
+
+static double api_table_get_default_row_spacing(Value p0) {
+  return metric(p0, zx("gtk_row_spacing"));
+}
+
+static double api_table_get_row_spacing(Value p0, double p1) {
+  return zx_number(control_get(record_field(p0, zx("rowSpacings")),
+                               zxv_to_string(zx(p1)),
+                               zx(api_table_get_default_row_spacing(p0))));
+}
+
+static void api_table_set_row_spacing(Value p0, double p1, double p2) {
+  zx_set(record_field(p0, zx("rowSpacings")), zxv_to_string(zx(p1)), p2);
+  redraw(p0);
+}
+
+static void api_table_set_row_spacings(Value p0, double p1) {
+  zx_set(p0, "rowSpacings", zx_object());
+  control_set(p0, zx("gtk_row_spacing"), zx(p1));
+  redraw(p0);
+}
+
+static double api_table_get_default_col_spacing(Value p0) {
+  return metric(p0, zx("gtk_column_spacing"));
+}
+
+static double api_table_get_col_spacing(Value p0, double p1) {
+  return zx_number(control_get(record_field(p0, zx("columnSpacings")),
+                               zxv_to_string(zx(p1)),
+                               zx(api_table_get_default_col_spacing(p0))));
+}
+
+static void api_table_set_col_spacing(Value p0, double p1, double p2) {
+  zx_set(record_field(p0, zx("columnSpacings")), zxv_to_string(zx(p1)), p2);
+  redraw(p0);
+}
+
+static void api_table_set_col_spacings(Value p0, double p1) {
+  zx_set(p0, "columnSpacings", zx_object());
+  control_set(p0, zx("gtk_column_spacing"), zx(p1));
+  redraw(p0);
+}
+
+static Value api_table_get_size(Value p0) {
+  return zx_props("rows", metric(p0, zx("gtk_rows")), "columns",
+                  metric(p0, zx("gtk_columns")));
+}
+
+static void api_table_resize(Value p0, double p1, double p2) {
+  Value a = children(p0);
+  for (int i = 0; i < zxv_length(a); i++) {
+    Value r = zx_get(zx_get(a, i), "gridArea");
+    if (zxv_truth(r)) {
+      p1 = larger(p1, metric(r, zx("y")) + metric(r, zx("height")));
+      p2 = larger(p2, metric(r, zx("x")) + metric(r, zx("width")));
+    }
+  }
+  zx_set(p0, "gtk_rows", larger(p1, 1));
+  zx_set(p0, "gtk_columns", larger(p2, 1));
+  redraw(p0);
+}
+
+static void api_table_attach(Value p0, Value p1, double p2, double p3, double p4,
+                             double p5, double p6, double p7, double p8, double p9) {
+  if (p3 > p2 && p5 > p4) {
+    add_child(p0, p1);
+    zx_set(p1, "gridArea", rect(p2, p4, p3 - p2, p5 - p4));
+    zx_set(p1, "attachOptions", zx_props("x", p6, "y", p7, "xpad", p8, "ypad", p9));
+    api_table_resize(p0, metric(p0, zx("gtk_rows")), metric(p0, zx("gtk_columns")));
+  };
+}
+
+static void api_table_attach_defaults(Value p0, Value p1, double p2, double p3,
+                                      double p4, double p5) {
+  api_table_attach(p0, p1, p2, p3, p4, p5, 5, 5, 0, 0);
+}
+
 static double api_image_get_storage_type(Value p0) {
   return metric(p0, zx("storage"));
 }

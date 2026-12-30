@@ -25,7 +25,7 @@ def expose(name, result, args, body=None, symbol=None):
     exports[name] = (result, signature, symbol)
 
 
-headers = ['controls.h', 'tree.h', 'pages.h', 'collections.h', 'editing.h', 'inputs.h', 'textmore.h', 'gestures.h', 'icons.h', 'lifecycle.h', 'paths.h', 'modelmore.h', 'chooser.h', 'transfer.h', 'printing.h']
+headers = ['controls.h', 'tree.h', 'pages.h', 'collections.h', 'editing.h', 'inputs.h', 'textmore.h', 'gestures.h', 'icons.h', 'lifecycle.h', 'paths.h', 'modelmore.h', 'chooser.h', 'transfer.h', 'textview.h', 'accelerators.h', 'area.h', 'builder.h', 'dialogs.h', 'printing.h']
 # With parallel header work, publish only signatures from already landed files.
 def header_source(name):
     if '--committed='+name in sys.argv:

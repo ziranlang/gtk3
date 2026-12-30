@@ -137,7 +137,7 @@ static Value widget_names(Value v, int classes) {
   }
   Value reverse = zx("");
   for (int i = zxv_length(path) - 1; i >= 0; i--) {
-    reverse = zx_join(reverse, zxv_units(path, i, i + 1));
+    reverse = zx_join(reverse, zxv_units(path, i, 1));
   }
   return zx_props("length", zxv_length(path), "path", path, "reversed", reverse);
 }

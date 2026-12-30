@@ -285,10 +285,24 @@ static void allocate(Value v, Value area) {
   double x = metric(next, zx("x")), y = metric(next, zx("y")),
          w = metric(next, zx("width")), h = metric(next, zx("height"));
   Value items = children(v);
+  if (zx_equal(zx_get(v, "gtkClass"), "GtkFixed") ||
+      zx_equal(zx_get(v, "gtkClass"), "GtkLayout")) {
+    for (int i = 0; i < zxv_length(items); i++) {
+      Value c = zx_get(items, i);
+      allocate(c, rect(x + metric(c, zx("fixedX")), y + metric(c, zx("fixedY")),
+                       preferred(c, 0), preferred(c, 1)));
+    }
+    if (!zxv_truth(rectangle_equal(box, next))) {
+      dispatch(v, zx("size-allocate"), 1, bounds(v), zx_null(), zx_null());
+    }
+    return;
+  }
   if (zx_equal(zx_get(v, "gtkClass"), "GtkGrid") ||
+      zx_equal(zx_get(v, "gtkClass"), "GtkTable") ||
       zx_equal(zx_get(v, "gtkClass"), "GtkFlowBox")) {
     int flow = zx_equal(zx_get(v, "gtkClass"), "GtkFlowBox"), n = zxv_length(items),
-        columns = 1, rows = 1;
+        columns = larger(1, metric(v, zx("gtk_columns"))),
+        rows = larger(1, metric(v, zx("gtk_rows")));
     double dx = metric(v, zx("gtk_column_spacing")),
            dy = metric(v, zx("gtk_row_spacing"));
     if (flow) {
