@@ -72,4 +72,25 @@ static void check_extras(void) {
          "Error('child packing');}\n",
          expand, fill, pad);
   g_object_unref(box);
+  printf("{const "
+         "w=m.gtk_window_new(0),b=m.gtk_button_new(),k=m.gtk_event_controller_key_new("
+         "w);m.gtk_container_add(w,b);m.gtk_window_set_focus(w,b);let "
+         "log='';m.gtk_event_controller_set_propagation_phase(k,1);m.g_signal_connect("
+         "k,'key-pressed',()=>{log+='c';return "
+         "false;},null);m.g_signal_connect(b,'key-press-event',(v:any,e:any)=>{log+='k'"
+         ";if(m.gtk_get_current_event_time()!==75||m.gtk_get_current_event_state()!==4|"
+         "|m.gtk_get_event_widget(e)!==w)throw new Error('current "
+         "event');m.gtk_widget_event(v,{type:3,x:4,y:5,time:93});if(m.gtk_get_current_"
+         "event_time()!==75)throw new Error('nested event');return "
+         "true;},null);m.g_signal_connect(w,'key-press-event',()=>{log+='w';return "
+         "true;},null);m.gtk_main_do_event({widget:w,type:8,time:75,keyval:97,hardware_"
+         "keycode:38,state:4});if(log!=='ck'||m.gtk_get_current_event_time()!==%u||m."
+         "gtk_get_current_event()!==null||m.gtk_widget_get_pointer(b).y!==5)throw new "
+         "Error('key routing '+log);}\n",
+         gtk_get_current_event_time());
+  puts("{const l=m.gtk_list_box_new(),model={items:['a','b']};let "
+       "count=0;m.gtk_list_box_bind_model(l,model,(x:any)=>m.gtk_label_new(x),null,()=>"
+       "{count++;});if(m.gtk_container_get_children(l).length!==2)throw new "
+       "Error('bind rows');m.gtk_widget_destroy(l);if(count!==1)throw new "
+       "Error('factory cleanup');}");
 }

@@ -279,10 +279,58 @@ static void api_list_box_drag_highlight_row(Value v, Value c) {
   }
 }
 
+static void bound_rows_changed(Value m, Value pos, Value removed, Value added,
+                               Value v) {
+  Value items = zxv_is_array(m) ? m : zx_get(m, "items"), cb = zx_get(v, "rowFactory");
+  if (!zxv_is_array(items) || !zxv_truth(cb) || !zxv_truth(zx_get(cb, "fn"))) {
+    return;
+  }
+  int first = zx_number(pos);
+  if (first < 0 || first > child_count(v)) {
+    return;
+  }
+  for (int i = 0; i < zx_number(removed) && first < child_count(v); i++) {
+    remove_child(v, child_at(v, first));
+  }
+  for (int i = first; i < first + zx_number(added) && i < zxv_length(items); i++) {
+    Value child = zx_call(zx_get(cb, "fn"), zx_get(items, i), zx_get(cb, "data"));
+    if (zxv_truth(child)) {
+      show(child);
+      list_insert_child(v, child, i);
+    }
+  }
+}
+
+static void disconnect_bound_rows(Value v) {
+  Value old = zx_get(v, "boundRows");
+  double id = metric(v, zx("rowsHandler"));
+  if (zxv_truth(old) && id) {
+    disconnect_handler(old, id);
+  }
+  zx_set(v, "rowsHandler", 0);
+  zx_set(v, "boundRows", zx_null());
+}
+
+static void list_dispose(Value v) {
+  if (zxv_truth(zx_get(v, "boundRows"))) {
+    disconnect_bound_rows(v);
+  }
+  Value keys = zx_list("sortRows", "filterRows", "headerRows", "rowFactory");
+  for (int i = 0; i < zxv_length(keys); i++) {
+    Value key = zx_get(keys, i), cb = zx_get(v, key);
+    if (zxv_truth(cb)) {
+      zx_set(v, key, zx_null());
+      if (zxv_truth(zx_get(cb, "destroy"))) {
+        zx_call(zx_get(cb, "destroy"), zx_get(cb, "data"));
+      }
+    }
+  }
+}
+
 static void api_list_box_bind_model(Value v, Value m, Value fn, Value data,
                                     Value destroy) {
+  disconnect_bound_rows(v);
   tree_callback(v, zx("rowFactory"), fn, data, destroy);
-  zx_set(v, "boundRows", m);
   while (child_count(v) > 0) {
     remove_child(v, child_at(v, 0));
   }
@@ -293,13 +341,12 @@ static void api_list_box_bind_model(Value v, Value m, Value fn, Value data,
   if (!zxv_is_array(items)) {
     return;
   }
-  for (int i = 0; i < zxv_length(items); i++) {
-    Value c = zx_call(fn, zx_get(items, i), data);
-    if (zxv_truth(c)) {
-      show(c);
-      list_insert_child(v, c, -1);
-    }
+  zx_set(v, "boundRows", m);
+  if (!zxv_is_array(m)) {
+    zx_set(v, "rowsHandler",
+           signal_connect(m, zx("items-changed"), zxv_callback(bound_rows_changed), v));
   }
+  bound_rows_changed(m, zx(0), zx(0), zx(zxv_length(items)), v);
 }
 
 static void api_flow_box_bind_model(Value v, Value m, Value fn, Value data,
@@ -570,5 +617,200 @@ static Value api_recent_info_ref(Value v) {
 
 static void api_recent_info_unref(Value v) {
   record_release(v);
+}
+
+// Preserve the outer event when handlers synchronously dispatch another one.
+static Value api_get_event_widget(Value e) {
+  Value w = zx_get(e, "widget"), win = zx_get(e, "window");
+  if (zxv_truth(w)) {
+    return w;
+  }
+  return zxv_truth(win) ? control_get(win, zx("widget"), zx_null()) : zx_null();
+}
+
+static Value api_get_current_event(void) {
+  Value e = zx_get(environment(), "currentEvent");
+  return zxv_truth(e) ? record_copy(e) : zx_null();
+}
+
+static double api_get_current_event_time(void) {
+  Value e = zx_get(environment(), "currentEvent");
+  return zxv_truth(e) ? metric(e, zx("time")) : 0;
+}
+
+static Value api_get_current_event_device(void) {
+  Value e = zx_get(environment(), "currentEvent");
+  return zxv_truth(e) ? control_get(e, zx("device"), zx_null()) : zx_null();
+}
+
+static Value api_get_current_event_state(void) {
+  Value e = zx_get(environment(), "currentEvent");
+  return zxv_truth(e) ? control_get(e, zx("state"), zx_null()) : zx_null();
+}
+
+static Value event_signal_name(Value e) {
+  int type = metric(e, zx("type"));
+  switch (type) {
+  case 0:
+    return zx("delete-event");
+  case 1:
+    return zx("destroy-event");
+  case 3:
+    return zx("motion-notify-event");
+  case 4:
+  case 5:
+  case 6:
+    return zx("button-press-event");
+  case 7:
+    return zx("button-release-event");
+  case 8:
+    return zx("key-press-event");
+  case 9:
+    return zx("key-release-event");
+  case 10:
+    return zx("enter-notify-event");
+  case 11:
+    return zx("leave-notify-event");
+  case 12:
+    return zxv_truth(zx_get(e, "in")) ? zx("focus-in-event") : zx("focus-out-event");
+  case 13:
+    return zx("configure-event");
+  case 14:
+    return zx("map-event");
+  case 15:
+    return zx("unmap-event");
+  case 31:
+    return zx("scroll-event");
+  case 37:
+  case 38:
+  case 39:
+  case 40:
+    return zx("touch-event");
+  default:
+    return zx_null();
+  }
+}
+
+static int event_handlers(Value v, Value name, Value e) {
+  if (!zxv_truth(name)) {
+    return 0;
+  }
+  Value a = member_copy(v, zx("handlers"));
+  for (int after = 0; after < 2; after++) {
+    for (int i = 0; i < zxv_length(a); i++) {
+      Value h = zx_get(a, i), fn = zx_get(h, "callback");
+      if (zxv_truth(fn) && !zxv_truth(zx_get(h, "blocked")) &&
+          zx_equal(zx_get(h, "name"), name) && metric(h, zx("after")) == after &&
+          zxv_truth(zx_call(fn, v, e, zx_get(h, "data")))) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+static int event_phase(Value v, Value e, int phase) {
+  Value a = member_copy(v, zx("controllers"));
+  for (int i = zxv_length(a) - 1; i >= 0; i--) {
+    Value c = zx_get(a, i);
+    if (api_event_controller_get_propagation_phase(c) == phase &&
+        api_event_controller_handle_event(c, e)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int deliver_event(Value v, Value e, int target) {
+  if (zxv_is_number(zx_get(e, "x")) && zxv_is_number(zx_get(e, "y"))) {
+    zx_set(v, "pointer", zx_props("x", zx_get(e, "x"), "y", zx_get(e, "y")));
+  }
+  int handled = (target && event_phase(v, e, 3)) || event_handlers(v, zx("event"), e) ||
+                event_handlers(v, event_signal_name(e), e) || event_phase(v, e, 2);
+  dispatch(v, zx("event-after"), 1, e, zx_null(), zx_null());
+  return handled;
+}
+
+static Value api_widget_get_pointer(Value v) {
+  Value p = zx_get(v, "pointer");
+  return zxv_truth(p) ? record_copy(p) : zx_props("x", -1, "y", -1);
+}
+
+static Value api_widget_event(Value v, Value e) {
+  Value env = environment(), prev = zx_get(env, "currentEvent");
+  zx_set(env, "currentEvent", e);
+  int handled = deliver_event(v, e, 1);
+  zx_set(env, "currentEvent", prev);
+  return zx_bool(handled);
+}
+
+static Value api_window_mnemonic_activate(Value v, double key, double mods) {
+  if (((int)mods & (int)api_accelerator_get_default_mod_mask()) !=
+      api_window_get_mnemonic_modifier(v)) {
+    return zx_bool(0);
+  }
+  Value targets = member_list(record_field(v, zx("mnemonics")), zxv_to_string(zx(key)));
+  for (int i = 0; i < zxv_length(targets); i++) {
+    Value t = zx_get(targets, i);
+    if (zxv_truth(is_visible(t)) && zxv_truth(is_sensitive(t))) {
+      if (zxv_length(targets) > 1) {
+        zxv_splice(targets, i, 1, zxv_undefined());
+        zxv_append(targets, t);
+      }
+      return api_widget_mnemonic_activate(t, zx_bool(zxv_length(targets) > 1));
+    }
+  }
+  return zx_bool(0);
+}
+
+static Value api_window_activate_key(Value v, Value e) {
+  double key = metric(e, zx("keyval")), mods = metric(e, zx("state"));
+  return zx_bool(zxv_truth(api_window_mnemonic_activate(v, key, mods)) ||
+                 zxv_truth(api_accel_groups_activate(v, key, mods)));
+}
+
+static int route_event(Value v, Value e, Value stop) {
+  Value env = environment(), prev = zx_get(env, "currentEvent"), path = zx_array();
+  zx_set(env, "currentEvent", e);
+  for (Value p = v; zxv_truth(p) && !zx_equal(p, stop); p = parent(p)) {
+    zxv_append(path, p);
+  }
+  int handled = 0;
+  for (int i = zxv_length(path) - 1; i >= 0 && !handled; i--) {
+    handled = event_phase(zx_get(path, i), e, 1);
+  }
+  for (int i = 0; i < zxv_length(path) && !handled; i++) {
+    Value w = zx_get(path, i);
+    if (!zxv_truth(is_sensitive(w))) {
+      continue;
+    }
+    handled = deliver_event(w, e, i == 0);
+    if (!handled && zxv_truth(zx_get(w, "window")) && metric(e, zx("type")) == 8) {
+      handled = zxv_truth(api_window_activate_key(w, e));
+    }
+  }
+  zx_set(env, "currentEvent", prev);
+  return handled;
+}
+
+static Value api_window_propagate_key_event(Value v, Value e) {
+  return zx_bool(route_event(api_window_get_focus(v), e, v));
+}
+
+static void api_propagate_event(Value v, Value e) {
+  route_event(v, e, zx_null());
+}
+
+static void api_main_do_event(Value e) {
+  Value v = api_get_event_widget(e);
+  if (!zxv_truth(v)) {
+    return;
+  }
+  double type = metric(e, zx("type"));
+  if ((type == 8 || type == 9) && zxv_truth(zx_get(v, "window")) &&
+      zxv_truth(api_window_get_focus(v))) {
+    v = api_window_get_focus(v);
+  }
+  api_propagate_event(v, e);
 }
 #endif

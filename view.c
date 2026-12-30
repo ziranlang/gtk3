@@ -268,6 +268,8 @@ static double n_selected(Value v) {
 
 static void api_widget_map(Value v);
 static void api_widget_unmap(Value v);
+static void list_refresh(Value v);
+static void list_dispose(Value v);
 static void track_window(Value v);
 static void tools_changed(Value v);
 
@@ -281,6 +283,9 @@ static void show(Value v) {
       api_widget_map(v);
     }
     Value owner = zx_get(v, "parent");
+    if (zxv_truth(owner) && zxv_truth(zx_get(owner, "headerRows"))) {
+      list_refresh(owner);
+    }
     if (zxv_truth(owner) && zxv_truth(zx_get(owner, "pages")) &&
         !zxv_truth(zx_get(owner, "currentPage"))) {
       zx_set(owner, "currentPage", v);
@@ -293,6 +298,10 @@ static void hide(Value v) {
     zx_set(v, "visible", zx_bool(0));
     api_widget_unmap(v);
     emit_signal(v, zx("hide"));
+    Value owner = zx_get(v, "parent");
+    if (zxv_truth(owner) && zxv_truth(zx_get(owner, "headerRows"))) {
+      list_refresh(owner);
+    }
   }
 }
 
@@ -622,7 +631,6 @@ static Value children(Value v) {
 }
 
 static void list_insert_child(Value v, Value child, double pos);
-static void list_refresh(Value v);
 
 static void add_child(Value v, Value child) {
   if ((zx_equal(zx_get(v, "gtkClass"), "GtkListBox") &&
@@ -2268,7 +2276,12 @@ extern void gtk_gesture_ungroup(zx_value p0);
 extern double gtk_gesture_zoom_get_scale_delta(zx_value p0);
 extern zx_value gtk_gesture_zoom_new(zx_value p0);
 extern double gtk_get_binary_age(void);
+extern zx_value gtk_get_current_event(void);
+extern zx_value gtk_get_current_event_device(void);
+extern zx_value gtk_get_current_event_state(void);
+extern double gtk_get_current_event_time(void);
 extern double gtk_get_debug_flags(void);
+extern zx_value gtk_get_event_widget(zx_value p0);
 extern double gtk_get_interface_age(void);
 extern double gtk_get_major_version(void);
 extern double gtk_get_micro_version(void);
@@ -2675,6 +2688,7 @@ extern void gtk_list_store_set_valist(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_lock_button_get_permission(zx_value p0);
 extern zx_value gtk_lock_button_new(zx_value p0);
 extern void gtk_lock_button_set_permission(zx_value p0, zx_value p1);
+extern void gtk_main_do_event(zx_value p0);
 extern void gtk_menu_attach(zx_value p0, zx_value p1, double p2, double p3, double p4,
                             double p5);
 extern void gtk_menu_attach_to_widget(zx_value p0, zx_value p1, zx_value p2);
@@ -3114,6 +3128,7 @@ extern void gtk_progress_bar_set_inverted(zx_value p0, zx_value p1);
 extern void gtk_progress_bar_set_pulse_step(zx_value p0, double p1);
 extern void gtk_progress_bar_set_show_text(zx_value p0, zx_value p1);
 extern void gtk_progress_bar_set_text(zx_value p0, zx_value p1);
+extern void gtk_propagate_event(zx_value p0, zx_value p1);
 extern double gtk_radio_action_get_current_value(zx_value p0);
 extern zx_value gtk_radio_action_get_group(zx_value p0);
 extern void gtk_radio_action_join_group(zx_value p0, zx_value p1);
@@ -4237,6 +4252,7 @@ extern zx_value gtk_widget_child_focus(zx_value p0, double p1);
 extern void gtk_widget_child_notify(zx_value p0, zx_value p1);
 extern zx_value gtk_widget_class_path(zx_value p0);
 extern void gtk_widget_destroy(zx_value p0);
+extern zx_value gtk_widget_event(zx_value p0, zx_value p1);
 extern void gtk_widget_freeze_child_notify(zx_value p0);
 extern zx_value gtk_widget_get_action_group(zx_value p0, zx_value p1);
 extern double gtk_widget_get_allocated_baseline(zx_value p0);
@@ -4269,6 +4285,7 @@ extern double gtk_widget_get_margin_right(zx_value p0);
 extern zx_value gtk_widget_get_name(zx_value p0);
 extern zx_value gtk_widget_get_parent_window(zx_value p0);
 extern zx_value gtk_widget_get_path(zx_value p0);
+extern zx_value gtk_widget_get_pointer(zx_value p0);
 extern zx_value gtk_widget_get_preferred_height_and_baseline_for_width(zx_value p0,
                                                                        double p1);
 extern zx_value gtk_widget_get_preferred_height_for_width(zx_value p0, double p1);
@@ -4421,6 +4438,7 @@ extern void gtk_widget_unregister_window(zx_value p0, zx_value p1);
 extern void gtk_widget_unset_state_flags(zx_value p0, double p1);
 extern zx_value gtk_window_activate_default(zx_value p0);
 extern zx_value gtk_window_activate_focus(zx_value p0);
+extern zx_value gtk_window_activate_key(zx_value p0, zx_value p1);
 extern void gtk_window_add_accel_group(zx_value p0, zx_value p1);
 extern void gtk_window_add_mnemonic(zx_value p0, double p1, zx_value p2);
 extern void gtk_window_close(zx_value p0);
@@ -4473,9 +4491,11 @@ extern zx_value gtk_window_is_active(zx_value p0);
 extern zx_value gtk_window_is_maximized(zx_value p0);
 extern zx_value gtk_window_list_toplevels(void);
 extern void gtk_window_maximize(zx_value p0);
+extern zx_value gtk_window_mnemonic_activate(zx_value p0, double p1, double p2);
 extern void gtk_window_move(zx_value p0, double p1, double p2);
 extern void gtk_window_present(zx_value p0);
 extern void gtk_window_present_with_time(zx_value p0, double p1);
+extern zx_value gtk_window_propagate_key_event(zx_value p0, zx_value p1);
 extern void gtk_window_remove_accel_group(zx_value p0, zx_value p1);
 extern void gtk_window_remove_mnemonic(zx_value p0, double p1, zx_value p2);
 extern void gtk_window_resize(zx_value p0, double p1, double p2);
@@ -6808,7 +6828,13 @@ static void zx_module_init(void) {
              zxv_callback(api_gesture_zoom_get_scale_delta));
   zxv_export("gtk_gesture_zoom_new", zxv_callback(api_gesture_zoom_new));
   zxv_export("gtk_get_binary_age", zxv_callback(api_get_binary_age));
+  zxv_export("gtk_get_current_event", zxv_callback(api_get_current_event));
+  zxv_export("gtk_get_current_event_device",
+             zxv_callback(api_get_current_event_device));
+  zxv_export("gtk_get_current_event_state", zxv_callback(api_get_current_event_state));
+  zxv_export("gtk_get_current_event_time", zxv_callback(api_get_current_event_time));
   zxv_export("gtk_get_debug_flags", zxv_callback(api_get_debug_flags));
+  zxv_export("gtk_get_event_widget", zxv_callback(api_get_event_widget));
   zxv_export("gtk_get_interface_age", zxv_callback(api_get_interface_age));
   zxv_export("gtk_get_major_version", zxv_callback(api_get_major_version));
   zxv_export("gtk_get_micro_version", zxv_callback(api_get_micro_version));
@@ -7346,6 +7372,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_lock_button_new", zxv_callback(api_lock_button_new));
   zxv_export("gtk_lock_button_set_permission",
              zxv_callback(api_lock_button_set_permission));
+  zxv_export("gtk_main_do_event", zxv_callback(api_main_do_event));
   zxv_export("gtk_menu_attach", zxv_callback(api_menu_attach));
   zxv_export("gtk_menu_attach_to_widget", zxv_callback(api_menu_attach_to_widget));
   zxv_export("gtk_menu_bar_get_child_pack_direction",
@@ -8013,6 +8040,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_progress_bar_set_show_text",
              zxv_callback(api_progress_bar_set_show_text));
   zxv_export("gtk_progress_bar_set_text", zxv_callback(api_progress_bar_set_text));
+  zxv_export("gtk_propagate_event", zxv_callback(api_propagate_event));
   zxv_export("gtk_radio_action_get_current_value",
              zxv_callback(api_radio_action_get_current_value));
   zxv_export("gtk_radio_action_get_group", zxv_callback(api_radio_action_get_group));
@@ -9674,6 +9702,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_widget_child_notify", zxv_callback(api_widget_child_notify));
   zxv_export("gtk_widget_class_path", zxv_callback(api_widget_class_path));
   zxv_export("gtk_widget_destroy", zxv_callback(api_widget_destroy));
+  zxv_export("gtk_widget_event", zxv_callback(api_widget_event));
   zxv_export("gtk_widget_freeze_child_notify",
              zxv_callback(api_widget_freeze_child_notify));
   zxv_export("gtk_widget_get_action_group", zxv_callback(api_widget_get_action_group));
@@ -9719,6 +9748,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_widget_get_parent_window",
              zxv_callback(api_widget_get_parent_window));
   zxv_export("gtk_widget_get_path", zxv_callback(api_widget_get_path));
+  zxv_export("gtk_widget_get_pointer", zxv_callback(api_widget_get_pointer));
   zxv_export("gtk_widget_get_preferred_height_and_baseline_for_width",
              zxv_callback(api_widget_get_preferred_height_and_baseline_for_width));
   zxv_export("gtk_widget_get_preferred_height_for_width",
@@ -9937,6 +9967,7 @@ static void zx_module_init(void) {
              zxv_callback(api_widget_unset_state_flags));
   zxv_export("gtk_window_activate_default", zxv_callback(api_window_activate_default));
   zxv_export("gtk_window_activate_focus", zxv_callback(api_window_activate_focus));
+  zxv_export("gtk_window_activate_key", zxv_callback(api_window_activate_key));
   zxv_export("gtk_window_add_accel_group", zxv_callback(api_window_add_accel_group));
   zxv_export("gtk_window_add_mnemonic", zxv_callback(api_window_add_mnemonic));
   zxv_export("gtk_window_close", zxv_callback(api_window_close));
@@ -10006,10 +10037,14 @@ static void zx_module_init(void) {
   zxv_export("gtk_window_is_maximized", zxv_callback(api_window_is_maximized));
   zxv_export("gtk_window_list_toplevels", zxv_callback(api_window_list_toplevels));
   zxv_export("gtk_window_maximize", zxv_callback(api_window_maximize));
+  zxv_export("gtk_window_mnemonic_activate",
+             zxv_callback(api_window_mnemonic_activate));
   zxv_export("gtk_window_move", zxv_callback(api_window_move));
   zxv_export("gtk_window_present", zxv_callback(api_window_present));
   zxv_export("gtk_window_present_with_time",
              zxv_callback(api_window_present_with_time));
+  zxv_export("gtk_window_propagate_key_event",
+             zxv_callback(api_window_propagate_key_event));
   zxv_export("gtk_window_remove_accel_group",
              zxv_callback(api_window_remove_accel_group));
   zxv_export("gtk_window_remove_mnemonic", zxv_callback(api_window_remove_mnemonic));

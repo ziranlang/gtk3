@@ -1456,11 +1456,19 @@ export declare function gtk_window_remove_mnemonic(
 
 export declare function gtk_window_remove_accel_group(arg0: any, arg1: any): void;
 
+export declare function gtk_window_propagate_key_event(arg0: any, arg1: any): any;
+
 export declare function gtk_window_present_with_time(arg0: any, arg1: number): void;
 
 export declare function gtk_window_present(arg0: any): void;
 
 export declare function gtk_window_move(arg0: any, arg1: number, arg2: number): void;
+
+export declare function gtk_window_mnemonic_activate(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
 
 export declare function gtk_window_maximize(arg0: any): void;
 
@@ -1569,6 +1577,8 @@ export declare function gtk_window_add_mnemonic(
 ): void;
 
 export declare function gtk_window_add_accel_group(arg0: any, arg1: any): void;
+
+export declare function gtk_window_activate_key(arg0: any, arg1: any): any;
 
 export declare function gtk_window_activate_focus(arg0: any): any;
 
@@ -1988,6 +1998,8 @@ export declare function gtk_widget_get_preferred_height_and_baseline_for_width(
   arg1: number
 ): any;
 
+export declare function gtk_widget_get_pointer(arg0: any): any;
+
 export declare function gtk_widget_get_path(arg0: any): any;
 
 export declare function gtk_widget_get_parent_window(arg0: any): any;
@@ -2051,6 +2063,8 @@ export declare function gtk_widget_get_allocated_baseline(arg0: any): number;
 export declare function gtk_widget_get_action_group(arg0: any, arg1: any): any;
 
 export declare function gtk_widget_freeze_child_notify(arg0: any): void;
+
+export declare function gtk_widget_event(arg0: any, arg1: any): any;
 
 export declare function gtk_widget_destroy(arg0: any): void;
 
@@ -5126,6 +5140,8 @@ export declare function gtk_radio_action_get_group(arg0: any): any;
 
 export declare function gtk_radio_action_get_current_value(arg0: any): number;
 
+export declare function gtk_propagate_event(arg0: any, arg1: any): void;
+
 export declare function gtk_progress_bar_set_text(arg0: any, arg1: any): void;
 
 export declare function gtk_progress_bar_set_show_text(arg0: any, arg1: any): void;
@@ -6378,6 +6394,8 @@ export declare function gtk_menu_attach(
   arg5: number
 ): void;
 
+export declare function gtk_main_do_event(arg0: any): void;
+
 export declare function gtk_lock_button_set_permission(arg0: any, arg1: any): void;
 
 export declare function gtk_lock_button_new(arg0: any): any;
@@ -7464,7 +7482,17 @@ export declare function gtk_get_major_version(): number;
 
 export declare function gtk_get_interface_age(): number;
 
+export declare function gtk_get_event_widget(arg0: any): any;
+
 export declare function gtk_get_debug_flags(): number;
+
+export declare function gtk_get_current_event_time(): number;
+
+export declare function gtk_get_current_event_state(): any;
+
+export declare function gtk_get_current_event_device(): any;
+
+export declare function gtk_get_current_event(): any;
 
 export declare function gtk_get_binary_age(): number;
 

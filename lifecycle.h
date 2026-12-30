@@ -120,6 +120,10 @@ static void api_widget_destroy(Value v) {
     member_remove(group, zx("windows"), v);
   }
   emit_signal(v, zx("destroy"));
+  if (zx_equal(zx_get(v, "gtkClass"), "GtkListBox") ||
+      zx_equal(zx_get(v, "gtkClass"), "GtkFlowBox")) {
+    list_dispose(v);
+  }
   Value children = member_copy(v, zx("children"));
   for (int i = 0; i < zxv_length(children); i++) {
     api_widget_destroy(zx_get(children, i));
