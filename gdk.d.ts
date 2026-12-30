@@ -123,3 +123,51 @@ export declare function gdk_keyval_to_unicode(arg0: number): number;
 export declare function gdk_keyval_from_name(arg0: any): number;
 
 export declare function gdk_keyval_name(arg0: number): any;
+
+export declare function gdk_event_get_seat(arg0: any): any;
+
+export declare function gdk_event_get_screen(arg0: any): any;
+
+export declare function gdk_event_set_screen(arg0: any, arg1: any): void;
+
+export declare function gdk_event_get_device_tool(arg0: any): any;
+
+export declare function gdk_event_set_device_tool(arg0: any, arg1: any): void;
+
+export declare function gdk_event_get_source_device(arg0: any): any;
+
+export declare function gdk_event_set_source_device(arg0: any, arg1: any): void;
+
+export declare function gdk_event_get_device(arg0: any): any;
+
+export declare function gdk_event_set_device(arg0: any, arg1: any): void;
+
+export declare function gdk_event_get_scancode(arg0: any): number;
+
+export declare function gdk_event_get_pointer_emulated(arg0: any): any;
+
+export declare function gdk_event_triggers_context_menu(arg0: any): any;
+
+export declare function gdk_event_get_axis(arg0: any, arg1: number): any;
+
+export declare function gdk_event_get(): any;
+
+export declare function gdk_event_peek(): any;
+
+export declare function gdk_event_put(arg0: any): void;
+
+export declare function gdk_events_pending(): any;
+
+export declare function gdk_event_free(arg0: any): void;
+
+export declare function gdk_event_copy(arg0: any): any;
+
+export declare function gdk_event_new(arg0: number): any;
+
+export declare function gdk_display_get_event(arg0: any): any;
+
+export declare function gdk_display_peek_event(arg0: any): any;
+
+export declare function gdk_display_put_event(arg0: any, arg1: any): void;
+
+export declare function gdk_display_has_pending(arg0: any): any;

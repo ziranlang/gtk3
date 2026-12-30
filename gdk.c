@@ -239,6 +239,227 @@ static Value angle(Value a, Value b) {
   return measure(a, b, 2);
 }
 
+// Event records own their variable-length data, but retain references to
+// windows, devices, seats, screens and touch sequences when copied.
+static Value pending_events;
+
+static Value event_new(double type) {
+  Value e = zx_props("type", type, "window", zx_null(), "send_event", zx_bool(0),
+                     "time", 0, "state", 0, "x", 0, "y", 0, "x_root", 0, "y_root", 0);
+  int t = (int)type;
+  if (key_event(t)) {
+    zx_set(e, "hardware_keycode", 0);
+    zx_set(e, "keyval", 0);
+    zx_set(e, "group", 0);
+    zx_set(e, "is_modifier", zx_bool(0));
+  }
+  if (t == SCROLL_EVENT) {
+    zx_set(e, "direction", 0);
+    zx_set(e, "delta_x", 0);
+    zx_set(e, "delta_y", 0);
+    zx_set(e, "is_stop", zx_bool(0));
+  }
+  if (t >= TOUCH_BEGIN_EVENT && t <= TOUCH_CANCEL_EVENT) {
+    zx_set(e, "sequence", zx_null());
+  }
+  if ((t >= BUTTON_PRESS_EVENT && t <= BUTTON_RELEASE_EVENT) ||
+      t == PAD_BUTTON_PRESS_EVENT || t == PAD_BUTTON_RELEASE_EVENT) {
+    zx_set(e, "button", 0);
+  }
+  return e;
+}
+
+static Value event_copy(Value e) {
+  Value keys = zxv_keys(e), copy = zx_object();
+  for (int i = 0; i < zx_length(keys); i++) {
+    Value key = zx_get(keys, i), v = zx_get(e, key);
+    if (zxv_equal(key, zx("axes")) && zxv_is_array(v)) {
+      v = zx_method(v, "slice", 0);
+    }
+    zx_set(copy, key, v);
+  }
+  return copy;
+}
+
+static void event_free(Value e) {
+  Value keys = zxv_keys(e);
+  for (int i = 0; i < zx_length(keys); i++) {
+    zxv_delete_property(e, zx_get(keys, i));
+  }
+}
+
+// Entries carry their display separately so a copied event retains its native fields.
+static int queued_index(Value display) {
+  for (int i = 0; i < zx_length(pending_events); i++) {
+    Value owner = zx_get(zx_get(pending_events, i), "display");
+    if (!zx_truth(display) || zxv_equal(owner, display)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+static Value display_has_pending(Value display) {
+  return zx_bool(queued_index(display) >= 0);
+}
+
+static Value events_pending(void) {
+  return zx_bool(zx_length(pending_events) > 0);
+}
+
+static void display_put_event(Value display, Value e) {
+  zxv_append(pending_events, zx_props("display", display, "event", event_copy(e)));
+}
+
+static void event_put(Value e) {
+  Value w = event_window(e),
+        screen = zx_truth(w) ? zx_get(w, "screen") : zx_get(e, "screen");
+  Value display = zx_truth(screen) ? zx_get(screen, "display") : zx_null();
+  display_put_event(display, e);
+}
+
+static Value display_peek_event(Value display) {
+  int i = queued_index(display);
+  return i >= 0 ? event_copy(zx_get(zx_get(pending_events, i), "event")) : zx_null();
+}
+
+static Value event_peek(void) {
+  return display_peek_event(zx_null());
+}
+
+static Value display_get_event(Value display) {
+  int i = queued_index(display);
+  if (i < 0) {
+    return zx_null();
+  }
+  Value e = zx_get(zx_get(pending_events, i), "event");
+  zxv_splice(pending_events, i, 1, zx_array());
+  return e;
+}
+
+static Value event_get(void) {
+  return display_get_event(zx_null());
+}
+
+static Value event_axis(Value e, double axis) {
+  int t = kind(e);
+  int axes = t == MOTION_NOTIFY_EVENT || t == BUTTON_PRESS_EVENT ||
+             t == BUTTON_RELEASE_EVENT ||
+             (t >= TOUCH_BEGIN_EVENT && t <= TOUCH_CANCEL_EVENT);
+  if (!axes && t != ENTER_NOTIFY_EVENT && t != LEAVE_NOTIFY_EVENT &&
+      t != SCROLL_EVENT) {
+    return zx_null();
+  }
+  if (axis == 1) {
+    return zx_get(e, "x");
+  }
+  if (axis == 2) {
+    return zx_get(e, "y");
+  }
+  Value values = zx_get(e, "axes"), device = zx_get(e, "device");
+  if (!axes || !zxv_is_array(values) || !zx_truth(device)) {
+    return zx_null();
+  }
+  Value uses = zx_get(device, "uses");
+  if (zxv_is_array(uses)) {
+    for (int i = 0; i < zx_length(uses) && i < zx_length(values); i++) {
+      Value use = zx_get(uses, i);
+      if (zxv_value_type(use) == ZXV_OBJECT) {
+        use = zx_get(use, "use");
+      }
+      if (zx_number(use) == axis) {
+        return zx_get(values, i);
+      }
+    }
+  }
+  return zx_null();
+}
+
+static Value event_context(Value e) {
+  return zx_bool(kind(e) == BUTTON_PRESS_EVENT && zx_number(zx_get(e, "button")) == 3 &&
+                 !((int)zx_number(zx_get(e, "state")) & 0x300));
+}
+
+static Value event_emulated(Value e) {
+  return zx_bool(zx_truth(zx_get(e, "pointer_emulated")));
+}
+
+static double event_scancode(Value e) {
+  Value v = zx_get(e, "scancode");
+  return zx_truth(v) ? zx_number(v) : 0;
+}
+
+static void event_set_device(Value e, Value v) {
+  zx_set(e, "device", v);
+}
+
+static Value event_get_device(Value e) {
+  Value v = zx_get(e, "device");
+  return zx_truth(v) ? v : zx_null();
+}
+
+static void event_set_source_device(Value e, Value v) {
+  zx_set(e, "source_device", v);
+}
+
+static Value event_get_source_device(Value e) {
+  Value v = zx_get(e, "source_device");
+  return zx_truth(v) ? v : event_get_device(e);
+}
+
+static void event_set_device_tool(Value e, Value v) {
+  zx_set(e, "device_tool", v);
+}
+
+static Value event_get_device_tool(Value e) {
+  Value v = zx_get(e, "device_tool");
+  return zx_truth(v) ? v : zx_null();
+}
+
+static void event_set_screen(Value e, Value v) {
+  zx_set(e, "screen", v);
+}
+
+static Value event_get_screen(Value e) {
+  Value v = zx_get(e, "screen");
+  return zx_truth(v)                     ? v
+         : zx_truth(zx_get(e, "window")) ? zx_get(zx_get(e, "window"), "screen")
+                                         : zx_null();
+}
+
+static Value event_get_seat(Value e) {
+  Value d = event_get_device(e), s = zx_get(e, "seat");
+  if (!zx_truth(s) && zx_truth(d)) {
+    s = zx_get(d, "seat");
+  }
+  return zx_truth(s) ? s : zx_null();
+}
+
+extern zx_value gdk_display_has_pending(zx_value display);
+extern void gdk_display_put_event(zx_value display, zx_value event);
+extern zx_value gdk_display_peek_event(zx_value display);
+extern zx_value gdk_display_get_event(zx_value display);
+extern zx_value gdk_event_new(double type);
+extern zx_value gdk_event_copy(zx_value event);
+extern void gdk_event_free(zx_value event);
+extern zx_value gdk_events_pending(void);
+extern void gdk_event_put(zx_value event);
+extern zx_value gdk_event_peek(void);
+extern zx_value gdk_event_get(void);
+extern zx_value gdk_event_get_axis(zx_value event, double axis);
+extern zx_value gdk_event_triggers_context_menu(zx_value event);
+extern zx_value gdk_event_get_pointer_emulated(zx_value event);
+extern double gdk_event_get_scancode(zx_value event);
+extern void gdk_event_set_device(zx_value event, zx_value value);
+extern zx_value gdk_event_get_device(zx_value event);
+extern void gdk_event_set_source_device(zx_value event, zx_value value);
+extern zx_value gdk_event_get_source_device(zx_value event);
+extern void gdk_event_set_device_tool(zx_value event, zx_value value);
+extern zx_value gdk_event_get_device_tool(zx_value event);
+extern void gdk_event_set_screen(zx_value event, zx_value value);
+extern zx_value gdk_event_get_screen(zx_value event);
+extern zx_value gdk_event_get_seat(zx_value event);
+
 #include "keyvals.h"
 
 extern zx_value gdk_keyval_name(double value);
@@ -337,6 +558,33 @@ extern double GDK_HINT_USER_SIZE;
 
 static void zx_module_init(void) {
   zxv_declared_public();
+  pending_events = zx_array();
+  zxv_export("gdk_display_has_pending", zxv_callback(display_has_pending));
+  zxv_export("gdk_display_put_event", zxv_callback(display_put_event));
+  zxv_export("gdk_display_peek_event", zxv_callback(display_peek_event));
+  zxv_export("gdk_display_get_event", zxv_callback(display_get_event));
+
+  zxv_export("gdk_event_new", zxv_callback(event_new));
+  zxv_export("gdk_event_copy", zxv_callback(event_copy));
+  zxv_export("gdk_event_free", zxv_callback(event_free));
+  zxv_export("gdk_events_pending", zxv_callback(events_pending));
+  zxv_export("gdk_event_put", zxv_callback(event_put));
+  zxv_export("gdk_event_peek", zxv_callback(event_peek));
+  zxv_export("gdk_event_get", zxv_callback(event_get));
+  zxv_export("gdk_event_get_axis", zxv_callback(event_axis));
+  zxv_export("gdk_event_triggers_context_menu", zxv_callback(event_context));
+  zxv_export("gdk_event_get_pointer_emulated", zxv_callback(event_emulated));
+  zxv_export("gdk_event_get_scancode", zxv_callback(event_scancode));
+  zxv_export("gdk_event_set_device", zxv_callback(event_set_device));
+  zxv_export("gdk_event_get_device", zxv_callback(event_get_device));
+  zxv_export("gdk_event_set_source_device", zxv_callback(event_set_source_device));
+  zxv_export("gdk_event_get_source_device", zxv_callback(event_get_source_device));
+  zxv_export("gdk_event_set_device_tool", zxv_callback(event_set_device_tool));
+  zxv_export("gdk_event_get_device_tool", zxv_callback(event_get_device_tool));
+  zxv_export("gdk_event_set_screen", zxv_callback(event_set_screen));
+  zxv_export("gdk_event_get_screen", zxv_callback(event_get_screen));
+  zxv_export("gdk_event_get_seat", zxv_callback(event_get_seat));
+
   zxv_export("gdk_keyval_name", zxv_callback(key_name));
   zxv_export("gdk_keyval_from_name", zxv_callback(key_from_name));
   zxv_export("gdk_keyval_to_unicode", zxv_callback(to_unicode));

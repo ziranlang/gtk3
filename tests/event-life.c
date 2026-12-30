@@ -1,0 +1,87 @@
+#include <gdk/gdk.h>
+#include <stdio.h>
+
+int main(int argc, char **argv) {
+  gdk_init(&argc, &argv);
+  puts("import * as g from 'ziran/gtk3/gdk';import { print } from 'ziran'; export "
+       "function main():void {const cases=[");
+  int types[] = {
+      GDK_MOTION_NOTIFY,  GDK_BUTTON_PRESS, GDK_2BUTTON_PRESS,  GDK_3BUTTON_PRESS,
+      GDK_BUTTON_RELEASE, GDK_KEY_PRESS,    GDK_ENTER_NOTIFY,   GDK_LEAVE_NOTIFY,
+      GDK_CONFIGURE,      GDK_SCROLL,       GDK_TOUCH_BEGIN,    GDK_TOUCH_UPDATE,
+      GDK_TOUCH_END,      GDK_TOUCH_CANCEL, GDK_TOUCHPAD_SWIPE, GDK_TOUCHPAD_PINCH};
+  for (unsigned i = 0; i < G_N_ELEMENTS(types); i++) {
+    GdkEvent *e = gdk_event_new(types[i]);
+    gdk_event_set_device(e, gdk_seat_get_pointer(gdk_display_get_default_seat(
+                                gdk_display_get_default())));
+    double x = 0, y = 0;
+    gboolean ax = gdk_event_get_axis(e, GDK_AXIS_X, &x),
+             ay = gdk_event_get_axis(e, GDK_AXIS_Y, &y);
+    printf("[%d,%d,%d,%d,%d],\n", types[i], ax, ay, gdk_event_get_pointer_emulated(e),
+           gdk_event_get_scancode(e));
+    gdk_event_free(e);
+  }
+  puts("];const menus=[");
+  int states[] = {0,
+                  GDK_SHIFT_MASK,
+                  GDK_CONTROL_MASK,
+                  GDK_MOD1_MASK,
+                  GDK_BUTTON1_MASK,
+                  GDK_BUTTON2_MASK,
+                  GDK_BUTTON3_MASK,
+                  GDK_BUTTON4_MASK,
+                  GDK_BUTTON5_MASK};
+  for (int t = GDK_BUTTON_PRESS; t <= GDK_BUTTON_RELEASE; t++) {
+    for (int b = 1; b <= 3; b++) {
+      for (unsigned i = 0; i < G_N_ELEMENTS(states); i++) {
+        GdkEvent *e = gdk_event_new(t);
+        e->any.window = g_object_ref(gdk_get_default_root_window());
+        e->button.button = b;
+        e->button.state = states[i];
+        printf("[%d,%d,%d,%d],\n", t, b, states[i], gdk_event_triggers_context_menu(e));
+        gdk_event_free(e);
+      }
+    }
+  }
+  puts("];for(const c of cases){const e=g.gdk_event_new(c[0]);const "
+       "a=[e.type,g.gdk_event_get_axis(e,1)===null?0:1,g.gdk_event_get_axis(e,2)==="
+       "null?0:1,g.gdk_event_get_pointer_emulated(e)?1:0,g.gdk_event_get_scancode(e)];"
+       "if(JSON.stringify(a)!==JSON.stringify(c))throw new "
+       "Error(JSON.stringify([c,a]));g.gdk_event_free(e);}\n"
+       "for(const m of menus){const "
+       "e=g.gdk_event_new(m[0]);e.button=m[1];e.state=m[2];if((g.gdk_event_triggers_"
+       "context_menu(e)?1:0)!==m[3])throw new "
+       "Error(JSON.stringify(m));g.gdk_event_free(e);}");
+  while (gdk_events_pending()) {
+    GdkEvent *event = gdk_event_get();
+    if (event) {
+      gdk_event_free(event);
+    }
+  }
+  GdkEvent *e = gdk_event_new(GDK_BUTTON_PRESS);
+  e->any.window = g_object_ref(gdk_get_default_root_window());
+  e->button.x = 5;
+  e->button.y = 9;
+  e->button.button = 3;
+  gdk_event_put(e);
+  e->button.x = 8;
+  gdk_event_put(e);
+  gdk_event_free(e);
+  GdkEvent *peek = gdk_event_peek();
+  g_assert_nonnull(peek);
+  peek->button.x = 42;
+  gdk_event_free(peek);
+  puts("const e=g.gdk_event_new(4); e.x=5;e.y=9;e.button=3;g.gdk_event_put(e); "
+       "e.x=8;g.gdk_event_put(e);g.gdk_event_free(e);const "
+       "peek=g.gdk_event_peek();peek.x=42;g.gdk_event_free(peek);");
+  for (int i = 0; i < 2; i++) {
+    GdkEvent *item = gdk_event_get();
+    g_assert_nonnull(item);
+    printf("if(!g.gdk_events_pending()||g.gdk_event_get().x!==%g)throw new "
+           "Error('queue');\n",
+           item->button.x);
+    gdk_event_free(item);
+  }
+  puts("if(g.gdk_events_pending()||g.gdk_event_get()!==null||g.gdk_event_peek()!==null)"
+       "throw new Error('drain');print(cases.length+menus.length+3);}");
+}
