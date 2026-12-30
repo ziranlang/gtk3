@@ -29,6 +29,7 @@ static void check_handler(void) {
   }
   g_assert_cmpint(trace, ==, 123);
   gdk_event_handler_set(NULL, NULL, NULL);
+  g_assert_cmpint(trace, ==, 1232);
   printf("let trace=0;const destroy=(n:any)=>{trace=trace*10+n;};"
          "const receive=(e:any,n:any)=>{trace=trace*100+10*n+e.button;};"
          "g.gdk_event_handler_set(receive,1,destroy);"
@@ -38,7 +39,14 @@ static void check_handler(void) {
          "if(trace!==1||!g.gtk3_dispatch_event()||g.gtk3_dispatch_event())"
          "throw new Error('handler dispatch');"
          "g.gdk_event_handler_set(null,null,null);"
-         "if(Number(trace)!==%d)throw new Error('handler trace '+trace);\n", trace);
+         "if(Number(trace)!==%d)throw new Error('handler trace '+trace);\n",
+         trace);
+  puts("const nested=g.gdk_event_new(7);nested.button=4;g.gdk_event_put(nested);"
+       "nested.button=5;g.gdk_event_put(nested);let order=0;"
+       "g.gdk_event_handler_set((item:any)=>{order=order*10+item.button;"
+       "if(item.button===4){g.gtk3_dispatch_event();order=order*10+item.button;}"
+       "},null,null);g.gtk3_dispatch_event();g.gdk_event_handler_set(null,null,null);"
+       "if(order!==454||g.gdk_events_pending())throw new Error('nested dispatch');");
 }
 
 int main(int argc, char **argv) {
