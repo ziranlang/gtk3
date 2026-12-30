@@ -1,0 +1,674 @@
+// GTK 3.24.49 (LGPL-2.1+) semantics implemented with the portable GDK tables.
+#include "keyvals.h"
+
+// Default XKB US layout. Enumerate GdkKeymap keycodes 8..255 on Xvfb, then
+// resolve each distinct keysym with gtk_accelerator_parse_with_keycode.
+static const struct {
+  unsigned key, code;
+} accel_codes[] = {
+    {32, 65},         {33, 10},         {34, 48},         {35, 12},
+    {36, 13},         {37, 14},         {38, 16},         {39, 48},
+    {40, 187},        {41, 188},        {42, 17},         {43, 21},
+    {44, 59},         {45, 20},         {46, 60},         {47, 61},
+    {48, 19},         {49, 10},         {50, 11},         {51, 12},
+    {52, 13},         {53, 14},         {54, 15},         {55, 16},
+    {56, 17},         {57, 18},         {58, 47},         {59, 47},
+    {60, 94},         {61, 21},         {62, 60},         {62, 94},
+    {63, 61},         {64, 11},         {91, 34},         {92, 51},
+    {93, 35},         {94, 15},         {95, 20},         {96, 49},
+    {97, 38},         {98, 56},         {99, 54},         {100, 40},
+    {101, 26},        {102, 41},        {103, 42},        {104, 43},
+    {105, 31},        {106, 44},        {107, 45},        {108, 46},
+    {109, 58},        {110, 57},        {111, 32},        {112, 33},
+    {113, 24},        {114, 27},        {115, 39},        {116, 28},
+    {117, 30},        {118, 55},        {119, 25},        {120, 53},
+    {121, 29},        {122, 52},        {123, 34},        {124, 51},
+    {124, 94},        {125, 35},        {126, 49},        {166, 94},
+    {177, 126},       {65027, 92},      {65041, 203},     {65056, 23},
+    {65288, 22},      {65289, 23},      {65290, 109},     {65293, 36},
+    {65299, 127},     {65300, 78},      {65301, 107},     {65307, 9},
+    {65314, 102},     {65315, 100},     {65317, 99},      {65318, 98},
+    {65319, 101},     {65329, 130},     {65332, 131},     {65360, 110},
+    {65361, 113},     {65362, 111},     {65363, 114},     {65364, 116},
+    {65365, 112},     {65366, 117},     {65367, 115},     {65377, 107},
+    {65377, 218},     {65379, 118},     {65381, 139},     {65382, 137},
+    {65382, 190},     {65383, 135},     {65384, 144},     {65385, 136},
+    {65385, 231},     {65386, 146},     {65387, 127},     {65407, 77},
+    {65421, 104},     {65429, 79},      {65430, 83},      {65431, 80},
+    {65432, 85},      {65433, 88},      {65434, 81},      {65435, 89},
+    {65436, 87},      {65437, 84},      {65438, 90},      {65439, 91},
+    {65450, 63},      {65451, 86},      {65453, 82},      {65454, 129},
+    {65455, 106},     {65456, 90},      {65457, 87},      {65458, 88},
+    {65459, 89},      {65460, 83},      {65461, 84},      {65462, 85},
+    {65463, 79},      {65464, 80},      {65465, 81},      {65469, 125},
+    {65470, 67},      {65471, 68},      {65472, 69},      {65473, 70},
+    {65474, 71},      {65475, 72},      {65476, 73},      {65477, 74},
+    {65478, 75},      {65479, 76},      {65480, 95},      {65481, 96},
+    {65505, 50},      {65506, 62},      {65507, 37},      {65508, 105},
+    {65509, 66},      {65511, 64},      {65511, 205},     {65512, 108},
+    {65513, 64},      {65514, 108},     {65515, 133},     {65516, 134},
+    {65517, 207},     {65535, 119},     {269024769, 67},  {269024770, 68},
+    {269024771, 69},  {269024772, 70},  {269024773, 71},  {269024774, 72},
+    {269024775, 73},  {269024776, 74},  {269024777, 75},  {269024778, 76},
+    {269024779, 95},  {269024780, 96},  {269024800, 106}, {269024801, 63},
+    {269024802, 249}, {269024803, 250}, {269025026, 233}, {269025027, 232},
+    {269025028, 236}, {269025029, 238}, {269025030, 237}, {269025041, 122},
+    {269025042, 121}, {269025043, 123}, {269025044, 172}, {269025044, 208},
+    {269025044, 215}, {269025045, 174}, {269025046, 173}, {269025047, 171},
+    {269025048, 180}, {269025049, 163}, {269025049, 223}, {269025051, 225},
+    {269025052, 175}, {269025053, 148}, {269025062, 166}, {269025063, 167},
+    {269025066, 124}, {269025067, 151}, {269025068, 169}, {269025068, 170},
+    {269025069, 160}, {269025070, 158}, {269025071, 150}, {269025072, 164},
+    {269025073, 209}, {269025074, 234}, {269025075, 165}, {269025078, 229},
+    {269025084, 227}, {269025086, 176}, {269025089, 156}, {269025090, 157},
+    {269025091, 210}, {269025092, 211}, {269025093, 192}, {269025094, 193},
+    {269025095, 194}, {269025096, 195}, {269025097, 196}, {269025098, 128},
+    {269025099, 212}, {269025110, 182}, {269025110, 214}, {269025111, 141},
+    {269025112, 145}, {269025113, 235}, {269025114, 159}, {269025115, 243},
+    {269025117, 152}, {269025118, 228}, {269025119, 226}, {269025125, 147},
+    {269025128, 189}, {269025131, 142}, {269025133, 143}, {269025134, 177},
+    {269025138, 240}, {269025139, 181}, {269025140, 161}, {269025143, 242},
+    {269025144, 185}, {269025145, 186}, {269025147, 153}, {269025147, 239},
+    {269025151, 162}, {269025153, 179}, {269025153, 191}, {269025162, 155},
+    {269025166, 224}, {269025167, 220}, {269025168, 241}, {269025171, 244},
+    {269025172, 245}, {269025173, 246}, {269025174, 247}, {269025175, 216},
+    {269025191, 213}, {269025193, 199}, {269025200, 200}, {269025201, 201},
+    {269025202, 198},
+};
+
+static double api_accelerator_get_default_mod_mask(void) {
+  return zx_number(control_get(environment(), zx("accelMask"), zx(0x1c00000d)));
+}
+
+static void api_accelerator_set_default_mod_mask(double mask) {
+  zx_set(environment(), "accelMask", (unsigned)mask | 13);
+}
+
+static Value api_accelerator_valid(double value, double mods) {
+  unsigned k = value;
+  if (k < 32 || (k >= 0xffe1 && k <= 0xffee) ||
+      (!mods && ((k >= 0xff51 && k <= 0xff54) || (k >= 0xff96 && k <= 0xff99)))) {
+    return zx_bool(0);
+  }
+  switch (k) {
+  case 0xfe01:
+  case 0xfe03:
+  case 0xfe08:
+  case 0xfe0a:
+  case 0xfe0c:
+  case 0xfe0e:
+  case 0xfe20:
+  case 0xfe7a:
+  case 0xfed0:
+  case 0xfed1:
+  case 0xfed2:
+  case 0xfed4:
+  case 0xfed5:
+  case 0xff09:
+  case 0xff14:
+  case 0xff15:
+  case 0xff20:
+  case 0xff7e:
+  case 0xff7f:
+  case 0xff89:
+    return zx_bool(0);
+  }
+  return zx_bool(1);
+}
+
+typedef struct {
+  const char *name;
+  unsigned mask;
+} AccelModifier;
+
+static const AccelModifier accel_mods[] = {
+    {"Release", 1u << 30}, {"Primary", 4},      {"Shift", 1},        {"Alt", 8},
+    {"Mod2", 16},          {"Mod3", 32},        {"Mod4", 64},        {"Mod5", 128},
+    {"Meta", 1u << 28},    {"Hyper", 1u << 27}, {"Super", 1u << 26}, {"Ctrl", 4},
+    {"Control", 4},        {"Ctl", 4},          {"Shft", 1},         {"Mod1", 8}};
+
+static unsigned accel_modifier(const char *s, int n) {
+  for (int i = 0; i < (int)(sizeof(accel_mods) / sizeof(accel_mods[0])); i++) {
+    const char *name = accel_mods[i].name;
+    if ((int)strlen(name) != n) {
+      continue;
+    }
+    int j = 0;
+    while (j < n && (s[j] | 32) == (name[j] | 32)) {
+      j++;
+    }
+    if (j == n) {
+      return accel_mods[i].mask;
+    }
+  }
+  return 0;
+}
+
+static int accel_digit(int c) {
+  if (c >= '0' && c <= '9') {
+    return c - '0';
+  }
+  c |= 32;
+  return c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+}
+
+static Value accel_parse(Value input, int physical) {
+  char *storage = zxv_utf8(input), *s = storage;
+  Value codes = zx_array();
+  unsigned key = 0, mods = 0;
+  int valid = 1;
+  while (*s == '<') {
+    char *end = strchr(s, '>');
+    unsigned mask = end ? accel_modifier(s + 1, end - s - 1) : 0;
+    if (!mask) {
+      valid = 0;
+      break;
+    }
+    mods |= mask;
+    s = end + 1;
+  }
+  if (valid && *s) {
+    if (physical && s[0] == '0' && s[1] == 'x' && s[2] && s[3]) {
+      int hi = accel_digit(s[2]), lo = accel_digit(s[3]);
+      valid = hi >= 0 && lo >= 0 && (hi || lo);
+      if (valid) {
+        zxv_append(codes, zx(hi * 16 + lo));
+      }
+    } else {
+      key = lower_key(key_from_name(zxv_string(s)));
+      valid = key != 0xffffff;
+      if (physical) {
+        for (int i = 0; i < (int)(sizeof(accel_codes) / sizeof(accel_codes[0])); i++) {
+          if (accel_codes[i].key == key) {
+            zxv_append(codes, zx(accel_codes[i].code));
+          }
+        }
+        valid = zxv_length(codes) > 0;
+      }
+    }
+  }
+  free(storage);
+  return zx_props("key", valid ? key : 0, "mods", valid ? mods : 0, "keycodes", codes);
+}
+
+static Value api_accelerator_parse(Value text) {
+  return accel_parse(text, 0);
+}
+
+static Value api_accelerator_parse_with_keycode(Value text) {
+  return accel_parse(text, 1);
+}
+
+// A label uses printable uppercase Unicode, while a name uses a GDK keysym.
+static void accel_character(char *out, unsigned c) {
+  if (c < 128) {
+    out[0] = c;
+    out[1] = 0;
+    return;
+  }
+  int n = c < 2048 ? 1 : c < 65536 ? 2 : 3;
+  out[n + 1] = 0;
+  for (int i = n; i > 0; i--) {
+    out[i] = 128 | (c & 63);
+    c >>= 6;
+  }
+  out[0] = (n == 1 ? 192 : n == 2 ? 224 : 240) | c;
+}
+
+static Value accel_format(unsigned key, unsigned mods, int label) {
+  // Bounded by the eleven canonical modifier names and the GDK name table.
+  char out[256];
+  out[0] = 0;
+  const int order[] = {2, 11, 3, 4, 5, 6, 7, 10, 9, 8};
+  for (int i = 0; i < (label ? 10 : 11); i++) {
+    int j = label ? order[i] : i;
+    if (!(mods & accel_mods[j].mask)) {
+      continue;
+    }
+    if (label) {
+      if (*out) {
+        strcat(out, "+");
+      }
+    } else {
+      strcat(out, "<");
+    }
+    strcat(out, accel_mods[j].name);
+    if (!label) {
+      strcat(out, ">");
+    }
+  }
+  if (!key) {
+    return zxv_string(out);
+  }
+  if (label && *out) {
+    strcat(out, "+");
+  }
+  unsigned c = to_unicode(upper_key(key));
+  if (label && key >= 0xff80 && key <= 0xffbd) {
+    strcat(out, "KP ");
+  }
+  if (label && c == 32) {
+    strcat(out, "Space");
+  } else if (label && c == 92) {
+    strcat(out, "Backslash");
+  } else if (label && c >= 33 && c != 127 && c <= 0x10ffff) {
+    accel_character(out + strlen(out), c);
+  } else {
+    char *name = zxv_utf8(key_name(lower_key(key)));
+    char *s = name;
+    if (label) {
+      if (!strncmp(s, "ISO_", 4)) {
+        s += 4;
+      } else if (!strncmp(s, "KP_", 3)) {
+        s += 3;
+      }
+      for (int i = 0; s[i]; i++) {
+        if (s[i] == '_') {
+          s[i] = ' ';
+        }
+      }
+    }
+    strcat(out, s);
+    free(name);
+  }
+  return zxv_string(out);
+}
+
+static Value api_accelerator_name(double key, double mods) {
+  return accel_format(key, mods, 0);
+}
+
+static Value api_accelerator_get_label(double key, double mods) {
+  return accel_format(key, mods, 1);
+}
+
+static Value accel_physical(double key, unsigned code, double mods, int label) {
+  Value text = accel_format(key, mods, label);
+  if (key) {
+    return text;
+  }
+  char *s = zxv_utf8(text);
+  char out[128];
+  strcpy(out, s);
+  free(s);
+  int n = strlen(out);
+  out[n++] = '0';
+  out[n++] = 'x';
+  int digits = 2;
+  while (digits < 8 && (code >> (digits * 4))) {
+    digits++;
+  }
+  for (int i = digits - 1; i >= 0; i--) {
+    out[n++] = "0123456789abcdef"[(code >> (i * 4)) & 15];
+  }
+  out[n] = 0;
+  return zxv_string(out);
+}
+
+static Value api_accelerator_name_with_keycode(Value display, double key, double code,
+                                               double mods) {
+  return accel_physical(key, code, mods, 0);
+}
+
+static Value api_accelerator_get_label_with_keycode(Value display, double key,
+                                                    double code, double mods) {
+  return accel_physical(key, code, mods, 1);
+}
+
+static Value api_accel_map_get(void) {
+  return record_field(environment(), zx("accelMap"));
+}
+
+static Value accel_paths(void) {
+  return record_field(api_accel_map_get(), zx("paths"));
+}
+
+static Value accel_key(double key, double mods, double flags) {
+  return zx_props("key", key, "mods", mods, "flags", flags);
+}
+
+static int accel_matches(Value e, double key, double mods) {
+  return metric(e, zx("key")) == key && metric(e, zx("mods")) == mods;
+}
+
+static Value accel_connections(void) {
+  return member_list(api_accel_map_get(), zx("connections"));
+}
+
+static Value api_accel_group_new(void) {
+  return zx_props("gtkClass", "GtkAccelGroup", "mask",
+                  api_accelerator_get_default_mod_mask(), "locks", 0);
+}
+
+static double api_accel_group_get_modifier_mask(Value group) {
+  return metric(group, zx("mask"));
+}
+
+static Value api_accel_group_get_is_locked(Value group) {
+  return zx_bool(metric(group, zx("locks")) > 0);
+}
+
+static void api_accel_group_lock(Value group) {
+  zx_set(group, "locks", metric(group, zx("locks")) + 1);
+}
+
+static void api_accel_group_unlock(Value group) {
+  zx_set(group, "locks", larger(0, metric(group, zx("locks")) - 1));
+}
+
+static Value api_accel_group_from_accel_closure(Value closure) {
+  Value list = accel_connections();
+  for (int i = 0; i < zxv_length(list); i++) {
+    Value e = zx_get(list, i);
+    if (zx_equal(zx_get(e, "closure"), closure)) {
+      return zx_get(e, "group");
+    }
+  }
+  return zx_null();
+}
+
+static void accel_notify(Value e) {
+  if (metric(e, zx("key"))) {
+    dispatch(zx_get(e, "group"), zx("accel-changed"), 3, zx_get(e, "key"),
+             zx_get(e, "mods"), zx_get(e, "closure"));
+  }
+}
+
+static void accel_connect(Value group, double key, double mods, double flags,
+                          Value closure, Value path) {
+  if (!zxv_truth(closure) || zxv_truth(api_accel_group_from_accel_closure(closure))) {
+    return;
+  }
+  Value e = accel_key(lower_key(key), mods, flags);
+  zx_set(e, "closure", closure);
+  zx_set(e, "group", group);
+  zx_set(e, "path", path);
+  zxv_append(accel_connections(), e);
+  accel_notify(e);
+}
+
+static void api_accel_group_connect(Value group, double key, double mods, double flags,
+                                    Value closure) {
+  if (key) {
+    accel_connect(group, key, mods, flags, closure, zx_null());
+  }
+}
+
+static Value api_accel_group_disconnect(Value group, Value closure) {
+  Value list = accel_connections();
+  for (int i = 0; i < zxv_length(list); i++) {
+    Value e = zx_get(list, i);
+    if (zx_equal(zx_get(e, "group"), group) &&
+        zx_equal(zx_get(e, "closure"), closure)) {
+      zxv_splice(list, i, 1, zxv_undefined());
+      accel_notify(e);
+      return zx_bool(1);
+    }
+  }
+  return zx_bool(0);
+}
+
+static Value api_accel_group_query(Value group, double key, double mods) {
+  Value result = zx_array(), list = accel_connections();
+  for (int i = 0; i < zxv_length(list); i++) {
+    Value e = zx_get(list, i);
+    if (zx_equal(zx_get(e, "group"), group) && accel_matches(e, lower_key(key), mods)) {
+      zxv_append(result, e);
+    }
+  }
+  return result;
+}
+
+static Value api_accel_group_disconnect_key(Value group, double key, double mods) {
+  Value entries = api_accel_group_query(group, key, mods);
+  for (int i = 0; i < zxv_length(entries); i++) {
+    api_accel_group_disconnect(group, zx_get(zx_get(entries, i), "closure"));
+  }
+  return zx_bool(zxv_length(entries) > 0);
+}
+
+static Value api_accel_group_find(Value group, Value fn, Value data) {
+  Value list = member_copy(api_accel_map_get(), zx("connections"));
+  for (int i = 0; i < zxv_length(list); i++) {
+    Value e = zx_get(list, i);
+    if (zx_equal(zx_get(e, "group"), group) &&
+        zxv_truth(zx_call(fn, e, zx_get(e, "closure"), data))) {
+      return e;
+    }
+  }
+  return zx_null();
+}
+
+static Value api_accel_group_activate(Value group, Value detail, Value object,
+                                      double key, double mods) {
+  Value entries = api_accel_group_query(group, key, mods);
+  for (int i = 0; i < zxv_length(entries); i++) {
+    Value e = zx_get(entries, i);
+    if (zxv_index(accel_connections(), e, 0) >= 0 &&
+        zxv_truth(zx_call(zx_get(e, "closure"), group, object, key, mods))) {
+      return zx_bool(1);
+    }
+  }
+  return zx_bool(0);
+}
+
+static Value api_accel_groups_from_object(Value object) {
+  Value list = member_list(object, zx("accelGroups")), groups = zx_array();
+  for (int i = zxv_length(list) - 1; i >= 0; i--) {
+    zxv_append(groups, zx_get(list, i));
+  }
+  return groups;
+}
+
+static Value api_accel_groups_activate(Value object, double key, double mods) {
+  if (zxv_truth(api_accelerator_valid(key, mods))) {
+    Value groups = api_accel_groups_from_object(object);
+    for (int i = 0; i < zxv_length(groups); i++) {
+      if (zxv_truth(api_accel_group_activate(zx_get(groups, i), zx_null(), object, key,
+                                             mods))) {
+        return zx_bool(1);
+      }
+    }
+  }
+  return zx_bool(0);
+}
+
+static Value api_accel_map_lookup_entry(Value path) {
+  Value e = zx_get(accel_paths(), path);
+  return zxv_truth(e) ? accel_key(metric(e, zx("key")), metric(e, zx("mods")), 0)
+                      : zx_null();
+}
+
+static void accel_map_update(Value path, Value e, double key, double mods) {
+  zx_set(e, "key", key);
+  zx_set(e, "mods", mods);
+  Value list = member_copy(api_accel_map_get(), zx("connections"));
+  for (int i = 0; i < zxv_length(list); i++) {
+    Value link = zx_get(list, i);
+    if (zx_equal(zx_get(link, "path"), path)) {
+      accel_notify(link);
+      zx_set(link, "key", lower_key(key));
+      zx_set(link, "mods", mods);
+      accel_notify(link);
+    }
+  }
+  dispatch(api_accel_map_get(), zx("changed"), 3, path, zx(key), zx(mods));
+}
+
+static void api_accel_map_add_entry(Value path, double key, double mods) {
+  if (zxv_char_code(path, 0) != '<') {
+    return;
+  }
+  mods = key ? ((unsigned)mods & (unsigned)api_accelerator_get_default_mod_mask()) : 0;
+  Value e = zx_get(accel_paths(), path);
+  if (zxv_truth(e) && metric(e, zx("defaultKey"))) {
+    return;
+  }
+  if (!zxv_truth(e)) {
+    e = zx_object();
+    zx_set(accel_paths(), path, e);
+  }
+  zx_set(e, "defaultKey", key);
+  zx_set(e, "defaultMods", mods);
+  if (!zxv_truth(zx_get(e, "changed"))) {
+    accel_map_update(path, e, key, mods);
+  }
+}
+
+static void api_accel_group_connect_by_path(Value group, Value path, Value closure) {
+  if (!zxv_truth(zx_get(accel_paths(), path))) {
+    api_accel_map_add_entry(path, 0, 0);
+  }
+  Value e = zx_get(accel_paths(), path);
+  if (zxv_truth(e)) {
+    accel_connect(group, metric(e, zx("key")), metric(e, zx("mods")), 1, closure, path);
+  }
+}
+
+static void api_accel_map_lock_path(Value path) {
+  if (!zxv_truth(zx_get(accel_paths(), path))) {
+    api_accel_map_add_entry(path, 0, 0);
+  }
+  Value e = zx_get(accel_paths(), path);
+  if (zxv_truth(e)) {
+    api_accel_group_lock(e);
+  }
+}
+
+static void api_accel_map_unlock_path(Value path) {
+  Value e = zx_get(accel_paths(), path);
+  if (zxv_truth(e)) {
+    api_accel_group_unlock(e);
+  }
+}
+
+static Value api_accel_map_change_entry(Value path, double key, double mods,
+                                        Value replace) {
+  Value e = zx_get(accel_paths(), path);
+  if (!zxv_truth(e)) {
+    api_accel_map_add_entry(path, 0, 0);
+    e = zx_get(accel_paths(), path);
+  }
+  if (!zxv_truth(e) || zxv_truth(api_accel_group_get_is_locked(e))) {
+    return zx_bool(0);
+  }
+  if (!key) {
+    mods = 0;
+  }
+  if (accel_matches(e, key, mods)) {
+    zx_set(e, "changed", 1);
+    return zx_bool(0);
+  }
+  // Only connected accelerators in the same scope compete for a key.
+  Value list = accel_connections(), conflicts = zx_array();
+  for (int i = 0; i < zxv_length(list); i++) {
+    Value link = zx_get(list, i);
+    if (!zx_equal(zx_get(link, "path"), path)) {
+      continue;
+    }
+    Value group = zx_get(link, "group");
+    if (zxv_truth(api_accel_group_get_is_locked(group))) {
+      return zx_bool(0);
+    }
+    if (!key) {
+      continue;
+    }
+    Value matches = api_accel_group_query(group, key, mods);
+    for (int j = 0; j < zxv_length(matches); j++) {
+      Value other = zx_get(matches, j), p = zx_get(other, "path");
+      if (zx_equal(p, path)) {
+        continue;
+      }
+      if (!zxv_truth(replace) || !zxv_truth(p) ||
+          zxv_truth(api_accel_group_get_is_locked(zx_get(accel_paths(), p)))) {
+        return zx_bool(0);
+      }
+      if (zxv_index(conflicts, p, 0) < 0) {
+        zxv_append(conflicts, p);
+      }
+    }
+  }
+  for (int i = 0; i < zxv_length(conflicts); i++) {
+    Value p = zx_get(conflicts, i), old = zx_get(accel_paths(), p);
+    zx_set(old, "changed", 1);
+    accel_map_update(p, old, 0, 0);
+  }
+  zx_set(e, "changed", 1);
+  accel_map_update(path, e, key, mods);
+  return zx_bool(1);
+}
+
+static void api_accel_map_add_filter(Value pattern) {
+  member_add(api_accel_map_get(), zx("filters"), pattern);
+}
+
+static int accel_filtered(Value path) {
+  Value filters = member_list(api_accel_map_get(), zx("filters"));
+  for (int i = 0; i < zxv_length(filters); i++) {
+    if (chooser_glob(zx_get(filters, i), path)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int accel_changed(Value e) {
+  return !accel_matches(e, metric(e, zx("defaultKey")), metric(e, zx("defaultMods")));
+}
+
+static void accel_foreach(Value data, Value fn, int filtered) {
+  Value paths = accel_paths(), keys = zxv_property_keys(paths);
+  for (int i = 0; i < zxv_length(keys); i++) {
+    Value path = zx_get(keys, i), e = zx_get(paths, path);
+    if (!filtered || !accel_filtered(path)) {
+      zx_call(fn, data, path, zx_get(e, "key"), zx_get(e, "mods"),
+              zx_bool(accel_changed(e)));
+    }
+  }
+}
+
+static void api_accel_map_foreach(Value data, Value fn) {
+  accel_foreach(data, fn, 1);
+}
+
+static void api_accel_map_foreach_unfiltered(Value data, Value fn) {
+  accel_foreach(data, fn, 0);
+}
+
+static Value api_accel_label_get_accel(Value label) {
+  return control_get(label, zx("manualAccel"), accel_key(0, 0, 0));
+}
+
+static Value api_accel_label_refetch(Value label) {
+  Value e = api_accel_label_get_accel(label), closure = zx_get(label, "accelClosure");
+  if (!metric(e, zx("key")) && zxv_truth(closure)) {
+    Value list = accel_connections();
+    for (int i = 0; i < zxv_length(list); i++) {
+      Value link = zx_get(list, i);
+      if (zx_equal(zx_get(link, "closure"), closure) &&
+          ((int)metric(link, zx("flags")) & 1)) {
+        e = link;
+        break;
+      }
+    }
+  }
+  Value text = api_accelerator_get_label(metric(e, zx("key")), metric(e, zx("mods")));
+  zx_set(label, "accelText", text);
+  invalidate_paint(label);
+  return zx_bool(0);
+}
+
+static void api_accel_label_set_accel(Value label, double key, double mods) {
+  zx_set(label, "manualAccel", accel_key(key, mods, 0));
+  api_accel_label_refetch(label);
+}
+
+static void api_accel_label_set_accel_closure(Value label, Value closure) {
+  zx_set(label, "accelClosure", closure);
+  api_accel_label_refetch(label);
+}
+
+static double api_accel_label_get_accel_width(Value label) {
+  double width = metric(label, zx("accelStringWidth"));
+  return width ? width + 3 : 0;
+}
