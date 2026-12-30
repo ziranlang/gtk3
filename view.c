@@ -74,6 +74,8 @@ static int inside(Value r, double x, double y, int last_column, int interior_row
          (y < top + height || (interior_row && y == top + height));
 }
 
+static void cancel_view_edit(Value v);
+static int edit_cursor(Value v);
 #include "binding.h"
 
 static int count(Value v) {
@@ -1367,6 +1369,17 @@ extern double GTK_PACK_END;
 extern double GTK_WINDOW_TOPLEVEL;
 extern double GTK_WINDOW_POPUP;
 
+extern void gtk3_cell_renderer_text_set_editable(zx_value c, zx_value enabled);
+extern zx_value gtk3_get_cell_editor(zx_value v);
+extern zx_value gtk_cell_renderer_is_activatable(zx_value c);
+extern zx_value gtk_cell_renderer_start_editing(zx_value cell, zx_value event,
+                                                zx_value v, zx_value path,
+                                                zx_value background, zx_value area,
+                                                double flags);
+extern void gtk_cell_renderer_stop_editing(zx_value cell, zx_value cancel);
+extern void gtk_cell_editable_start_editing(zx_value e, zx_value event);
+extern void gtk_cell_editable_editing_done(zx_value e);
+extern void gtk_cell_editable_remove_widget(zx_value e);
 extern zx_value gtk_cell_renderer_text_new(void);
 extern zx_value gtk_cell_renderer_pixbuf_new(void);
 extern zx_value gtk_cell_renderer_toggle_new(void);
@@ -1436,6 +1449,14 @@ extern zx_value gtk_cell_renderer_toggle_get_activatable(zx_value v);
 
 static void zx_module_init(void) {
   zxv_declared_public();
+  zxv_export("gtk3_cell_renderer_text_set_editable", zxv_callback(set_cell_editable));
+  zxv_export("gtk3_get_cell_editor", zxv_callback(active_editor));
+  zxv_export("gtk_cell_renderer_is_activatable", zxv_callback(can_activate_cell));
+  zxv_export("gtk_cell_renderer_start_editing", zxv_callback(start_text_edit));
+  zxv_export("gtk_cell_renderer_stop_editing", zxv_callback(stop_cell));
+  zxv_export("gtk_cell_editable_start_editing", zxv_callback(start_entry));
+  zxv_export("gtk_cell_editable_editing_done", zxv_callback(editor_done));
+  zxv_export("gtk_cell_editable_remove_widget", zxv_callback(remove_editor));
   zxv_export("gtk3_cell_intersects", zxv_callback(intersects));
   zxv_export("gtk3_rectangle", zxv_callback(rect));
   zxv_export("gtk3_append_row", zxv_callback(append));

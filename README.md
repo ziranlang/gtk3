@@ -54,7 +54,15 @@ Relative inserts and moves use sibling iterators. A null position means the end 
 
 Attach `gtk_tree_view_column_new()` objects with `gtk_tree_view_append_column` or `gtk_tree_view_insert_column`. Supply one background rectangle per visible column in display order. Remeasure after changing visibility, order or sizing. A tree hit returns the column object when columns are attached and a numeric index otherwise. `gtk_tree_view_get_background_area` accepts either a column object or a visible index. Width constraints, sizing, header and sort indicator properties store presentation state. Remeasure the layout after changing them.
 
-`gtk_tree_view_set_cursor` selects the target row when selection is enabled. `gtk_icon_view_set_cursor` moves focus independently of selection. Cursor getters return null or a record containing `path`, `column` and `cell`. The editing flag only records the request. No native editor is created.
+`gtk_tree_view_set_cursor` selects the target row when selection is enabled. `gtk_icon_view_set_cursor` moves focus independently of selection. Cursor getters return null or a record containing `path`, `column` and `cell`. Pass `true` as the last argument to start editing the focused text cell.
+
+## Inline editing
+
+Enable a text renderer with `gtk3_cell_renderer_text_set_editable(cell,true)` or bind the `editable` attribute to a boolean model column. Press F2 on a focused item or use `gtk_icon_view_set_cursor` or `gtk_tree_view_set_cursor_on_cell` with editing enabled. Enter commits and Escape cancels. Moving focus out of the entry cancels a pending edit.
+
+Connect `editing-started` to receive `(renderer,entry,pathString,data)`. The editor is also available through `gtk3_get_cell_editor(view)`. On commit the renderer emits `edited(renderer,pathString,newText,data)`. The handler decides whether to change the model. Cancellation emits `editing-canceled` instead. The entry then emits `editing-done` and `remove-widget`. A deleted row cannot commit to its replacement.
+
+[The C99 editor example](tests/editor.c) updates a shared store from both views. Run `python3 modules/gtk3/tests/window.py --editor` from the SDK to exercise keyboard editing on a private display.
 
 ## Sorting
 
@@ -74,4 +82,4 @@ Build a `gtk_window_new(GTK_WINDOW_TOPLEVEL)` with one child, set the title and 
 
 This adapter uses the SDK's portable `zx_element`, signals and bindings. The native ZX host owns the window, font rendering and input. GTK-style layout follows [GtkBox 3.24.49](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkbox.c) and [GtkWidget](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkwidget.c) (LGPL-2.1-or-later). Box packing, expansion, spacing, borders, margins, alignment and homogeneous allocation are computed in portable C99. Use `gtk_widget_size_allocate` with a rectangle and `gtk3_render_widget` to embed an allocated subtree. Input and button events update state and redraw the mounted window. Call `gtk_widget_queue_draw` after external changes.
 
-`gtk_widget_get_preferred_size` returns minimum and natural requisitions. The per-axis getters return minimum and natural numbers. For fixed-size content both use the same measurement. Text metrics are estimates unless supplied through `gtk3_set_intrinsic_size(widget,width,height)`. The renderer covers boxes, labels, buttons, toggles and text entries. Theme-specific metrics, wrapping, baseline alignment, arbitrary drawing-area contents and in-place cell editing remain open.
+`gtk_widget_get_preferred_size` returns minimum and natural requisitions. The per-axis getters return minimum and natural numbers. For fixed-size content both use the same measurement. Text metrics are estimates unless supplied through `gtk3_set_intrinsic_size(widget,width,height)`. The renderer covers boxes, labels, buttons, toggles and text entries. Theme-specific metrics, wrapping, baseline alignment, arbitrary drawing-area contents and multiline cell editing remain open.

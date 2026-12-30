@@ -53,6 +53,7 @@ static void bind_model(Value v, Value m) {
   if (zx_equal(view_model(v), m)) {
     return;
   }
+  cancel_view_edit(v);
   watch_deletions(v, 0);
   zx_set(v, "focusRow", zx_null());
   zx_set(v, "focusColumn", zx_null());

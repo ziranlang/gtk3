@@ -90,6 +90,9 @@ static Value grid_key(Value v, Value e) {
   if (!zxv_truth(is_sensitive(v)) || !zxv_truth(is_visible(v)) || !count(v)) {
     return zx_bool(0);
   }
+  if (zxv_truth(active_editor(v)) || zx_equal(zx_get(e, "key"), "F2")) {
+    return edit_key(v, e);
+  }
   Value key = zx_get(e, "key"), focus = cursor(v);
   int ctrl = zxv_truth(zx_get(e, "ctrlKey")), shift = zxv_truth(zx_get(e, "shiftKey"));
   int i = zxv_truth(focus) ? position_of(v, zx_get(focus, "path")) : -1, n = count(v),

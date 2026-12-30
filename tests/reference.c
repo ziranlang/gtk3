@@ -57,6 +57,7 @@ static const char *boolean(gboolean value) {
 #include "layout.h"
 #include "paint.h"
 #include "navigation.h"
+#include "editor.h"
 
 static void controls(void) {
   GtkWidget *panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 7);
@@ -281,6 +282,8 @@ int main(int argc, char **argv) {
   check_layout();
   check_paint();
   navigation_check();
+  check_editor(0);
+  check_editor(1);
   puts("print('GTK differential passed');}");
   g_list_free(cells);
   gtk_widget_destroy(win);

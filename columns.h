@@ -364,7 +364,10 @@ static void set_cursor_cell(Value v, Value path, Value column, Value cell,
   zx_set(v, "focusRow", row(v, i));
   zx_set(v, "focusColumn", column);
   zx_set(v, "focusCell", cell);
-  zx_set(v, "editing", zx_bool(zxv_truth(editing)));
+  cancel_view_edit(v);
+  if (zxv_truth(editing)) {
+    edit_cursor(v);
+  }
 }
 
 static void tree_cursor(Value v, Value path, Value column, Value editing) {

@@ -1186,3 +1186,30 @@ export declare function gtk3_cell_intersects(
   arg10: number,
   arg11: number
 ): number;
+
+export declare function gtk_cell_editable_remove_widget(arg0: any): void;
+
+export declare function gtk_cell_editable_editing_done(arg0: any): void;
+
+export declare function gtk_cell_editable_start_editing(arg0: any, arg1: any): void;
+
+export declare function gtk_cell_renderer_stop_editing(arg0: any, arg1: any): void;
+
+export declare function gtk_cell_renderer_start_editing(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any,
+  arg5: any,
+  arg6: number
+): any;
+
+export declare function gtk_cell_renderer_is_activatable(arg0: any): any;
+
+export declare function gtk3_get_cell_editor(arg0: any): any;
+
+export declare function gtk3_cell_renderer_text_set_editable(
+  arg0: any,
+  arg1: any
+): void;

@@ -18,6 +18,7 @@ static void cell_click(Value target, Value event) {
   if (!zxv_truth(is_sensitive(v)) || !zxv_truth(is_visible(v))) {
     return;
   }
+  cancel_view_edit(v);
   refresh(v);
   int i = metric(state, zx("pos"));
   if (!valid(v, i) || !zx_equal(row(v, i), state)) {
@@ -78,8 +79,35 @@ static Value cell_node(Value v, Value state, Value column, Value cell, Value are
     y += metric(v, zx("header"));
   }
   Value style = position_css(x, y, w, h), kids = zx_array(), props = zx_object();
+  Value editor = active_editor(v);
+  if (zxv_truth(editor) && zx_equal(zx_get(editor, "state"), state) &&
+      zx_equal(zx_get(editor, "renderer"), cell)) {
+    Value id = zx_get(editor, "inputId");
+    if (!zxv_truth(id)) {
+      Value root = top_level(v);
+      double serial = metric(root, zx("editorSerial")) + 1;
+      zx_set(root, "editorSerial", serial);
+      id = zx_join("gtk3-edit-", zxv_to_string(zx(serial)));
+      zx_set(editor, "inputId", id);
+    }
+    zx_set(props, "id", id);
+    zx_set(props, "value", text_of(editor));
+    zx_set(props, "style",
+           zx_join(style, "border:1px solid "
+                          "#3584e4;background-color:white;color:#222222;padding:1px;"));
+    zx_set(props, "onInput", zx_bind(edit_input, editor));
+    zx_set(props, "onSubmit", zx_bind(edit_submit, editor));
+    zx_set(props, "onBlur", zx_bind(edit_blur, editor));
+    if (zxv_truth(zx_get(editor, "focusPending")) &&
+        zxv_truth(zx_get(top_level(v), "redraw"))) {
+      zx_set(editor, "focusPending", 0);
+      zxv_focus(id);
+    }
+    return zx_element("input", props, kids);
+  }
   Value target = zx_props("view", v, "state", state, "cell", cell, "column", column,
                           "expander", disclosure);
+  zx_set(props, "tabIndex", -1);
   zx_set(props, "onClick", zx_bind(cell_click, target));
   if (zxv_truth(zx_get(state, "selected"))) {
     style = zx_join(style, "background-color:#3584e4;color:#ffffff;");
@@ -387,6 +415,13 @@ static void paint_tree(Value v, Value nodes) {
 
 static Value paint_view(Value v, Value props) {
   Value nodes = zx_array();
+  if (!zxv_truth(zx_get(v, "viewId"))) {
+    Value root = top_level(v);
+    double serial = metric(root, zx("viewSerial")) + 1;
+    zx_set(root, "viewSerial", serial);
+    zx_set(v, "viewId", zx_join("gtk3-view-", zxv_to_string(zx(serial))));
+  }
+  zx_set(props, "id", zx_get(v, "viewId"));
   zx_set(props, "style",
          zx_join(zx_get(props, "style"), "overflow:hidden;background-color:#ffffff;"));
   zx_set(v, "firstVisible", -1);
@@ -394,7 +429,13 @@ static Value paint_view(Value v, Value props) {
   zx_set(v, "painted", 1);
   observe_paint(view_model(v));
   observe_paint(v);
+  Value e = active_editor(v);
+  if (zxv_truth(e) && !editor_valid(e)) {
+    cancel_view_edit(v);
+  }
   if (zxv_truth(zx_get(v, "tree"))) {
+    zx_set(props, "tabIndex", 0);
+    zx_set(props, "onKeyDown", zx_bind(edit_key, v));
     paint_tree(v, nodes);
   } else {
     paint_icons(v, nodes);

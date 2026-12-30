@@ -324,4 +324,236 @@ static Value renderer_get_activatable(Value v) {
 static void renderer_set_activatable(Value v, Value x) {
   zx_set(v, "activatable", zx_bool(zxv_truth(x)));
 }
+
+// An edit owns the draft. GtkCellRendererText reports it to the application's
+// edited handler, which decides whether and how to update the store.
+static Value active_editor(Value v) {
+  Value e = zx_get(v, "editor");
+  return zxv_truth(e) ? e : zx_null();
+}
+
+static Value can_activate_cell(Value c) {
+  return zx_bool(
+      zxv_truth(zx_get(c, "visible")) && zxv_truth(zx_get(c, "sensitive")) &&
+      (zxv_truth(zx_get(c, "editable")) || zxv_truth(zx_get(c, "activatable"))));
+}
+
+static void set_cell_editable(Value c, Value enabled) {
+  if (zx_equal(zx_get(c, "kind"), "text")) {
+    zx_set(c, "editable", zx_bool(zxv_truth(enabled)));
+  }
+}
+
+static int editor_live(Value e) {
+  return zxv_truth(e) && !zxv_truth(zx_get(e, "removed")) &&
+         zxv_truth(zx_get(e, "owner")) &&
+         zx_equal(active_editor(zx_get(e, "owner")), e);
+}
+
+static int editor_valid(Value e) {
+  Value v = zx_get(e, "owner"), state = zx_get(e, "state"),
+        cell = zx_get(e, "renderer"), layout = zx_get(e, "layout");
+  refresh(v);
+  int i = metric(state, zx("pos"));
+  return valid(v, i) && zx_equal(row(v, i), state) &&
+         zx_equal(zx_get(cell, "layout"), layout) &&
+         (zx_equal(v, layout) || (zx_equal(col_get_tree_view(layout), v) &&
+                                  zxv_truth(col_get_visible(layout))));
+}
+
+static void remove_editor(Value e) {
+  if (!editor_live(e)) {
+    return;
+  }
+  Value v = zx_get(e, "owner"), cell = zx_get(e, "renderer");
+  zx_set(e, "removed", 1);
+  zx_set(v, "editor", zx_null());
+  zx_set(cell, "editor", zx_null());
+  zx_set(cell, "editing", zx_bool(0));
+  zx_set(e, "visible", zx_bool(0));
+  invalidate_paint(v);
+  emit_signal(e, zx("remove-widget"));
+}
+
+static void stop_cell(Value cell, Value cancel) {
+  Value e = active_editor(cell);
+  if (!editor_live(e) || !zxv_truth(zx_get(cell, "editing"))) {
+    return;
+  }
+  zx_set(cell, "editing", zx_bool(0));
+  if (zxv_truth(cancel)) {
+    zx_set(e, "editing-canceled", zx_bool(1));
+    emit_signal(cell, zx("editing-canceled"));
+  }
+}
+
+static void editor_done(Value e) {
+  if (!editor_live(e) || zxv_truth(zx_get(e, "done"))) {
+    return;
+  }
+  zx_set(e, "done", 1);
+  Value cell = zx_get(e, "renderer"), v = zx_get(e, "owner");
+  int canceled = zxv_truth(zx_get(e, "editing-canceled")) || !editor_valid(e);
+  if (zxv_truth(zx_get(cell, "editing"))) {
+    stop_cell(cell, zx_bool(canceled));
+    if (!canceled) {
+      Value path = visible_path(v, metric(zx_get(e, "state"), zx("pos")));
+      dispatch(cell, zx("edited"), 2, path_string(path), text_of(e), zx_null());
+    }
+  }
+  emit_signal(e, zx("editing-done"));
+}
+
+static void finish_editor(Value e, int cancel) {
+  if (!editor_live(e) || zxv_truth(zx_get(e, "done"))) {
+    return;
+  }
+  if (cancel) {
+    zx_set(e, "editing-canceled", zx_bool(1));
+  }
+  editor_done(e);
+  remove_editor(e);
+}
+
+static void cancel_view_edit(Value v) {
+  Value e = active_editor(v);
+  if (zxv_truth(e)) {
+    if (zxv_truth(zx_get(e, "done"))) {
+      remove_editor(e);
+    } else {
+      finish_editor(e, 1);
+    }
+  }
+}
+
+static void start_entry(Value e, Value event) {
+  (void)event;
+  if (editor_live(e)) {
+    zx_set(e, "focusPending", 1);
+    invalidate_paint(zx_get(e, "owner"));
+  }
+}
+
+static Value start_text_edit(Value cell, Value event, Value v, Value path,
+                             Value background, Value area, double flags) {
+  (void)background;
+  (void)area;
+  (void)flags;
+  if (!zxv_truth(view_model(v)) || !zxv_truth(is_sensitive(v)) ||
+      !zx_equal(zx_get(cell, "kind"), "text") || !zxv_truth(can_activate_cell(cell))) {
+    return zx_null();
+  }
+  Value layout = zx_get(cell, "layout");
+  if (!zxv_truth(layout) ||
+      (!zx_equal(layout, v) && !zx_equal(col_get_tree_view(layout), v))) {
+    return zx_null();
+  }
+  int i = position_of(v, path_parse(path));
+  if (!valid(v, i)) {
+    return zx_null();
+  }
+  Value state = row(v, i);
+  cancel_view_edit(v);
+  if (zxv_truth(active_editor(v)) || zxv_truth(active_editor(cell)) || !valid(v, i) ||
+      !zx_equal(row(v, i), state)) {
+    return zx_null();
+  }
+  Value e = entry_new();
+  set_text(e, text_of(cell));
+  zx_set(e, "owner", v);
+  zx_set(e, "state", state);
+  zx_set(e, "renderer", cell);
+  zx_set(e, "layout", layout);
+  zx_set(e, "visible", zx_bool(1));
+  zx_set(e, "editing-canceled", zx_bool(0));
+  zx_set(cell, "editing", zx_bool(1));
+  zx_set(cell, "editor", e);
+  zx_set(v, "editor", e);
+  zx_set(v, "focusCell", cell);
+  dispatch(cell, zx("editing-started"), 2, e, path, zx_null());
+  start_entry(e, event);
+  return editor_live(e) ? e : zx_null();
+}
+
+static int edit_cursor(Value v) {
+  Value focus = cursor(v), model = view_model(v);
+  if (!zxv_truth(focus) || !zxv_truth(model)) {
+    return 0;
+  }
+  Value path = zx_get(focus, "path"), layout = zx_get(focus, "column"),
+        wanted = zx_get(focus, "cell");
+  if (!zxv_truth(zx_get(v, "tree"))) {
+    layout = v;
+  } else if (!zxv_truth(layout)) {
+    layout = display_column(v, 0);
+  }
+  if (!zxv_truth(layout) || zxv_is_number(layout)) {
+    return 0;
+  }
+  Value it = model_iter(model, path);
+  if (!zxv_truth(it)) {
+    return 0;
+  }
+  apply_cells(layout, model, it, zx_bool(0), zx_bool(0));
+  if (!zxv_truth(valid_iter(model, it)) || !zx_equal(model, view_model(v))) {
+    return 0;
+  }
+  path = model_path(model, it);
+  Value list = renderers(layout);
+  for (int j = 0; j < zxv_length(list); j++) {
+    Value cell = zx_get(list, j);
+    if (zxv_truth(wanted) && !zx_equal(wanted, cell)) {
+      continue;
+    }
+    if (zx_equal(zx_get(cell, "kind"), "text") && zxv_truth(can_activate_cell(cell))) {
+      return zxv_truth(start_text_edit(cell, zx_null(), v, path_string(path), zx_null(),
+                                       zx_null(), 0));
+    }
+  }
+  return 0;
+}
+
+static void edit_submit(Value e) {
+  if (editor_live(e)) {
+    emit_signal(e, zx("activate"));
+    finish_editor(e, 0);
+  }
+}
+
+static Value edit_key(Value v, Value event) {
+  Value key = zx_get(event, "key"), e = active_editor(v);
+  if (zxv_truth(e)) {
+    if (zx_equal(key, "Escape") || zx_equal(key, "Enter")) {
+      if (zx_equal(key, "Escape")) {
+        finish_editor(e, 1);
+      } else {
+        edit_submit(e);
+      }
+      if (!zxv_truth(active_editor(v)) && zxv_truth(zx_get(v, "viewId")) &&
+          zxv_truth(zx_get(top_level(v), "redraw"))) {
+        zxv_focus(zx_get(v, "viewId"));
+      }
+      return zx_bool(1);
+    }
+    return zx_bool(0);
+  }
+  if (zx_equal(key, "F2")) {
+    Value cell = zx_get(v, "focusCell");
+    if (zxv_truth(cell) && !zx_equal(zx_get(cell, "kind"), "text")) {
+      zx_set(v, "focusCell", zx_null());
+    }
+    return zx_bool(edit_cursor(v));
+  }
+  return zx_bool(0);
+}
+
+static void edit_input(Value e, Value input) {
+  if (editor_live(e)) {
+    set_text(e, zxv_is_string(input) ? input : zx_get(input, "value"));
+  }
+}
+
+static void edit_blur(Value e) {
+  finish_editor(e, 1);
+}
 #endif

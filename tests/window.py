@@ -8,8 +8,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
 os.chdir(root)
-if len(sys.argv) == 1 or sys.argv[1] == '--views':
-    entry = 'views' if len(sys.argv) > 1 else 'window'
+if len(sys.argv) == 1 or sys.argv[1] in ('--views', '--editor'):
+    entry = sys.argv[1][2:] if len(sys.argv) > 1 else 'window'
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         os.environ.pop(key, None)
     os.environ['HARMONY_DESKTOP_RECOVERY'] = '0'
@@ -39,6 +39,34 @@ try:
     def frame():
         time.sleep(.35)
         return subprocess.check_output(['import', '-window', window, '-depth', '8', 'rgb:-'])
+    if Path(sys.argv[1]).stem == 'editor':
+        def action(*args):
+            subprocess.run(['xdotool', *args], check=True)
+            return frame()
+        def edit_at(x, y, text, key, other):
+            initial = (action('windowfocus', window, 'mousemove', '--window', window,
+                              str(x), str(y), 'click', '1') if key == 'Return' else frame())
+            field = action('key', 'F2')
+            assert field != initial, ('F2', y)
+            action('key', 'ctrl+a')
+            draft = action('type', '--delay', '30', text)
+            assert draft[other] == initial[other], 'uncommitted model edit'
+            result = action('key', key)
+            assert (result[other] != initial[other]) == (key == 'Return'), (key, y)
+            if key == 'Escape':
+                assert result == initial, 'cancel left a draft or active editor'
+        # Compare the allocated label, excluding the adjacent tree focus outline.
+        icon = slice(12 * 240 * 3, 35 * 240 * 3)
+        tree = slice(85 * 240 * 3, 110 * 240 * 3)
+        for _ in range(25):
+            if len(set(frame()[icon][::3])) > 2:
+                break
+        edit_at(50, 24, 'Renamed', 'Return', tree)
+        edit_at(50, 24, 'Discard', 'Escape', tree)
+        edit_at(50, 96, 'Bravo', 'Return', icon)
+        edit_at(50, 96, 'Discard', 'Escape', icon)
+        print('GTK3 icon and tree keyboard editing passed')
+        sys.exit(0)
     if Path(sys.argv[1]).stem == 'views':
         def click(x, y):
             subprocess.run(['xdotool', 'mousemove', '--window', window, str(x), str(y),

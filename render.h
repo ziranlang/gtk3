@@ -7,7 +7,11 @@ static Value activate(Value v) {
     return zx_bool(1);
   }
   if (zxv_truth(zx_get(v, "entry"))) {
-    emit_signal(v, zx("activate"));
+    if (editor_live(v)) {
+      edit_submit(v);
+    } else {
+      emit_signal(v, zx("activate"));
+    }
     return zx_bool(1);
   }
   return zx_bool(0);
