@@ -21,6 +21,7 @@
   "hosts": {
     "include": [
       "signals.h",
+      "keymap.h",
       "model.h",
       "sortable.h",
       "binding.h",
