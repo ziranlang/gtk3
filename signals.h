@@ -1,6 +1,23 @@
 #ifndef GTK3_SIGNALS_H
 #define GTK3_SIGNALS_H
 
+// Bound views observe model data and selection independently of user handlers.
+static void observe_paint(Value v) {
+  Value signal = zx_get(v, "paintSignal");
+  if (!zxv_truth(signal)) {
+    signal = zx_signal(0);
+    zx_set(v, "paintSignal", signal);
+  }
+  zx_set(v, "paintVersion", zx_get(signal, "value"));
+}
+
+static void invalidate_paint(Value v) {
+  Value signal = zx_get(v, "paintSignal");
+  if (zxv_truth(signal)) {
+    zx_set(signal, "value", zx_number(zx_get(signal, "value")) + 1);
+  }
+}
+
 // Only views with live callbacks need immediate deletion notifications.
 static void watch_deletions(Value v, int attach) {
   if (!zxv_truth(zx_get(v, "rows"))) {
@@ -133,6 +150,7 @@ static void emit_signal(Value instance, Value name) {
 }
 
 static void selection_changed(Value v) {
+  invalidate_paint(v);
   emit_signal(v,
               zxv_truth(zx_get(v, "tree")) ? zx("changed") : zx("selection-changed"));
 }

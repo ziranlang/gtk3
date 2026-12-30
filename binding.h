@@ -60,6 +60,7 @@ static void bind_model(Value v, Value m) {
   zx_set(v, "model", m);
   watch_deletions(v, 1);
   zx_set(v, "revision", -1);
+  invalidate_paint(v);
   zx_set(v, "states", zx_object());
   zx_set(v, "expanded", zx_object());
   zx_set(v, "anchor", -1);
@@ -134,6 +135,7 @@ static Value expand_row(Value v, Value path, Value deep) {
   int old = zxv_truth(zx_get(zx_get(v, "expanded"), zx_number(zx_get(n, "id"))));
   expand_nodes(v, n, zxv_truth(deep), 1);
   zx_set(v, "revision", -1);
+  invalidate_paint(v);
   return zx_bool(!old);
 }
 
@@ -152,6 +154,7 @@ static Value collapse_row(Value v, Value path) {
   }
   expand_nodes(v, lookup_node(view_model(v), path), 1, 0);
   zx_set(v, "revision", -1);
+  invalidate_paint(v);
   refresh(v);
   return zx_bool(1);
 }
@@ -166,11 +169,13 @@ static void expand_all(Value v) {
     expand_nodes(v, zx_get(kids, i), 1, 1);
   }
   zx_set(v, "revision", -1);
+  invalidate_paint(v);
 }
 
 static void collapse_all(Value v) {
   zx_set(v, "expanded", zx_object());
   zx_set(v, "revision", -1);
+  invalidate_paint(v);
   refresh(v);
 }
 
@@ -185,5 +190,6 @@ static void expand_to(Value v, Value path) {
     n = zx_get(n, "up");
   }
   zx_set(v, "revision", -1);
+  invalidate_paint(v);
 }
 #endif

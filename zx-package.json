@@ -22,6 +22,8 @@
       "binding.h",
       "columns.h",
       "layout.h",
+      "cells.h",
+      "paint.h",
       "render.h"
     ]
   }

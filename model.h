@@ -371,6 +371,7 @@ static Value store_ancestor(Value m, Value it, Value child) {
 }
 
 static void model_changed(Value m) {
+  invalidate_paint(m);
   zx_set(m, "revision", zx_number(zx_get(m, "revision")) + 1);
 }
 
@@ -487,6 +488,7 @@ static void store_set(Value m, Value it, double col, Value value) {
   if (zxv_truth(n) && index_ok(col) && col < model_columns(m)) {
     zx_set(zx_get(n, "data"), col, value);
     reposition(m, n, 1);
+    invalidate_paint(m);
     if (zxv_truth(zx_get(m, "handlers")) && zxv_truth(valid_iter(m, it))) {
       row_changed(m, model_path(m, it), iter_copy(it));
     }
@@ -508,6 +510,7 @@ static void store_values(Value m, Value it, Value cols, Value values, double n) 
     }
   }
   reposition(m, node, 1);
+  invalidate_paint(m);
   if (zxv_truth(zx_get(m, "handlers")) && zxv_truth(valid_iter(m, it))) {
     row_changed(m, model_path(m, it), iter_copy(it));
   }

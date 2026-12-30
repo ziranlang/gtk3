@@ -8,13 +8,14 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
 os.chdir(root)
-if len(sys.argv) == 1:
+if len(sys.argv) == 1 or sys.argv[1] == '--views':
+    entry = 'views' if len(sys.argv) > 1 else 'window'
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         os.environ.pop(key, None)
     os.environ['HARMONY_DESKTOP_RECOVERY'] = '0'
     with tempfile.TemporaryDirectory(prefix='gtk3-window-') as work:
-        image = Path(work) / 'window.zx'
-        subprocess.run(['./ziran', 'build', 'modules/gtk3/tests/window.c',
+        image = Path(work) / (entry + '.zx')
+        subprocess.run(['./ziran', 'build', f'modules/gtk3/tests/{entry}.c',
                         '--target', 'zx', '-o', image], check=True)
         # The C99 window needs only the native UI host. The HTML provider is
         # an order-only build prerequisite and is never loaded by this image.
@@ -38,6 +39,34 @@ try:
     def frame():
         time.sleep(.35)
         return subprocess.check_output(['import', '-window', window, '-depth', '8', 'rgb:-'])
+    if Path(sys.argv[1]).stem == 'views':
+        def click(x, y):
+            subprocess.run(['xdotool', 'mousemove', '--window', window, str(x), str(y),
+                            'click', '1', 'mousemove', '350', '200'], check=True)
+            return frame()
+
+        before = frame()
+        assert len(before) == 242 * 160 * 3
+        def region(rgb, x, y, w, h):
+            return b''.join(rgb[(j*242+x)*3:(j*242+x+w)*3] for j in range(y,y+h))
+        for _ in range(25):
+            if len(set(region(before, 50, 12, 24, 24)[::3])) > 1:
+                break
+            before = frame()
+        else:
+            raise AssertionError("pixbuf missing")
+        blank = click(117, 50)
+        assert before == blank, 'padding selected an item'
+        icon = click(62, 23)
+        assert region(icon, 12, 37, 90, 20) != region(before, 12, 37, 90, 20), 'icon selection'
+        assert region(icon, 1, 100, 90, 25) != region(before, 1, 100, 90, 25), 'tree did not reflect model edit'
+        tree = click(80, 138)
+        assert region(tree, 130, 130, 80, 10) != region(icon, 130, 130, 80, 10), 'tree selection'
+        assert region(tree, 0, 0, 242, 75) == region(icon, 0, 0, 242, 75), 'independent selection'
+        label = click(177, 46)
+        assert region(label, 130, 37, 90, 20) != region(tree, 130, 37, 90, 20), "label selection"
+        print('GTK3 model-backed view painting and interaction passed')
+        sys.exit(0)
     before = frame()
     subprocess.run(['xdotool', 'mousemove', '--window', window, '110', '87', 'click', '1', 'mousemove', '350', '200'], check=True)
     after = frame()

@@ -4,13 +4,21 @@ Import `ziran/gtk3/view`. `gtk3_cell_intersects(x,y,width,height,ax,ay,aw,ah,nx,
 
 The behavior reference is [GTK 3.24.49 gtkiconview.c](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkiconview.c) (LGPL-2.1-or-later). This independent BSD implementation uses ZX values. The SDK UI and raster packages do not own GTK renderer selection. Linking GTK would require a host display and GObject. No GTK code or binary ABI is included.
 
-## Working with views
+## Model-backed views
+
+[The C99 file view](tests/views.c) shares a store between a grid and a tree. Bind the grid with `gtk_icon_view_new_with_model(store)`, then set `gtk_icon_view_set_text_column(grid,0)` and `gtk_icon_view_set_pixbuf_column(grid,1)`. Supply a ZX image resource or an object with `src`, `width` and `height` for the pixbuf. The fixture imports an embedded resource through [picture.ts](tests/picture.ts).
+
+For a tree, append `gtk_tree_view_column_new_with_attributes("Name",gtk_cell_renderer_text_new(),"text",0)` to the view. The constructor takes one attribute pair. Add further bindings with `gtk_cell_layout_add_attribute`. A cell data callback receives `(layout,cell,model,iter,data)` after the attributes are applied. Set all per-row overrides each time because the renderer is reused. Toggle cells emit `toggled` with the path string. Apply the resulting change to the store in your handler.
+
+Render the allocated widget or its window before querying geometry. Painting replaces manual rectangles for configured views. An icon hit returns the renderer object in `cell`. Visible ranges return `{start,end}` or null. Each view keeps its own selection. Rendering uses vertical icon cells, a default item width of 100 pixels, estimated text sizes and uniform tree rows. Set explicit sizes when targeting other metrics. Run `python3 modules/gtk3/tests/window.py --views` in the SDK for the private display test.
+
+## Manual geometry
 
 Create `gtk_icon_view_new()` or `gtk_tree_view_new()`. Supply each visible row in model order with `gtk3_append_row(view, [gtk3_rectangle(x,y,w,h), ...])`. The returned zero-based row index is its path. Use renderer allocations for icons and contiguous background rectangles for tree columns, in left-to-right order. Rebuild the rows when the layout changes.
 
 `gtk_icon_view_get_item_at_pos(view,x,y)` returns null for a miss or a record with `path` and `cell` (renderer index). `gtk_icon_view_get_path_at_pos` returns only the index or null. `gtk_tree_view_get_path_at_pos` returns null or a record with `path`, `column`, `cell_x` and `cell_y`. Treat path zero as a hit. The flat tree model uses the preceding row at shared boundaries. GTK's internal tree shape can affect ties in larger models.
 
-Use `gtk_icon_view_set_selection_mode` on the view or `gtk_tree_selection_set_mode` on `gtk_tree_view_get_selection(view)`. Both support NONE, SINGLE (default), BROWSE and MULTIPLE through the `GTK_SELECTION_*` constants. Use the corresponding `select_path`, `unselect_path`, `path_is_selected`, `select_all` and `unselect_all` functions. Widget visibility, sensitivity and size requests are local state. General GObject introspection and automatic view cell layout remain outside this entry.
+Use `gtk_icon_view_set_selection_mode` on the view or `gtk_tree_selection_set_mode` on `gtk_tree_view_get_selection(view)`. Both support NONE, SINGLE (default), BROWSE and MULTIPLE through the `GTK_SELECTION_*` constants. Use the corresponding `select_path`, `unselect_path`, `path_is_selected`, `select_all` and `unselect_all` functions. Widget visibility, sensitivity and size requests are local state. General GObject introspection remains outside this entry.
 
 Run `modules/gtk3/tests/check.sh` from the SDK to compare allocations, hits and selection against the installed GTK 3 development library under Xvfb. See also [GTK tree view](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreeview.c) and [tree selection](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreeselection.c).
 
@@ -60,4 +68,4 @@ Build a `gtk_window_new(GTK_WINDOW_TOPLEVEL)` with one child, set the title and 
 
 This adapter uses the SDK's portable `zx_element`, signals and bindings. The native ZX host owns the window, font rendering and input. GTK-style layout follows [GtkBox 3.24.49](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkbox.c) and [GtkWidget](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkwidget.c) (LGPL-2.1-or-later). Box packing, expansion, spacing, borders, margins, alignment and homogeneous allocation are computed in portable C99. Use `gtk_widget_size_allocate` with a rectangle and `gtk3_render_widget` to embed an allocated subtree. Input and button events update state and redraw the mounted window. Call `gtk_widget_queue_draw` after external changes.
 
-`gtk_widget_get_preferred_size` returns minimum and natural requisitions. The per-axis getters return minimum and natural numbers. For fixed-size content both use the same measurement. Text metrics are estimates unless supplied through `gtk3_set_intrinsic_size(widget,width,height)`. The renderer covers boxes, labels, buttons, toggles and text entries. Theme-specific metrics, wrapping, baseline alignment, arbitrary drawing-area contents and automatic tree and icon rendering remain open.
+`gtk_widget_get_preferred_size` returns minimum and natural requisitions. The per-axis getters return minimum and natural numbers. For fixed-size content both use the same measurement. Text metrics are estimates unless supplied through `gtk3_set_intrinsic_size(widget,width,height)`. The renderer covers boxes, labels, buttons, toggles and text entries. Theme-specific metrics, wrapping, baseline alignment, arbitrary drawing-area contents and in-place cell editing remain open.

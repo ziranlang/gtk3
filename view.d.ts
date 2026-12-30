@@ -1,4 +1,185 @@
 // Generated from the ZX01 image descriptor table.
+export declare function gtk_cell_renderer_toggle_get_activatable(arg0: any): any;
+
+export declare function gtk_cell_renderer_toggle_set_activatable(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_cell_renderer_toggle_get_active(arg0: any): any;
+
+export declare function gtk_cell_renderer_toggle_set_active(arg0: any, arg1: any): void;
+
+export declare function gtk_cell_renderer_get_sensitive(arg0: any): any;
+
+export declare function gtk_cell_renderer_set_sensitive(arg0: any, arg1: any): void;
+
+export declare function gtk_cell_renderer_get_visible(arg0: any): any;
+
+export declare function gtk_cell_renderer_set_visible(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_get_activate_on_single_click(arg0: any): any;
+
+export declare function gtk_icon_view_get_activate_on_single_click(arg0: any): any;
+
+export declare function gtk_tree_view_set_activate_on_single_click(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_icon_view_set_activate_on_single_click(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_icon_view_set_spacing(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_get_spacing(arg0: any): number;
+
+export declare function gtk_icon_view_set_column_spacing(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_get_column_spacing(arg0: any): number;
+
+export declare function gtk_icon_view_set_row_spacing(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_get_row_spacing(arg0: any): number;
+
+export declare function gtk_icon_view_set_margin(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_get_margin(arg0: any): number;
+
+export declare function gtk_icon_view_set_item_width(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_get_item_width(arg0: any): number;
+
+export declare function gtk_icon_view_set_columns(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_get_columns(arg0: any): number;
+
+export declare function gtk_icon_view_get_pixbuf_column(arg0: any): number;
+
+export declare function gtk_icon_view_get_text_column(arg0: any): number;
+
+export declare function gtk_tree_view_get_visible_range(arg0: any): any;
+
+export declare function gtk_icon_view_get_visible_range(arg0: any): any;
+
+export declare function gtk_icon_view_set_pixbuf_column(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_set_text_column(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_get_item_column(arg0: any, arg1: any): number;
+
+export declare function gtk_icon_view_get_item_row(arg0: any, arg1: any): number;
+
+export declare function gtk_tree_view_column_get_x_offset(arg0: any): number;
+
+export declare function gtk_tree_view_column_get_width(arg0: any): number;
+
+export declare function gtk_tree_view_column_new_with_attributes(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number
+): any;
+
+export declare function gtk_tree_view_column_cell_set_cell_data(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): void;
+
+export declare function gtk_tree_view_column_set_cell_data_func(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_tree_view_column_clear_attributes(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_tree_view_column_add_attribute(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number
+): void;
+
+export declare function gtk_tree_view_column_clear(arg0: any): void;
+
+export declare function gtk_tree_view_column_pack_end(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_view_column_pack_start(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_cell_layout_set_cell_data_func(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_cell_layout_clear_attributes(arg0: any, arg1: any): void;
+
+export declare function gtk_cell_layout_add_attribute(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number
+): void;
+
+export declare function gtk_cell_layout_clear(arg0: any): void;
+
+export declare function gtk_cell_layout_reorder(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
+export declare function gtk_cell_layout_pack_end(arg0: any, arg1: any, arg2: any): void;
+
+export declare function gtk_cell_layout_pack_start(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_cell_layout_get_cells(arg0: any): any;
+
+export declare function gtk_cell_renderer_get_padding(arg0: any): any;
+
+export declare function gtk_cell_renderer_set_padding(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_cell_renderer_get_fixed_size(arg0: any): any;
+
+export declare function gtk_cell_renderer_set_fixed_size(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_cell_renderer_toggle_new(): any;
+
+export declare function gtk_cell_renderer_pixbuf_new(): any;
+
+export declare function gtk_cell_renderer_text_new(): any;
+
 export declare const GTK_WINDOW_POPUP: number;
 export declare const GTK_WINDOW_TOPLEVEL: number;
 export declare const GTK_PACK_END: number;

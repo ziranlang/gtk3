@@ -34,6 +34,8 @@ static void edited(Value v, Value input) {
   }
 }
 
+#include "paint.h"
+
 static Value render_node(Value v, double left, double top) {
   Value a = bounds(v);
   double x = metric(a, zx("x")), y = metric(a, zx("y"));
@@ -64,6 +66,11 @@ static Value render_node(Value v, double left, double top) {
                     zxv_to_string(zx(alloc_height(v))), "px;");
   }
   zx_set(props, "style", style);
+  if (zxv_truth(zx_get(v, "rows")) && zxv_truth(view_model(v)) &&
+      (zxv_truth(zx_get(v, "tree")) ? n_columns(v) > 0
+                                    : zxv_length(renderers(v)) > 0)) {
+    return paint_view(v, props);
+  }
   Value items = box_children(v), nodes = zx_array();
   for (int i = 0; i < zxv_length(items); i++) {
     Value child = zx_get(items, i);
