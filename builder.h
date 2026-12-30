@@ -827,7 +827,7 @@ static void bx_pack(Value b, Value obj, Value c, Value child) {
 
 static Value bx_file(Value path) {
   char *s = zxv_utf8(path);
-  FILE *f = fopen(s, "rb");
+  FILE *f = fopen(s, "r");
   free(s);
   if (!f) {
     return zx_null();
@@ -1076,6 +1076,9 @@ static void bx_ui_remove(Value list, double id) {
       zx_set(node, "action", zx_get(zx_get(refs, zxv_length(refs) - 1), "action"));
     } else if (!zxv_length(children)) {
       Value w = zx_get(node, "proxy");
+      if (zxv_truth(w) && zxv_truth(zx_get(w, "gtk_related_action"))) {
+        api_activatable_set_related_action(w, zx_null());
+      }
       if (zxv_truth(w) && zxv_truth(parent(w))) {
         remove_child(parent(w), w);
       }
@@ -1094,6 +1097,9 @@ static void bx_update(Value u, Value node, Value container) {
         action = bx_action(u, zx_get(node, "action"));
   int kind = bx_kind(tag);
   if ((kind & 354) && !zxv_truth(action)) {
+    if (zxv_truth(proxy)) {
+      api_activatable_set_related_action(proxy, zx_null());
+    }
     if (zxv_truth(proxy) && zxv_truth(parent(proxy))) {
       remove_child(parent(proxy), proxy);
     }
@@ -1108,9 +1114,9 @@ static void bx_update(Value u, Value node, Value container) {
     } else if (kind == 16) {
       proxy = api_menu_new();
     } else if (kind == 2 || kind == 32) {
-      proxy = api_menu_item_new();
+      proxy = api_action_create_menu_item(action);
     } else if (kind == 64) {
-      proxy = api_tool_button_new(zx_null(), api_action_get_label(action));
+      proxy = api_action_create_tool_item(action);
     } else if (kind == 128) {
       proxy = zx_equal(zx_get(container, "gtkClass"), "GtkToolbar")
                   ? api_separator_tool_item_new()
@@ -1131,10 +1137,7 @@ static void bx_update(Value u, Value node, Value container) {
   }
   if (zxv_truth(proxy)) {
     if (zxv_truth(action)) {
-      zx_set(proxy, "gtk_related_action", action);
-      control_set(proxy, zx("gtk_label"), api_action_get_label(action));
-      zx_set(proxy, "visible", api_action_is_visible(action));
-      zx_set(proxy, "sensitive", api_action_is_sensitive(action));
+      api_activatable_set_related_action(proxy, action);
     }
     container = kind == 2 ? api_menu_item_get_submenu(proxy) : proxy;
     if (kind == 2) {
@@ -1301,8 +1304,8 @@ static int bx_index(Value b, Value n, Value ids, Value pending, Value parentObj,
       }
     } else if (zx_equal(tag, "property") && !zxv_truth(bx_attr(c, zx("name")))) {
       return 0;
-    } else if (zx_equal(tag, "ui") && selected && zx_equal(cls, "GtkUIManager")) {
-      if (!bx_ui_load(obj, zx_get(c, "nodes"))) {
+    } else if (zx_equal(tag, "ui") && zx_equal(cls, "GtkUIManager")) {
+      if (selected && !bx_ui_load(obj, zx_get(c, "nodes"))) {
         return 0;
       }
     } else if (!bx_in(tag,

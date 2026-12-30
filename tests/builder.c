@@ -1,4 +1,5 @@
 #include <gtk/gtk.h>
+#include "builder-fixture.h"
 
 static void dump(GtkUIManager *u) {
   char *s = gtk_ui_manager_get_ui(u);
@@ -48,6 +49,7 @@ int main(int argc, char **argv) {
          !!gtk_ui_manager_get_widget(u, "/ui/bar/File"),
          g_slist_length(gtk_ui_manager_get_toplevels(u, 5)),
          gtk_ui_manager_get_add_tearoffs(u));
+  printf("%d\n", g_slist_length(gtk_action_get_proxies(a)));
   dump(u);
   guint next = gtk_ui_manager_new_merge_id(u);
   printf("%u\n", next);
@@ -120,5 +122,21 @@ int main(int argc, char **argv) {
       &v, NULL);
   printf("%d\n", g_value_get_boolean(&v));
   g_value_unset(&v);
+  write_fixture();
+  const char *file = "builder.ui";
+  GtkBuilder *loaded = gtk_builder_new_from_file(file);
+  GtkLabel *prompt = GTK_LABEL(gtk_builder_get_object(loaded, "prompt"));
+  GtkEntry *entry = GTK_ENTRY(gtk_builder_get_object(loaded, "entry"));
+  GtkUIManager *manager = GTK_UI_MANAGER(gtk_builder_get_object(loaded, "manager"));
+  printf("%s %s %d %d %d\n", gtk_label_get_text(prompt), gtk_entry_get_text(entry),
+         gtk_label_get_mnemonic_widget(prompt) == GTK_WIDGET(entry),
+         G_OBJECT(gtk_ui_manager_get_widget(manager, "/tools")) ==
+             gtk_builder_get_object(loaded, "tools"),
+         G_OBJECT(gtk_ui_manager_get_action(manager, "/tools/Save")) ==
+             gtk_builder_get_object(loaded, "Save"));
+  GtkBuilder *part = gtk_builder_new();
+  gchar *names[] = {"entry", NULL};
+  guint count = gtk_builder_add_objects_from_file(part, file, names, NULL);
+  printf("%u %d\n", count, g_slist_length(gtk_builder_get_objects(part)));
   return 0;
 }

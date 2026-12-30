@@ -1,3 +1,4 @@
+import { write_fixture } from "./builder-fixture.c";
 import * as g from "ziran/gtk3/view";
 import { print } from "ziran";
 
@@ -36,6 +37,7 @@ print(
   g.gtk_ui_manager_get_toplevels(u, 5).length,
   g.gtk_ui_manager_get_add_tearoffs(u) ? 1 : 0
 );
+print(g.gtk_action_get_proxies(a).length);
 print(g.gtk_ui_manager_get_ui(u));
 const next = g.gtk_ui_manager_new_merge_id(u);
 print(next);
@@ -109,3 +111,25 @@ print(
   g.gtk_builder_value_from_string_type(ext, "GtkOrientation", "vertical"),
   g.gtk_builder_value_from_string(ext, { value_type: "gboolean" }, "True") ? 1 : 0
 );
+write_fixture();
+const file = "builder.ui";
+const loaded = g.gtk_builder_new_from_file(file),
+  prompt = g.gtk_builder_get_object(loaded, "prompt"),
+  entry = g.gtk_builder_get_object(loaded, "entry"),
+  manager = g.gtk_builder_get_object(loaded, "manager");
+print(
+  g.gtk_label_get_text(prompt),
+  g.gtk_entry_get_text(entry),
+  g.gtk_label_get_mnemonic_widget(prompt) === entry ? 1 : 0,
+  g.gtk_ui_manager_get_widget(manager, "/tools") ===
+    g.gtk_builder_get_object(loaded, "tools")
+    ? 1
+    : 0,
+  g.gtk_ui_manager_get_action(manager, "/tools/Save") ===
+    g.gtk_builder_get_object(loaded, "Save")
+    ? 1
+    : 0
+);
+const part = g.gtk_builder_new();
+const count = g.gtk_builder_add_objects_from_file(part, file, ["entry"]);
+print(count, g.gtk_builder_get_objects(part).length);
