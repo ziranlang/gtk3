@@ -56,6 +56,10 @@
       "area.h",
       "builder.h",
       "dialogs.h",
+      "tools.h",
+      "styles.h",
+      "colors.h",
+      "actions.h",
       "generated.h"
     ]
   }

@@ -82,6 +82,9 @@ static void control_set(Value v, Value key, Value value) {
     return;
   }
   zx_set(v, key, value);
+  if (zx_equal(key, "gtk_collapsed")) {
+    tools_changed(v);
+  }
   invalidate_paint(v);
   if (zx_equal(key, "active")) {
     emit_signal(v, zx("toggled"));
@@ -119,6 +122,9 @@ static void image_assign(Value v, int storage, Value data, Value size) {
 }
 
 static void control_init(Value v) {
+  if (zx_equal(zx_get(v, "gtkClass"), "GtkToolPalette")) {
+    zx_set(v, "orientation", 1);
+  }
   Value cls = zx_get(v, "gtkClass");
   if (zx_equal(cls, "GtkSwitch")) {
     intrinsic(v, 50, 26);

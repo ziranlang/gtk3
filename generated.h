@@ -1619,10 +1619,6 @@ static Value api_action_get_always_show_image(Value p0) {
   return control_get(p0, zx("gtk_always_show_image"), zx_bool(0));
 }
 
-static void api_action_set_always_show_image(Value p0, Value p1) {
-  control_set(p0, zx("gtk_always_show_image"), zx_bool(zxv_truth(p1)));
-}
-
 static Value api_action_get_gicon(Value p0) {
   return control_get(p0, zx("gtk_gicon"), zx_null());
 }
@@ -1635,76 +1631,36 @@ static Value api_action_get_icon_name(Value p0) {
   return control_get(p0, zx("gtk_icon_name"), zx_null());
 }
 
-static void api_action_set_icon_name(Value p0, Value p1) {
-  control_set(p0, zx("gtk_icon_name"), p1);
-}
-
 static Value api_action_get_is_important(Value p0) {
   return control_get(p0, zx("gtk_is_important"), zx_bool(0));
-}
-
-static void api_action_set_is_important(Value p0, Value p1) {
-  control_set(p0, zx("gtk_is_important"), zx_bool(zxv_truth(p1)));
 }
 
 static Value api_action_get_label(Value p0) {
   return control_get(p0, zx("gtk_label"), zx_null());
 }
 
-static void api_action_set_label(Value p0, Value p1) {
-  control_set(p0, zx("gtk_label"), p1);
-}
-
 static Value api_action_get_sensitive(Value p0) {
   return control_get(p0, zx("property_sensitive"), zx_bool(1));
-}
-
-static void api_action_set_sensitive(Value p0, Value p1) {
-  control_set(p0, zx("property_sensitive"), zx_bool(zxv_truth(p1)));
-}
-
-static void api_action_set_short_label(Value p0, Value p1) {
-  control_set(p0, zx("gtk_short_label"), p1);
 }
 
 static Value api_action_get_stock_id(Value p0) {
   return control_get(p0, zx("gtk_stock_id"), zx_null());
 }
 
-static void api_action_set_stock_id(Value p0, Value p1) {
-  control_set(p0, zx("gtk_stock_id"), p1);
-}
-
 static Value api_action_get_tooltip(Value p0) {
   return control_get(p0, zx("gtk_tooltip"), zx_null());
-}
-
-static void api_action_set_tooltip(Value p0, Value p1) {
-  control_set(p0, zx("gtk_tooltip"), p1);
 }
 
 static Value api_action_get_visible(Value p0) {
   return control_get(p0, zx("property_visible"), zx_bool(1));
 }
 
-static void api_action_set_visible(Value p0, Value p1) {
-  control_set(p0, zx("property_visible"), zx_bool(zxv_truth(p1)));
-}
-
 static Value api_action_get_visible_horizontal(Value p0) {
   return control_get(p0, zx("gtk_visible_horizontal"), zx_bool(1));
 }
 
-static void api_action_set_visible_horizontal(Value p0, Value p1) {
-  control_set(p0, zx("gtk_visible_horizontal"), zx_bool(zxv_truth(p1)));
-}
-
 static Value api_action_get_visible_vertical(Value p0) {
   return control_get(p0, zx("gtk_visible_vertical"), zx_bool(1));
-}
-
-static void api_action_set_visible_vertical(Value p0, Value p1) {
-  control_set(p0, zx("gtk_visible_vertical"), zx_bool(zxv_truth(p1)));
 }
 
 static Value api_action_bar_get_center_widget(Value p0) {
@@ -1727,16 +1683,8 @@ static Value api_action_group_get_sensitive(Value p0) {
   return control_get(p0, zx("property_sensitive"), zx_bool(1));
 }
 
-static void api_action_group_set_sensitive(Value p0, Value p1) {
-  control_set(p0, zx("property_sensitive"), zx_bool(zxv_truth(p1)));
-}
-
 static Value api_action_group_get_visible(Value p0) {
   return control_get(p0, zx("property_visible"), zx_bool(1));
-}
-
-static void api_action_group_set_visible(Value p0, Value p1) {
-  control_set(p0, zx("property_visible"), zx_bool(zxv_truth(p1)));
 }
 
 static Value api_actionable_get_action_name(Value p0) {
@@ -1759,16 +1707,8 @@ static Value api_activatable_get_related_action(Value p0) {
   return control_get(p0, zx("gtk_related_action"), zx_null());
 }
 
-static void api_activatable_set_related_action(Value p0, Value p1) {
-  control_set(p0, zx("gtk_related_action"), p1);
-}
-
 static Value api_activatable_get_use_action_appearance(Value p0) {
   return control_get(p0, zx("gtk_use_action_appearance"), zx_bool(1));
-}
-
-static void api_activatable_set_use_action_appearance(Value p0, Value p1) {
-  control_set(p0, zx("gtk_use_action_appearance"), zx_bool(zxv_truth(p1)));
 }
 
 static Value api_app_chooser_button_get_heading(Value p0) {
@@ -2023,10 +1963,6 @@ static Value api_check_menu_item_get_active(Value p0) {
   return control_get(p0, zx("active"), zx_bool(0));
 }
 
-static void api_check_menu_item_set_active(Value p0, Value p1) {
-  control_set(p0, zx("active"), zx_bool(zxv_truth(p1)));
-}
-
 static Value api_check_menu_item_get_draw_as_radio(Value p0) {
   return control_get(p0, zx("gtk_draw_as_radio"), zx_bool(0));
 }
@@ -2041,70 +1977,6 @@ static Value api_check_menu_item_get_inconsistent(Value p0) {
 
 static void api_check_menu_item_set_inconsistent(Value p0, Value p1) {
   control_set(p0, zx("gtk_inconsistent"), zx_bool(zxv_truth(p1)));
-}
-
-static double api_color_button_get_alpha(Value p0) {
-  return zx_number(control_get(p0, zx("gtk_alpha"), zx(65535)));
-}
-
-static void api_color_button_set_alpha(Value p0, double p1) {
-  control_set(p0, zx("gtk_alpha"), zx(p1));
-}
-
-static Value api_color_button_get_title(Value p0) {
-  return control_get(p0, zx("gtk_title"), zx("Pick a Color"));
-}
-
-static void api_color_button_set_title(Value p0, Value p1) {
-  control_set(p0, zx("gtk_title"), p1);
-}
-
-static Value api_color_button_get_use_alpha(Value p0) {
-  return control_get(p0, zx("gtk_use_alpha"), zx_bool(0));
-}
-
-static void api_color_button_set_use_alpha(Value p0, Value p1) {
-  control_set(p0, zx("gtk_use_alpha"), zx_bool(zxv_truth(p1)));
-}
-
-static Value api_color_chooser_get_use_alpha(Value p0) {
-  return control_get(p0, zx("gtk_use_alpha"), zx_bool(1));
-}
-
-static void api_color_chooser_set_use_alpha(Value p0, Value p1) {
-  control_set(p0, zx("gtk_use_alpha"), zx_bool(zxv_truth(p1)));
-}
-
-static double api_color_selection_get_current_alpha(Value p0) {
-  return zx_number(control_get(p0, zx("gtk_current_alpha"), zx(65535)));
-}
-
-static void api_color_selection_set_current_alpha(Value p0, double p1) {
-  control_set(p0, zx("gtk_current_alpha"), zx(p1));
-}
-
-static Value api_color_selection_get_has_opacity_control(Value p0) {
-  return control_get(p0, zx("gtk_has_opacity_control"), zx_bool(1));
-}
-
-static void api_color_selection_set_has_opacity_control(Value p0, Value p1) {
-  control_set(p0, zx("gtk_has_opacity_control"), zx_bool(zxv_truth(p1)));
-}
-
-static Value api_color_selection_get_has_palette(Value p0) {
-  return control_get(p0, zx("gtk_has_palette"), zx_bool(0));
-}
-
-static void api_color_selection_set_has_palette(Value p0, Value p1) {
-  control_set(p0, zx("gtk_has_palette"), zx_bool(zxv_truth(p1)));
-}
-
-static double api_color_selection_get_previous_alpha(Value p0) {
-  return zx_number(control_get(p0, zx("gtk_previous_alpha"), zx(65535)));
-}
-
-static void api_color_selection_set_previous_alpha(Value p0, double p1) {
-  control_set(p0, zx("gtk_previous_alpha"), zx(p1));
 }
 
 static Value api_combo_box_get_add_tearoffs(Value p0) {
@@ -3436,32 +3308,16 @@ static Value api_menu_button_get_menu_model(Value p0) {
   return control_get(p0, zx("gtk_menu_model"), zx_null());
 }
 
-static void api_menu_button_set_menu_model(Value p0, Value p1) {
-  control_set(p0, zx("gtk_menu_model"), p1);
-}
-
 static Value api_menu_button_get_popover(Value p0) {
   return control_get(p0, zx("gtk_popover"), zx_null());
-}
-
-static void api_menu_button_set_popover(Value p0, Value p1) {
-  control_set(p0, zx("gtk_popover"), p1);
 }
 
 static Value api_menu_button_get_popup(Value p0) {
   return control_get(p0, zx("gtk_popup"), zx_null());
 }
 
-static void api_menu_button_set_popup(Value p0, Value p1) {
-  control_set(p0, zx("gtk_popup"), p1);
-}
-
 static Value api_menu_button_get_use_popover(Value p0) {
   return control_get(p0, zx("gtk_use_popover"), zx_bool(1));
-}
-
-static void api_menu_button_set_use_popover(Value p0, Value p1) {
-  control_set(p0, zx("gtk_use_popover"), zx_bool(zxv_truth(p1)));
 }
 
 static Value api_menu_item_get_accel_path(Value p0) {
@@ -3498,10 +3354,6 @@ static void api_menu_item_set_right_justified(Value p0, Value p1) {
 
 static Value api_menu_item_get_submenu(Value p0) {
   return control_get(p0, zx("gtk_submenu"), zx_null());
-}
-
-static void api_menu_item_set_submenu(Value p0, Value p1) {
-  control_set(p0, zx("gtk_submenu"), p1);
 }
 
 static Value api_menu_item_get_use_underline(Value p0) {
@@ -3838,14 +3690,6 @@ static Value api_progress_bar_get_text(Value p0) {
 
 static void api_progress_bar_set_text(Value p0, Value p1) {
   control_set(p0, zx("gtk_text"), p1);
-}
-
-static double api_radio_action_get_current_value(Value p0) {
-  return zx_number(control_get(p0, zx("gtk_current_value"), zx(0)));
-}
-
-static void api_radio_action_set_current_value(Value p0, double p1) {
-  control_set(p0, zx("gtk_current_value"), zx(p1));
 }
 
 static Value api_radio_action_get_group(Value p0) {
@@ -4700,16 +4544,8 @@ static Value api_toggle_action_get_active(Value p0) {
   return control_get(p0, zx("active"), zx_bool(0));
 }
 
-static void api_toggle_action_set_active(Value p0, Value p1) {
-  control_set(p0, zx("active"), zx_bool(zxv_truth(p1)));
-}
-
 static Value api_toggle_action_get_draw_as_radio(Value p0) {
   return control_get(p0, zx("gtk_draw_as_radio"), zx_bool(0));
-}
-
-static void api_toggle_action_set_draw_as_radio(Value p0, Value p1) {
-  control_set(p0, zx("gtk_draw_as_radio"), zx_bool(zxv_truth(p1)));
 }
 
 static Value api_toggle_button_get_inconsistent(Value p0) {
@@ -5673,60 +5509,6 @@ static Value api_check_menu_item_new_with_mnemonic(Value p0) {
   zx_set(v, "gtkClass", "GtkCheckMenuItem");
   zx_set(v, "gtk_use_underline", zx_bool(1));
   control_set(v, zx("gtk_label"), p0);
-  control_init(v);
-  return v;
-}
-
-static Value api_color_button_new(void) {
-  Value v = button_new();
-  zx_set(v, "gtkClass", "GtkColorButton");
-  control_init(v);
-  return v;
-}
-
-static Value api_color_button_new_with_color(Value p0) {
-  Value v = button_new();
-  zx_set(v, "gtkClass", "GtkColorButton");
-  control_set(v, zx("gtk_color"), p0);
-  control_init(v);
-  return v;
-}
-
-static Value api_color_button_new_with_rgba(Value p0) {
-  Value v = button_new();
-  zx_set(v, "gtkClass", "GtkColorButton");
-  control_set(v, zx("gtk_rgba"), p0);
-  control_init(v);
-  return v;
-}
-
-static Value api_color_chooser_dialog_new(Value p0, Value p1) {
-  Value v = window_new(0);
-  zx_set(v, "gtkClass", "GtkColorChooserDialog");
-  control_set(v, zx("title"), p0);
-  control_set(v, zx("gtk_transient_for"), p1);
-  control_init(v);
-  return v;
-}
-
-static Value api_color_chooser_widget_new(void) {
-  Value v = box_new(0, 0);
-  zx_set(v, "gtkClass", "GtkColorChooserWidget");
-  control_init(v);
-  return v;
-}
-
-static Value api_color_selection_dialog_new(Value p0) {
-  Value v = window_new(0);
-  zx_set(v, "gtkClass", "GtkColorSelectionDialog");
-  control_set(v, zx("title"), p0);
-  control_init(v);
-  return v;
-}
-
-static Value api_color_selection_new(void) {
-  Value v = box_new(0, 0);
-  zx_set(v, "gtkClass", "GtkColorSelection");
   control_init(v);
   return v;
 }

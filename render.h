@@ -78,7 +78,7 @@ static Value render_node(Value v, double left, double top) {
   if (zxv_truth(zx_get(v, "passThrough"))) {
     style = zx_join(style, "pointer-events:none;");
   }
-  zx_set(props, "style", style);
+  zx_set(props, "style", gtk_style_apply(v, style));
   Value face = input_face(v, props);
   if (zxv_truth(face)) {
     return face;

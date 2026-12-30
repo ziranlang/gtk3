@@ -231,13 +231,10 @@ static void api_action_unblock_activate(Value v) {
   zx_set(v, "blockCount", larger(0, metric(v, zx("blockCount")) - 1));
 }
 
+static void action_dispatch(Value v);
+
 static void api_action_activate(Value v) {
-  if (!metric(v, zx("blockCount")) && zxv_truth(api_action_is_sensitive(v))) {
-    if (zx_equal(zx_get(v, "gtkClass"), "GtkToggleAction")) {
-      control_set(v, zx("active"), zx_bool(!zxv_truth(zx_get(v, "active"))));
-    }
-    emit_signal(v, zx("activate"));
-  }
+  action_dispatch(v);
 }
 
 static void api_action_set_accel_group(Value v, Value group) {
@@ -342,14 +339,10 @@ static void api_menu_shell_cancel(Value v) {
   emit_signal(v, zx("selection-done"));
 }
 
+static void menu_dispatch(Value item);
+
 static void api_menu_item_activate(Value item) {
-  if (zxv_truth(is_sensitive(item))) {
-    Value cls = zx_get(item, "gtkClass");
-    if (zx_equal(cls, "GtkCheckMenuItem") || zx_equal(cls, "GtkRadioMenuItem")) {
-      control_set(item, zx("active"), zx_bool(!zxv_truth(zx_get(item, "active"))));
-    }
-    emit_signal(item, zx("activate"));
-  }
+  menu_dispatch(item);
 }
 
 static void api_menu_shell_activate_item(Value v, Value item, Value force) {

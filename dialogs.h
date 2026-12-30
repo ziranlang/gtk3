@@ -286,10 +286,10 @@ static Value api_app_chooser_dialog_new(Value owner, double flags, Value file) {
   return v;
 }
 
-static Value selection_child(Value v, int color) {
+static Value selection_child(Value v) {
   Value child = zx_get(v, "selectionChild");
   if (!zxv_truth(child)) {
-    child = color ? api_color_selection_new() : api_font_selection_new();
+    child = api_font_selection_new();
     zx_set(v, "selectionChild", child);
     add_child(api_dialog_get_content_area(v), child);
     api_dialog_add_buttons(v, zx_list("Cancel", -6, "OK", -5));
@@ -431,21 +431,17 @@ static void api_dialog_set_alternative_button_order(Value v, Value ids) {
 }
 
 static Value api_font_selection_dialog_get_font_selection(Value v) {
-  return selection_child(v, 0);
+  return selection_child(v);
 }
 
 static Value api_font_selection_dialog_get_cancel_button(Value v) {
-  selection_child(v, 0);
+  selection_child(v);
   return api_dialog_get_widget_for_response(v, -6);
 }
 
 static Value api_font_selection_dialog_get_ok_button(Value v) {
-  selection_child(v, 0);
+  selection_child(v);
   return api_dialog_get_widget_for_response(v, -5);
-}
-
-static Value api_color_selection_dialog_get_color_selection(Value v) {
-  return selection_child(v, 1);
 }
 
 static void api_app_chooser_button_append_custom_item(Value v, Value name, Value label,
