@@ -463,9 +463,13 @@ extern zx_value gdk_event_get_seat(zx_value event);
 
 #include "gdk-color.h"
 #include "gdk-display.h"
+#include "gdk-launch.h"
 #include "gdk-device.h"
 #include "gdk-window.h"
 #include "keyvals.h"
+#include "gdk-keymap.h"
+#include "gdk-selection.h"
+#include "gdk-drag.h"
 
 extern zx_value gdk_keyval_name(double value);
 extern double gdk_keyval_from_name(zx_value name);
@@ -565,8 +569,12 @@ static void zx_module_init(void) {
   zxv_declared_public();
   register_gdk_color();
   register_gdk_display();
+  register_gdk_launch();
   register_gdk_device();
   register_gdk_window();
+  register_gdk_keymap();
+  register_gdk_selection();
+  register_gdk_drag();
   pending_events = zx_array();
   zxv_export("gdk_display_has_pending", zxv_callback(display_has_pending));
   zxv_export("gdk_display_put_event", zxv_callback(display_put_event));

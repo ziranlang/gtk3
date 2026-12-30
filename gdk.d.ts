@@ -172,6 +172,157 @@ export declare function gdk_display_put_event(arg0: any, arg1: any): void;
 
 export declare function gdk_display_has_pending(arg0: any): any;
 
+export declare const GDK_DRAG_CANCEL_ERROR: number;
+export declare const GDK_DRAG_CANCEL_USER_CANCELLED: number;
+export declare const GDK_DRAG_CANCEL_NO_TARGET: number;
+export declare const GDK_DRAG_PROTO_WAYLAND: number;
+export declare const GDK_DRAG_PROTO_LOCAL: number;
+export declare const GDK_DRAG_PROTO_OLE2: number;
+export declare const GDK_DRAG_PROTO_WIN32_DROPFILES: number;
+export declare const GDK_DRAG_PROTO_ROOTWIN: number;
+export declare const GDK_DRAG_PROTO_XDND: number;
+export declare const GDK_DRAG_PROTO_MOTIF: number;
+export declare const GDK_DRAG_PROTO_NONE: number;
+export declare const GDK_ACTION_ASK: number;
+export declare const GDK_ACTION_PRIVATE: number;
+export declare const GDK_ACTION_LINK: number;
+export declare const GDK_ACTION_MOVE: number;
+export declare const GDK_ACTION_COPY: number;
+export declare const GDK_ACTION_DEFAULT: number;
+
+export declare function gdk_drag_abort(...args: any[]): unknown;
+
+export declare function gdk_drop_reply(...args: any[]): unknown;
+
+export declare function gdk_drop_finish(...args: any[]): unknown;
+
+export declare function gdk_drag_drop_succeeded(...args: any[]): any;
+
+export declare function gdk_drag_drop_done(...args: any[]): unknown;
+
+export declare function gdk_drag_drop(...args: any[]): unknown;
+
+export declare function gdk_drag_status(...args: any[]): unknown;
+
+export declare function gdk_drag_motion(...args: any[]): any;
+
+export declare function gdk_drag_context_manage_dnd(...args: any[]): any;
+
+export declare function gdk_drag_find_window_for_screen(...args: any[]): any;
+
+export declare function gdk_drag_context_set_hotspot(...args: any[]): unknown;
+
+export declare function gdk_drag_begin(...args: any[]): any;
+
+export declare function gdk_drag_begin_for_device(...args: any[]): any;
+
+export declare function gdk_drag_begin_from_point(...args: any[]): any;
+
+export declare function gdk_drag_context_set_device(...args: any[]): unknown;
+
+export declare function gdk_drag_get_selection(...args: any[]): number;
+
+export declare function gdk_drag_context_get_selected_action(...args: any[]): number;
+
+export declare function gdk_drag_context_get_suggested_action(...args: any[]): number;
+
+export declare function gdk_drag_context_get_actions(...args: any[]): number;
+
+export declare function gdk_drag_context_get_protocol(...args: any[]): number;
+
+export declare function gdk_drag_context_list_targets(...args: any[]): any;
+
+export declare function gdk_drag_context_get_drag_window(...args: any[]): any;
+
+export declare function gdk_drag_context_get_dest_window(...args: any[]): any;
+
+export declare function gdk_drag_context_get_source_window(...args: any[]): any;
+
+export declare function gdk_drag_context_get_device(...args: any[]): any;
+
+export declare function gdk_text_property_to_utf8_list_for_display(...args: any[]): any;
+
+export declare function gdk_utf8_to_string_target(...args: any[]): any;
+
+export declare function gdk_selection_send_notify_for_display(...args: any[]): unknown;
+
+export declare function gdk_selection_send_notify(...args: any[]): unknown;
+
+export declare function gdk_selection_property_get(...args: any[]): any;
+
+export declare function gdk_selection_convert(...args: any[]): unknown;
+
+export declare function gdk_selection_owner_set_for_display(...args: any[]): any;
+
+export declare function gdk_selection_owner_set(...args: any[]): any;
+
+export declare function gdk_selection_owner_get_for_display(...args: any[]): any;
+
+export declare function gdk_selection_owner_get(...args: any[]): any;
+
+export declare function gdk_property_delete(...args: any[]): unknown;
+
+export declare function gdk_property_get(...args: any[]): any;
+
+export declare function gdk_property_change(...args: any[]): unknown;
+
+export declare function gdk_atom_name(...args: any[]): any;
+
+export declare function gdk_atom_intern_static_string(...args: any[]): number;
+
+export declare function gdk_atom_intern(...args: any[]): number;
+
+export declare const GDK_SELECTION_TYPE_STRING: number;
+export declare const GDK_SELECTION_TYPE_WINDOW: number;
+export declare const GDK_SELECTION_TYPE_PIXMAP: number;
+export declare const GDK_SELECTION_TYPE_INTEGER: number;
+export declare const GDK_SELECTION_TYPE_DRAWABLE: number;
+export declare const GDK_SELECTION_TYPE_COLORMAP: number;
+export declare const GDK_SELECTION_TYPE_BITMAP: number;
+export declare const GDK_SELECTION_TYPE_ATOM: number;
+export declare const GDK_TARGET_STRING: number;
+export declare const GDK_TARGET_PIXMAP: number;
+export declare const GDK_TARGET_DRAWABLE: number;
+export declare const GDK_TARGET_COLORMAP: number;
+export declare const GDK_TARGET_BITMAP: number;
+export declare const GDK_SELECTION_CLIPBOARD: number;
+export declare const GDK_SELECTION_SECONDARY: number;
+export declare const GDK_SELECTION_PRIMARY: number;
+export declare const GDK_PROP_MODE_APPEND: number;
+export declare const GDK_PROP_MODE_PREPEND: number;
+export declare const GDK_PROP_MODE_REPLACE: number;
+export declare const GDK_NONE: number;
+
+export declare function gdk_keymap_map_virtual_modifiers(...args: any[]): any;
+
+export declare function gdk_keymap_add_virtual_modifiers(...args: any[]): any;
+
+export declare function gdk_keymap_get_modifier_mask(...args: any[]): any;
+
+export declare function gdk_keymap_get_modifier_state(...args: any[]): any;
+
+export declare function gdk_keymap_get_scroll_lock_state(...args: any[]): any;
+
+export declare function gdk_keymap_get_num_lock_state(...args: any[]): any;
+
+export declare function gdk_keymap_get_caps_lock_state(...args: any[]): any;
+
+export declare function gdk_keymap_have_bidi_layouts(...args: any[]): any;
+
+export declare function gdk_keymap_get_direction(...args: any[]): any;
+
+export declare function gdk_keymap_translate_keyboard_state(...args: any[]): any;
+
+export declare function gdk_keymap_lookup_key(...args: any[]): number;
+
+export declare function gdk_keymap_get_entries_for_keycode(...args: any[]): any;
+
+export declare function gdk_keymap_get_entries_for_keyval(...args: any[]): any;
+
+export declare function gdk_keymap_get_default(...args: any[]): any;
+
+export declare function gdk_keymap_get_for_display(...args: any[]): any;
+
 export declare const GDK_FULLSCREEN_ON_ALL_MONITORS: number;
 export declare const GDK_FULLSCREEN_ON_CURRENT_MONITOR: number;
 export declare const GDK_WINDOW_EDGE_SOUTH_EAST: number;
@@ -741,6 +892,32 @@ export declare function gdk_display_get_device_manager(...args: any[]): any;
 export declare function gdk_display_list_seats(...args: any[]): any;
 
 export declare function gdk_display_get_default_seat(...args: any[]): any;
+
+export declare function gdk_app_launch_context_set_icon_name(...args: any[]): unknown;
+
+export declare function gdk_app_launch_context_set_icon(...args: any[]): unknown;
+
+export declare function gdk_app_launch_context_set_timestamp(...args: any[]): unknown;
+
+export declare function gdk_app_launch_context_set_desktop(...args: any[]): unknown;
+
+export declare function gdk_app_launch_context_set_screen(...args: any[]): unknown;
+
+export declare function gdk_app_launch_context_set_display(...args: any[]): unknown;
+
+export declare function gdk_app_launch_context_new(...args: any[]): any;
+
+export declare function gdk_set_double_click_time(...args: any[]): unknown;
+
+export declare function gdk_set_show_events(...args: any[]): unknown;
+
+export declare function gdk_get_show_events(...args: any[]): any;
+
+export declare function gdk_set_program_class(...args: any[]): unknown;
+
+export declare function gdk_get_program_class(...args: any[]): any;
+
+export declare function gdk_get_display(...args: any[]): any;
 
 export declare const GDK_SUBPIXEL_LAYOUT_VERTICAL_BGR: number;
 export declare const GDK_SUBPIXEL_LAYOUT_VERTICAL_RGB: number;
