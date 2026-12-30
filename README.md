@@ -35,3 +35,9 @@ A tree path is an array of sibling indices. `gtk_tree_path_new_from_string("1:0"
 The reference sources are GTK 3.24.49 [GtkTreeModel](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreemodel.c), [GtkListStore](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkliststore.c) and [GtkTreeStore](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreestore.c) under LGPL-2.1-or-later. ZX arrays and stable node identities implement the portable model without linking GLib or exposing native pointers. ZX manages object lifetimes.
 
 Relative inserts and moves use sibling iterators. A null position means the end for `move_before` and the start for `move_after`. `gtk_tree_model_foreach` traverses the complete model in depth-first order, including collapsed rows. Return true to stop. `gtk_tree_selection_selected_foreach` supplies the model, path, iterator and caller data. `gtk_icon_view_selected_foreach` supplies the view, path and data. Avoid structural changes during traversal.
+
+## Columns and cursors
+
+Attach `gtk_tree_view_column_new()` objects with `gtk_tree_view_append_column` or `gtk_tree_view_insert_column`. Supply one background rectangle per visible column in display order. Remeasure after changing visibility, order or sizing. A tree hit returns the column object when columns are attached and a numeric index otherwise. `gtk_tree_view_get_background_area` accepts either a column object or a visible index. Width constraints, sizing, header and sort indicator properties store presentation state. They do not trigger layout or model sorting.
+
+`gtk_tree_view_set_cursor` selects the target row when selection is enabled. `gtk_icon_view_set_cursor` moves focus independently of selection. Cursor getters return null or a record containing `path`, `column` and `cell`. The editing flag only records the request. No native editor is created.

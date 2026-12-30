@@ -17,7 +17,8 @@
   "hosts": {
     "include": [
       "model.h",
-      "binding.h"
+      "binding.h",
+      "columns.h"
     ]
   }
 }

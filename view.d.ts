@@ -1,4 +1,162 @@
 // Generated from the ZX01 image descriptor table.
+export declare const GTK_SORT_DESCENDING: number;
+export declare const GTK_SORT_ASCENDING: number;
+export declare const GTK_TREE_VIEW_COLUMN_FIXED: number;
+export declare const GTK_TREE_VIEW_COLUMN_AUTOSIZE: number;
+export declare const GTK_TREE_VIEW_COLUMN_GROW_ONLY: number;
+
+export declare function gtk_icon_view_get_cursor(arg0: any): any;
+
+export declare function gtk_icon_view_set_cursor(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_tree_view_set_cursor_on_cell(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): void;
+
+export declare function gtk_tree_view_set_cursor(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_tree_view_get_cursor(arg0: any): any;
+
+export declare function gtk_tree_view_set_headers_clickable(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_get_headers_clickable(arg0: any): any;
+
+export declare function gtk_tree_view_set_headers_visible(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_get_headers_visible(arg0: any): any;
+
+export declare function gtk_tree_view_get_expander_column(arg0: any): any;
+
+export declare function gtk_tree_view_set_expander_column(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_move_column_after(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_view_remove_column(arg0: any, arg1: any): number;
+
+export declare function gtk_tree_view_append_column(arg0: any, arg1: any): number;
+
+export declare function gtk_tree_view_insert_column(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): number;
+
+export declare function gtk_tree_view_get_columns(arg0: any): any;
+
+export declare function gtk_tree_view_get_column(arg0: any, arg1: number): any;
+
+export declare function gtk_tree_view_get_n_columns(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_widget(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_column_get_widget(arg0: any): any;
+
+export declare function gtk_tree_view_column_get_tree_view(arg0: any): any;
+
+export declare function gtk_tree_view_column_set_spacing(arg0: any, arg1: number): void;
+
+export declare function gtk_tree_view_column_get_spacing(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_fixed_width(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_tree_view_column_get_fixed_width(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_max_width(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_tree_view_column_get_max_width(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_min_width(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_tree_view_column_get_min_width(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_sort_column_id(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_tree_view_column_get_sort_column_id(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_sort_order(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_tree_view_column_get_sort_order(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_sort_indicator(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_tree_view_column_get_sort_indicator(arg0: any): any;
+
+export declare function gtk_tree_view_column_set_reorderable(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_tree_view_column_get_reorderable(arg0: any): any;
+
+export declare function gtk_tree_view_column_set_clickable(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_column_get_clickable(arg0: any): any;
+
+export declare function gtk_tree_view_column_set_sizing(arg0: any, arg1: number): void;
+
+export declare function gtk_tree_view_column_get_sizing(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_resizable(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_column_get_resizable(arg0: any): any;
+
+export declare function gtk_tree_view_column_set_expand(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_column_get_expand(arg0: any): any;
+
+export declare function gtk_tree_view_column_set_visible(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_column_get_visible(arg0: any): any;
+
+export declare function gtk_tree_view_column_set_alignment(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_tree_view_column_get_alignment(arg0: any): number;
+
+export declare function gtk_tree_view_column_set_title(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_column_get_title(arg0: any): any;
+
+export declare function gtk_tree_view_column_new(): any;
+
 export declare function gtk_list_store_set_column_types(
   arg0: any,
   arg1: number,
@@ -462,7 +620,7 @@ export declare function gtk_icon_view_get_cell_rect(
 export declare function gtk_tree_view_get_background_area(
   arg0: any,
   arg1: any,
-  arg2: number
+  arg2: any
 ): any;
 
 export declare function gtk_icon_view_convert_widget_to_bin_window_coords(

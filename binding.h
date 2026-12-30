@@ -53,6 +53,9 @@ static void bind_model(Value v, Value m) {
   if (zx_equal(view_model(v), m)) {
     return;
   }
+  zx_set(v, "focusRow", zx_null());
+  zx_set(v, "focusColumn", zx_null());
+  zx_set(v, "focusCell", zx_null());
   zx_set(v, "model", m);
   zx_set(v, "revision", -1);
   zx_set(v, "states", zx_object());
