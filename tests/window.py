@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import time
+import tempfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
@@ -11,14 +12,20 @@ if len(sys.argv) == 1:
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         os.environ.pop(key, None)
     os.environ['HARMONY_DESKTOP_RECOVERY'] = '0'
-    os.execv('tools/private-display', ['tools/private-display', sys.executable, __file__, 'private'])
-assert os.environ['HARMONY_DESKTOP_RECOVERY'] == '0'
+    with tempfile.TemporaryDirectory(prefix='gtk3-window-') as work:
+        image = Path(work) / 'window.zx'
+        subprocess.run(['./ziran', 'build', 'modules/gtk3/tests/window.c',
+                        '--target', 'zx', '-o', image], check=True)
+        # The C99 window needs only the native UI host. The HTML provider is
+        # an order-only build prerequisite and is never loaded by this image.
+        subprocess.run(['make', '-s', '-j1', '-o', root / 'build/zx-html.so',
+                        root / 'build/ziran-ui'], check=True)
+        sys.exit(subprocess.call(['tools/private-display', sys.executable, __file__, image]))
 if not Path(os.environ['XAUTHORITY']).parent.name.startswith('xvfb-run.'):
     raise RuntimeError('Private X display required')
-assert subprocess.check_output(['xdpyinfo'], text=True).find('XTEST') >= 0
-app = subprocess.Popen(['./ziran', 'run', 'modules/gtk3/tests/window.c'], start_new_session=True)
+app = subprocess.Popen(['build/ziran-ui', sys.argv[1]], start_new_session=True)
 try:
-    for i in range(3000):
+    for i in range(150):
         if app.poll() is not None:
             raise RuntimeError(f'window exited with {app.returncode}')
         result = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', '^GTK3-ZX-Check$'], capture_output=True, text=True)

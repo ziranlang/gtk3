@@ -37,10 +37,33 @@ static void edited(Value v, Value input) {
 static Value render_node(Value v, double left, double top) {
   Value a = bounds(v);
   double x = metric(a, zx("x")), y = metric(a, zx("y"));
-  Value props =
-      zx_props("position", "absolute", "left", x - left, "top", y - top, "width",
-               alloc_width(v), "height", alloc_height(v), "opacity", opacity(v),
-               "box-sizing", "border-box", "font-size", 14, "color", "#2e3436");
+  // ZX layout consumes absolute coordinates from CSS. Child allocations are
+  // in the same coordinate space as the box, while CSS offsets are relative.
+  Value style = zx_join(
+      "position:absolute;box-sizing:border-box;left:", zxv_to_string(zx(x - left)),
+      "px;top:", zxv_to_string(zx(y - top)),
+      "px;width:", zxv_to_string(zx(alloc_width(v))),
+      "px;height:", zxv_to_string(zx(alloc_height(v))),
+      "px;font-size:14px;opacity:", zxv_to_string(zx(opacity(v))), ";");
+  Value props = zx_object();
+  if (zxv_truth(is_sensitive(v))) {
+    style = zx_join(style, "color:#2e3436;");
+  } else {
+    zx_set(props, "disabled", zx_bool(1));
+    style = zx_join(style, "color:#929595;");
+  }
+  if (zxv_truth(zx_get(v, "button"))) {
+    style =
+        zx_join(style, "border:1px solid #b6b6b3;border-radius:5px;background-color:",
+                zxv_truth(get_active(v)) ? zx("#c5d8ed") : zx("#f6f5f4"), ";");
+  } else if (zxv_truth(zx_get(v, "entry"))) {
+    style = zx_join(style, "background-color:#fff;border:1px solid "
+                           "#b6b6b3;border-radius:5px;padding:6px;");
+  } else if (zxv_is_string(text_of(v))) {
+    style = zx_join(style, "text-align:center;line-height:",
+                    zxv_to_string(zx(alloc_height(v))), "px;");
+  }
+  zx_set(props, "style", style);
   Value items = box_children(v), nodes = zx_array();
   for (int i = 0; i < zxv_length(items); i++) {
     Value child = zx_get(items, i);
@@ -48,17 +71,9 @@ static Value render_node(Value v, double left, double top) {
       zxv_append(nodes, render_node(child, x, y));
     }
   }
-  if (!zxv_truth(is_sensitive(v))) {
-    zx_set(props, "disabled", zx_bool(1));
-    zx_set(props, "color", "#929595");
-  }
   if (zxv_truth(zx_get(v, "entry"))) {
     zx_set(props, "value", text_of(v));
     zx_set(props, "onInput", zx_bind(edited, v));
-    zx_set(props, "background-color", "#ffffff");
-    zx_set(props, "border", "1px solid #b6b6b3");
-    zx_set(props, "border-radius", 5);
-    zx_set(props, "padding", 6);
     return zx_element("input", props, nodes);
   }
   if (zxv_is_string(text_of(v))) {
@@ -66,15 +81,7 @@ static Value render_node(Value v, double left, double top) {
   }
   if (zxv_truth(zx_get(v, "button"))) {
     zx_set(props, "onClick", zx_bind(pressed, v));
-    zx_set(props, "border-radius", 5);
-    zx_set(props, "border", "1px solid #b6b6b3");
-    zx_set(props, "background-color",
-           zxv_truth(get_active(v)) ? zx("#c5d8ed") : zx("#f6f5f4"));
     return zx_element("button", props, nodes);
-  }
-  if (zxv_is_string(text_of(v))) {
-    zx_set(props, "text-align", "center");
-    zx_set(props, "line-height", alloc_height(v));
   }
   return zx_element("div", props, nodes);
 }
@@ -89,7 +96,7 @@ static Value render_widget(Value v) {
 static Value window_contents(Value v) {
   Value signal = zx_get(v, "redraw");
   zx_set(v, "frame", zx_get(signal, "value"));
-  allocate(v, rect(0, 0, alloc_width(v), alloc_height(v)));
+  allocate(v, rect(0, 0, metric(v, zx("frameWidth")), metric(v, zx("frameHeight"))));
   return render_widget(v);
 }
 
@@ -102,6 +109,8 @@ static Value render_window(Value v) {
   if (h <= 0) {
     h = 200;
   }
+  zx_set(v, "frameWidth", w);
+  zx_set(v, "frameHeight", h);
   zx_set(v, "redraw", zx_signal(0));
   allocate(v, rect(0, 0, w, h));
   return zx_element("window",
