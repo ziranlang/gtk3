@@ -1,21 +1,4 @@
 // Generated from the ZX01 image descriptor table.
-export interface KeyRange {
-  first: number;
-  last: number;
-  stride: number;
-  mapped: number;
-}
-
-export interface KeyName {
-  code: number;
-  name: string;
-}
-
-export interface KeyNumber {
-  code: number;
-  index: number;
-}
-
 export declare const GDK_SCROLL_SMOOTH: number;
 export declare const GDK_SCROLL_RIGHT: number;
 export declare const GDK_SCROLL_LEFT: number;
