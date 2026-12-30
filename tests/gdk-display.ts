@@ -44,6 +44,13 @@ export function main() {
     g.gdk_visual_get_best_depth(),
     g.gdk_visual_get_best_type()
   ]);
+  const leader = g.gdk_display_get_default_group(d);
+  line([
+    g.gdk_window_get_window_type(leader),
+    g.gdk_window_get_parent(leader) === g.gdk_screen_get_root_window(s) ? 1 : 0,
+    g.gdk_window_is_visible(leader) ? 1 : 0,
+    g.gdk_screen_is_composited(s) ? 1 : 0
+  ]);
   const v = g.gdk_visual_get_system();
   line([
     g.gdk_visual_get_depth(v),

@@ -1,5 +1,6 @@
 // Independent ZX adapter for the GTK 3.24.49 GDK display API (LGPL-2.1+).
 static Value gd_manager;
+static Value gw_new(Value parent, Value attributes, double flags);
 
 static Value gd_copy(Value object) {
   if (!zxv_truth(object)) {
@@ -199,6 +200,11 @@ static Value gd_connect(Value manager, Value name) {
   zx_set(root, "focus_on_map", zx_bool(0));
   zx_set(root, "event_compression", zx_bool(0));
   zx_set(s, "root", root);
+  // GDK's group leader is a withdrawn temporary window on the root.
+  Value leader = gw_new(
+      root, zx_props("x", 10, "y", 10, "width", 10, "height", 10, "window_type", 3),
+      12);
+  zx_set(d, "default_group", leader);
   Value displays = zx_get(manager, "displays");
   zxv_splice(displays, 0, 0, zx_list(d));
   if (!zxv_truth(zx_get(manager, "default_display"))) {
@@ -663,6 +669,64 @@ static Value gd_api_visual_get_blue_pixel_details(Value v) {
   return gd_pixels(zx_number(zx_get(v, "blue_mask")));
 }
 
+static Value gd_api_display_get_default_group(Value d) {
+  return zx_get(d, "default_group");
+}
+
+static Value gd_api_screen_is_composited(Value d) {
+  return zx_bool(
+      zxv_truth(zx_get(zx_get(zx_get(d, "display"), "surface"), "composited")));
+}
+
+static double gd_api_display_get_default_cursor_size(Value d) {
+  return gd_number(zx_get(d, "surface"), zx("default_cursor_size"));
+}
+
+static Value gd_api_display_get_maximal_cursor_size(Value d) {
+  return gd_copy(zx_get(zx_get(d, "surface"), "maximal_cursor_size"));
+}
+
+static Value gd_api_display_supports_shapes(Value d) {
+  return zx_bool(zxv_truth(zx_get(zx_get(d, "surface"), "supports_shapes")));
+}
+
+static Value gd_api_display_supports_input_shapes(Value d) {
+  return zx_bool(zxv_truth(zx_get(zx_get(d, "surface"), "supports_input_shapes")));
+}
+
+static Value gd_api_display_supports_composite(Value d) {
+  return zx_bool(zxv_truth(zx_get(zx_get(d, "surface"), "supports_composite")));
+}
+
+static Value gd_api_display_supports_cursor_alpha(Value d) {
+  return zx_bool(zxv_truth(zx_get(zx_get(d, "surface"), "supports_cursor_alpha")));
+}
+
+static Value gd_api_display_supports_cursor_color(Value d) {
+  return zx_bool(zxv_truth(zx_get(zx_get(d, "surface"), "supports_cursor_color")));
+}
+
+static Value gd_api_display_supports_selection_notification(Value d) {
+  return zx_bool(
+      zxv_truth(zx_get(zx_get(d, "surface"), "supports_selection_notification")));
+}
+
+static Value gd_api_display_supports_clipboard_persistence(Value d) {
+  return zx_bool(
+      zxv_truth(zx_get(zx_get(d, "surface"), "supports_clipboard_persistence")));
+}
+
+extern zx_value gdk_display_get_default_group(zx_value d);
+extern zx_value gdk_screen_is_composited(zx_value d);
+extern double gdk_display_get_default_cursor_size(zx_value d);
+extern zx_value gdk_display_get_maximal_cursor_size(zx_value d);
+extern zx_value gdk_display_supports_shapes(zx_value d);
+extern zx_value gdk_display_supports_input_shapes(zx_value d);
+extern zx_value gdk_display_supports_composite(zx_value d);
+extern zx_value gdk_display_supports_cursor_alpha(zx_value d);
+extern zx_value gdk_display_supports_cursor_color(zx_value d);
+extern zx_value gdk_display_supports_selection_notification(zx_value d);
+extern zx_value gdk_display_supports_clipboard_persistence(zx_value d);
 extern zx_value gdk_display_manager_get(void);
 extern zx_value gdk_display_get_default(void);
 extern zx_value gdk_screen_get_default(void);
@@ -766,6 +830,27 @@ extern double GDK_SUBPIXEL_LAYOUT_VERTICAL_RGB;
 extern double GDK_SUBPIXEL_LAYOUT_VERTICAL_BGR;
 
 #define register_gdk_display()                                                         \
+  zxv_export("gdk_display_get_default_group",                                          \
+             zxv_callback(gd_api_display_get_default_group));                          \
+  zxv_export("gdk_screen_is_composited", zxv_callback(gd_api_screen_is_composited));   \
+  zxv_export("gdk_display_get_default_cursor_size",                                    \
+             zxv_callback(gd_api_display_get_default_cursor_size));                    \
+  zxv_export("gdk_display_get_maximal_cursor_size",                                    \
+             zxv_callback(gd_api_display_get_maximal_cursor_size));                    \
+  zxv_export("gdk_display_supports_shapes",                                            \
+             zxv_callback(gd_api_display_supports_shapes));                            \
+  zxv_export("gdk_display_supports_input_shapes",                                      \
+             zxv_callback(gd_api_display_supports_input_shapes));                      \
+  zxv_export("gdk_display_supports_composite",                                         \
+             zxv_callback(gd_api_display_supports_composite));                         \
+  zxv_export("gdk_display_supports_cursor_alpha",                                      \
+             zxv_callback(gd_api_display_supports_cursor_alpha));                      \
+  zxv_export("gdk_display_supports_cursor_color",                                      \
+             zxv_callback(gd_api_display_supports_cursor_color));                      \
+  zxv_export("gdk_display_supports_selection_notification",                            \
+             zxv_callback(gd_api_display_supports_selection_notification));            \
+  zxv_export("gdk_display_supports_clipboard_persistence",                             \
+             zxv_callback(gd_api_display_supports_clipboard_persistence));             \
   zxv_export("gdk_display_manager_get", zxv_callback(gd_manager_get));                 \
   zxv_export("gdk_display_get_default", zxv_callback(gd_default_display));             \
   zxv_export("gdk_screen_get_default", zxv_callback(gd_default_screen));               \

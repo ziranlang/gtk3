@@ -19,6 +19,10 @@ int main(int argc, char **argv) {
          gdk_display_get_monitor_at_point(d, -300, 2000) == m,
          gdk_screen_get_monitor_at_window(s, gdk_screen_get_root_window(s)),
          gdk_visual_get_best_depth(), gdk_visual_get_best_type());
+  GdkWindow *leader = gdk_display_get_default_group(d);
+  printf("%d %d %d %d\n", gdk_window_get_window_type(leader),
+         gdk_window_get_parent(leader) == gdk_screen_get_root_window(s),
+         gdk_window_is_visible(leader), gdk_screen_is_composited(s));
   GdkVisual *v = gdk_visual_get_system();
   printf("%d %d %d %d %d %d %d %d %d\n", gdk_visual_get_depth(v),
          gdk_visual_get_visual_type(v), gdk_visual_get_byte_order(v),
