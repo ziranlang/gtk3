@@ -1,5 +1,6 @@
 #include <ziran_value.h>
 #include <zx.h>
+#include "model.h"
 
 static int overlaps(double x, double y, double w, double h, double a, double b,
                     double u, double v) {
@@ -23,6 +24,7 @@ static Value widget(void) {
 
 static Value make_view(int tree) {
   Value v = widget();
+  zx_set(v, "model", zx_null());
   zx_set(v, "rows", zx_array());
   zx_set(v, "tree", tree);
   zx_set(v, "anchor", -1);
@@ -61,7 +63,10 @@ static int inside(Value r, double x, double y, int last_column, int interior_row
          (y < top + height || (interior_row && y == top + height));
 }
 
+#include "binding.h"
+
 static int count(Value v) {
+  refresh(v);
   return (int)zxv_length(zx_get(v, "rows"));
 }
 
@@ -70,6 +75,9 @@ static Value row(Value v, int i) {
 }
 
 static double append(Value v, Value cells) {
+  if (zxv_truth(view_model(v))) {
+    return -1;
+  }
   int i = count(v);
   zx_set(zx_get(v, "rows"), i, zx_props("cells", cells, "selected", 0));
   return i;
@@ -86,7 +94,7 @@ static Value hit(Value v, double x, double y) {
       Value r = zx_get(cells, j);
       if (inside(r, x, y, tree && j + 1 == zxv_length(cells),
                  tree && i + 1 < count(v))) {
-        return zx_props("path", i, "cell", j, "column", j, "cell_x",
+        return zx_props("path", visible_path(v, i), "cell", j, "column", j, "cell_x",
                         x - zx_number(zx_get(r, "x")), "cell_y",
                         y - zx_number(zx_get(r, "y")));
       }
@@ -122,6 +130,7 @@ static void mark_all(Value v, int state) {
 }
 
 static void set_mode(Value v, double m) {
+  refresh(v);
   if (m == mode(v) || m < 0 || m > 3 || m != (int)m) {
     return;
   }
@@ -176,7 +185,7 @@ static Value paths(Value v) {
   for (int i = 0; i < count(v); i++) {
     int k = reverse ? count(v) - 1 - i : i;
     if (zxv_truth(selected(v, k))) {
-      zx_set(a, n++, k);
+      zx_set(a, n++, visible_path(v, k));
     }
   }
   return a;
@@ -270,6 +279,9 @@ static Value get_selected(Value v) {
   if (mode(v) != 3) {
     for (int i = 0; i < count(v); i++) {
       if (zxv_truth(selected(v, i))) {
+        if (zxv_truth(view_model(v))) {
+          return model_iter(view_model(v), visible_path(v, i));
+        }
         return zx(i);
       }
     }
@@ -284,6 +296,7 @@ static void replace_cells(Value v, double path, Value cells) {
 }
 
 static void clear_rows(Value v) {
+  bind_model(v, zx_null());
   zx_set(v, "rows", zx_array());
   zx_set(v, "anchor", -1);
   zx_set(v, "drag", zx_bool(0));
@@ -732,6 +745,50 @@ static void set_step_increment(Value v, double x) {
   zx_set(v, "step_increment", x);
 }
 
+static void select_bound(Value v, Value path) {
+  select_path(v, position_of(v, path));
+}
+
+static void unselect_bound(Value v, Value path) {
+  unselect_path(v, position_of(v, path));
+}
+
+static Value selected_bound(Value v, Value path) {
+  return selected(v, position_of(v, path));
+}
+
+static void select_iter(Value v, Value it) {
+  select_bound(v, model_path(view_model(v), it));
+}
+
+static void unselect_iter(Value v, Value it) {
+  unselect_bound(v, model_path(view_model(v), it));
+}
+
+static Value selected_iter(Value v, Value it) {
+  return selected_bound(v, model_path(view_model(v), it));
+}
+
+static void select_span(Value v, Value a, Value b) {
+  select_range(v, position_of(v, a), position_of(v, b));
+}
+
+static void unselect_span(Value v, Value a, Value b) {
+  unselect_range(v, position_of(v, a), position_of(v, b));
+}
+
+static void replace_bound(Value v, Value path, Value cells) {
+  replace_cells(v, position_of(v, path), cells);
+}
+
+static Value bound_area(Value v, Value path, double column) {
+  return allocation(v, position_of(v, path), column);
+}
+
+static Value bound_rect(Value v, Value path, Value cell) {
+  return icon_rect(v, position_of(v, path), cell);
+}
+
 extern double gtk3_cell_intersects(double x, double y, double width, double height,
                                    double ax, double ay, double aw, double ah,
                                    double nx, double ny, double nw, double nh);
@@ -744,20 +801,20 @@ extern zx_value gtk_icon_view_get_item_at_pos(zx_value v, double x, double y);
 extern zx_value gtk_tree_view_get_path_at_pos(zx_value v, double x, double y);
 extern zx_value gtk_icon_view_get_path_at_pos(zx_value v, double x, double y);
 extern double gtk_tree_selection_count_selected_rows(zx_value v);
-extern void gtk_icon_view_select_path(zx_value v, double i);
-extern void gtk_icon_view_unselect_path(zx_value v, double i);
+extern void gtk_icon_view_select_path(zx_value v, zx_value i);
+extern void gtk_icon_view_unselect_path(zx_value v, zx_value i);
 extern void gtk_icon_view_select_all(zx_value v);
 extern void gtk_icon_view_unselect_all(zx_value v);
 extern zx_value gtk_icon_view_get_selected_items(zx_value v);
-extern zx_value gtk_icon_view_path_is_selected(zx_value v, double i);
+extern zx_value gtk_icon_view_path_is_selected(zx_value v, zx_value i);
 extern double gtk_icon_view_get_selection_mode(zx_value v);
 extern void gtk_icon_view_set_selection_mode(zx_value v, double m);
-extern void gtk_tree_selection_select_path(zx_value v, double i);
-extern void gtk_tree_selection_unselect_path(zx_value v, double i);
+extern void gtk_tree_selection_select_path(zx_value v, zx_value i);
+extern void gtk_tree_selection_unselect_path(zx_value v, zx_value i);
 extern void gtk_tree_selection_select_all(zx_value v);
 extern void gtk_tree_selection_unselect_all(zx_value v);
 extern zx_value gtk_tree_selection_get_selected_rows(zx_value v);
-extern zx_value gtk_tree_selection_path_is_selected(zx_value v, double i);
+extern zx_value gtk_tree_selection_path_is_selected(zx_value v, zx_value i);
 extern double gtk_tree_selection_get_mode(zx_value v);
 extern void gtk_tree_selection_set_mode(zx_value v, double m);
 extern void gtk_widget_show(zx_value v);
@@ -773,11 +830,12 @@ extern double GTK_SELECTION_SINGLE;
 extern double GTK_SELECTION_BROWSE;
 extern double GTK_SELECTION_MULTIPLE;
 
-extern void gtk_tree_selection_select_range(zx_value v, double first, double last);
-extern void gtk_tree_selection_unselect_range(zx_value v, double first, double last);
+extern void gtk_tree_selection_select_range(zx_value v, zx_value first, zx_value last);
+extern void gtk_tree_selection_unselect_range(zx_value v, zx_value first,
+                                              zx_value last);
 extern zx_value gtk_tree_selection_get_selected(zx_value v);
 extern zx_value gtk_tree_selection_get_tree_view(zx_value v);
-extern void gtk3_set_row_cells(zx_value v, double path, zx_value cells);
+extern void gtk3_set_row_cells(zx_value v, zx_value path, zx_value cells);
 extern void gtk3_clear_rows(zx_value v);
 extern void gtk3_rubberband_begin(zx_value v, double x, double y, zx_value additive);
 extern void gtk3_rubberband_update(zx_value v, double x, double y);
@@ -785,8 +843,9 @@ extern void gtk3_rubberband_end(zx_value v);
 extern void gtk3_set_scroll_offsets(zx_value v, double x, double y, double header);
 extern zx_value gtk_icon_view_convert_widget_to_bin_window_coords(zx_value v, double x,
                                                                   double y);
-extern zx_value gtk_tree_view_get_background_area(zx_value v, double path, double cell);
-extern zx_value gtk_icon_view_get_cell_rect(zx_value v, double path, zx_value cell);
+extern zx_value gtk_tree_view_get_background_area(zx_value v, zx_value path,
+                                                  double cell);
+extern zx_value gtk_icon_view_get_cell_rect(zx_value v, zx_value path, zx_value cell);
 extern double gtk_icon_view_get_item_padding(zx_value v);
 extern void gtk_icon_view_set_item_padding(zx_value v, double n);
 extern zx_value gdk_rectangle_intersect(zx_value a, zx_value b);
@@ -861,6 +920,92 @@ extern void gtk_adjustment_set_step_increment(zx_value v, double x);
 extern double GTK_ORIENTATION_HORIZONTAL;
 extern double GTK_ORIENTATION_VERTICAL;
 
+extern zx_value gtk_tree_path_new(void);
+extern zx_value gtk_tree_path_new_first(void);
+extern zx_value gtk_tree_path_copy(zx_value path);
+extern zx_value gtk_tree_path_get_indices(zx_value path);
+extern double gtk_tree_path_get_depth(zx_value path);
+extern zx_value gtk_tree_path_new_from_indicesv(zx_value indices, double length);
+extern zx_value gtk_tree_path_new_from_string(zx_value text);
+extern zx_value gtk_tree_path_to_string(zx_value path);
+extern void gtk_tree_path_append_index(zx_value path, double index);
+extern void gtk_tree_path_prepend_index(zx_value path, double index);
+extern void gtk_tree_path_next(zx_value path);
+extern zx_value gtk_tree_path_prev(zx_value path);
+extern zx_value gtk_tree_path_up(zx_value path);
+extern void gtk_tree_path_down(zx_value path);
+extern double gtk_tree_path_compare(zx_value a, zx_value b);
+extern zx_value gtk_tree_path_is_ancestor(zx_value a, zx_value b);
+extern zx_value gtk_tree_path_is_descendant(zx_value a, zx_value b);
+extern zx_value gtk_tree_iter_copy(zx_value iter);
+extern zx_value gtk_tree_row_reference_new(zx_value m, zx_value path);
+extern zx_value gtk_tree_row_reference_copy(zx_value iter);
+extern zx_value gtk_tree_row_reference_get_path(zx_value ref);
+extern zx_value gtk_tree_row_reference_get_model(zx_value ref);
+extern zx_value gtk_tree_row_reference_valid(zx_value ref);
+extern zx_value gtk_tree_model_get_iter(zx_value m, zx_value path);
+extern zx_value gtk_tree_model_get_iter_from_string(zx_value m, zx_value text);
+extern zx_value gtk_tree_model_get_iter_first(zx_value m);
+extern zx_value gtk_tree_model_get_value(zx_value m, zx_value it, double col);
+extern zx_value gtk_tree_model_get_path(zx_value m, zx_value it);
+extern zx_value gtk_tree_model_get_string_from_iter(zx_value m, zx_value it);
+extern zx_value gtk_tree_model_get_column_type(zx_value m, double col);
+extern double gtk_tree_model_get_flags(zx_value m);
+extern double gtk_tree_model_get_n_columns(zx_value m);
+extern zx_value gtk_tree_model_iter_children(zx_value m, zx_value it);
+extern double gtk_tree_model_iter_n_children(zx_value m, zx_value it);
+extern zx_value gtk_tree_model_iter_nth_child(zx_value m, zx_value parent_iter,
+                                              double i);
+extern zx_value gtk_tree_model_iter_has_child(zx_value m, zx_value it);
+extern zx_value gtk_tree_model_iter_parent(zx_value m, zx_value it);
+extern zx_value gtk_tree_model_iter_previous(zx_value m, zx_value it);
+extern zx_value gtk_tree_model_iter_next(zx_value m, zx_value it);
+extern void gtk_tree_store_set_value(zx_value m, zx_value it, double col,
+                                     zx_value value);
+extern void gtk_tree_store_set_valuesv(zx_value m, zx_value it, zx_value cols,
+                                       zx_value values, double n);
+extern zx_value gtk_tree_store_iter_is_valid(zx_value m, zx_value iter);
+extern zx_value gtk_tree_store_remove(zx_value m, zx_value it);
+extern void gtk_tree_store_clear(zx_value m);
+extern void gtk_tree_store_swap(zx_value m, zx_value a, zx_value b);
+extern zx_value gtk_tree_store_append(zx_value m, zx_value it);
+extern zx_value gtk_tree_store_prepend(zx_value m, zx_value it);
+extern void gtk_tree_store_reorder(zx_value m, zx_value it, zx_value order);
+extern void gtk_list_store_set_value(zx_value m, zx_value it, double col,
+                                     zx_value value);
+extern void gtk_list_store_set_valuesv(zx_value m, zx_value it, zx_value cols,
+                                       zx_value values, double n);
+extern zx_value gtk_list_store_iter_is_valid(zx_value m, zx_value iter);
+extern zx_value gtk_list_store_remove(zx_value m, zx_value it);
+extern void gtk_list_store_clear(zx_value m);
+extern void gtk_list_store_swap(zx_value m, zx_value a, zx_value b);
+extern zx_value gtk_list_store_append(zx_value m);
+extern zx_value gtk_list_store_prepend(zx_value m);
+extern void gtk_list_store_reorder(zx_value m, zx_value order);
+extern zx_value gtk_tree_store_newv(double n, zx_value types);
+extern zx_value gtk_tree_store_insert(zx_value m, zx_value parent_iter, double pos);
+extern zx_value gtk_tree_store_is_ancestor(zx_value m, zx_value it, zx_value child);
+extern double gtk_tree_store_iter_depth(zx_value m, zx_value it);
+extern zx_value gtk_list_store_newv(double n, zx_value types);
+extern zx_value gtk_list_store_insert(zx_value m, double pos);
+extern zx_value gtk_tree_view_new_with_model(zx_value m);
+extern zx_value gtk_tree_view_get_model(zx_value v);
+extern void gtk_tree_view_set_model(zx_value v, zx_value m);
+extern zx_value gtk_icon_view_new_with_model(zx_value m);
+extern zx_value gtk_icon_view_get_model(zx_value v);
+extern void gtk_icon_view_set_model(zx_value v, zx_value m);
+extern void gtk_tree_view_expand_all(zx_value v);
+extern void gtk_tree_view_collapse_all(zx_value v);
+extern void gtk_tree_view_expand_to_path(zx_value v, zx_value path);
+extern zx_value gtk_tree_view_expand_row(zx_value v, zx_value path, zx_value deep);
+extern zx_value gtk_tree_view_collapse_row(zx_value v, zx_value path);
+extern zx_value gtk_tree_view_row_expanded(zx_value v, zx_value path);
+extern void gtk_tree_selection_select_iter(zx_value v, zx_value it);
+extern void gtk_tree_selection_unselect_iter(zx_value v, zx_value it);
+extern zx_value gtk_tree_selection_iter_is_selected(zx_value v, zx_value it);
+extern double GTK_TREE_MODEL_ITERS_PERSIST;
+extern double GTK_TREE_MODEL_LIST_ONLY;
+
 static void zx_module_init(void) {
   zxv_declared_public();
   zxv_export("gtk3_cell_intersects", zxv_callback(intersects));
@@ -873,20 +1018,20 @@ static void zx_module_init(void) {
   zxv_export("gtk_tree_view_get_path_at_pos", zxv_callback(hit));
   zxv_export("gtk_icon_view_get_path_at_pos", zxv_callback(path_at));
   zxv_export("gtk_tree_selection_count_selected_rows", zxv_callback(n_selected));
-  zxv_export("gtk_icon_view_select_path", zxv_callback(select_path));
-  zxv_export("gtk_icon_view_unselect_path", zxv_callback(unselect_path));
+  zxv_export("gtk_icon_view_select_path", zxv_callback(select_bound));
+  zxv_export("gtk_icon_view_unselect_path", zxv_callback(unselect_bound));
   zxv_export("gtk_icon_view_select_all", zxv_callback(select_all));
   zxv_export("gtk_icon_view_unselect_all", zxv_callback(unselect_all));
   zxv_export("gtk_icon_view_get_selected_items", zxv_callback(paths));
-  zxv_export("gtk_icon_view_path_is_selected", zxv_callback(selected));
+  zxv_export("gtk_icon_view_path_is_selected", zxv_callback(selected_bound));
   zxv_export("gtk_icon_view_get_selection_mode", zxv_callback(mode));
   zxv_export("gtk_icon_view_set_selection_mode", zxv_callback(set_mode));
-  zxv_export("gtk_tree_selection_select_path", zxv_callback(select_path));
-  zxv_export("gtk_tree_selection_unselect_path", zxv_callback(unselect_path));
+  zxv_export("gtk_tree_selection_select_path", zxv_callback(select_bound));
+  zxv_export("gtk_tree_selection_unselect_path", zxv_callback(unselect_bound));
   zxv_export("gtk_tree_selection_select_all", zxv_callback(select_all));
   zxv_export("gtk_tree_selection_unselect_all", zxv_callback(unselect_all));
   zxv_export("gtk_tree_selection_get_selected_rows", zxv_callback(paths));
-  zxv_export("gtk_tree_selection_path_is_selected", zxv_callback(selected));
+  zxv_export("gtk_tree_selection_path_is_selected", zxv_callback(selected_bound));
   zxv_export("gtk_tree_selection_get_mode", zxv_callback(mode));
   zxv_export("gtk_tree_selection_set_mode", zxv_callback(set_mode));
   zxv_export("gtk_widget_show", zxv_callback(show));
@@ -901,11 +1046,11 @@ static void zx_module_init(void) {
   zxv_export("GTK_SELECTION_SINGLE", zxv_number(1));
   zxv_export("GTK_SELECTION_BROWSE", zxv_number(2));
   zxv_export("GTK_SELECTION_MULTIPLE", zxv_number(3));
-  zxv_export("gtk_tree_selection_select_range", zxv_callback(select_range));
-  zxv_export("gtk_tree_selection_unselect_range", zxv_callback(unselect_range));
+  zxv_export("gtk_tree_selection_select_range", zxv_callback(select_span));
+  zxv_export("gtk_tree_selection_unselect_range", zxv_callback(unselect_span));
   zxv_export("gtk_tree_selection_get_selected", zxv_callback(get_selected));
   zxv_export("gtk_tree_selection_get_tree_view", zxv_callback(selection));
-  zxv_export("gtk3_set_row_cells", zxv_callback(replace_cells));
+  zxv_export("gtk3_set_row_cells", zxv_callback(replace_bound));
   zxv_export("gtk3_clear_rows", zxv_callback(clear_rows));
   zxv_export("gtk3_rubberband_begin", zxv_callback(begin_band));
   zxv_export("gtk3_rubberband_update", zxv_callback(update_band));
@@ -913,8 +1058,8 @@ static void zx_module_init(void) {
   zxv_export("gtk3_set_scroll_offsets", zxv_callback(set_scroll));
   zxv_export("gtk_icon_view_convert_widget_to_bin_window_coords",
              zxv_callback(widget_to_bin));
-  zxv_export("gtk_tree_view_get_background_area", zxv_callback(allocation));
-  zxv_export("gtk_icon_view_get_cell_rect", zxv_callback(icon_rect));
+  zxv_export("gtk_tree_view_get_background_area", zxv_callback(bound_area));
+  zxv_export("gtk_icon_view_get_cell_rect", zxv_callback(bound_rect));
   zxv_export("gtk_icon_view_get_item_padding", zxv_callback(padding));
   zxv_export("gtk_icon_view_set_item_padding", zxv_callback(set_padding));
   zxv_export("gdk_rectangle_intersect", zxv_callback(intersection));
@@ -985,4 +1130,84 @@ static void zx_module_init(void) {
   zxv_export("gtk_adjustment_set_step_increment", zxv_callback(set_step_increment));
   zxv_export("GTK_ORIENTATION_HORIZONTAL", zxv_number(0));
   zxv_export("GTK_ORIENTATION_VERTICAL", zxv_number(1));
+  zxv_export("gtk_tree_path_new", zxv_callback(path_new));
+  zxv_export("gtk_tree_path_new_first", zxv_callback(path_first));
+  zxv_export("gtk_tree_path_copy", zxv_callback(path_copy));
+  zxv_export("gtk_tree_path_get_indices", zxv_callback(path_copy));
+  zxv_export("gtk_tree_path_get_depth", zxv_callback(path_depth));
+  zxv_export("gtk_tree_path_new_from_indicesv", zxv_callback(path_indices));
+  zxv_export("gtk_tree_path_new_from_string", zxv_callback(path_parse));
+  zxv_export("gtk_tree_path_to_string", zxv_callback(path_string));
+  zxv_export("gtk_tree_path_append_index", zxv_callback(path_append));
+  zxv_export("gtk_tree_path_prepend_index", zxv_callback(path_prepend));
+  zxv_export("gtk_tree_path_next", zxv_callback(path_next));
+  zxv_export("gtk_tree_path_prev", zxv_callback(path_prev));
+  zxv_export("gtk_tree_path_up", zxv_callback(path_up));
+  zxv_export("gtk_tree_path_down", zxv_callback(path_down));
+  zxv_export("gtk_tree_path_compare", zxv_callback(path_compare));
+  zxv_export("gtk_tree_path_is_ancestor", zxv_callback(path_ancestor));
+  zxv_export("gtk_tree_path_is_descendant", zxv_callback(path_descendant));
+  zxv_export("gtk_tree_iter_copy", zxv_callback(iter_copy));
+  zxv_export("gtk_tree_row_reference_new", zxv_callback(model_iter));
+  zxv_export("gtk_tree_row_reference_copy", zxv_callback(iter_copy));
+  zxv_export("gtk_tree_row_reference_get_path", zxv_callback(reference_path));
+  zxv_export("gtk_tree_row_reference_get_model", zxv_callback(reference_model));
+  zxv_export("gtk_tree_row_reference_valid", zxv_callback(reference_valid));
+  zxv_export("gtk_tree_model_get_iter", zxv_callback(model_iter));
+  zxv_export("gtk_tree_model_get_iter_from_string", zxv_callback(iter_from_string));
+  zxv_export("gtk_tree_model_get_iter_first", zxv_callback(iter_first));
+  zxv_export("gtk_tree_model_get_value", zxv_callback(model_value));
+  zxv_export("gtk_tree_model_get_path", zxv_callback(model_path));
+  zxv_export("gtk_tree_model_get_string_from_iter", zxv_callback(iter_string));
+  zxv_export("gtk_tree_model_get_column_type", zxv_callback(column_type));
+  zxv_export("gtk_tree_model_get_flags", zxv_callback(model_flags));
+  zxv_export("gtk_tree_model_get_n_columns", zxv_callback(model_columns));
+  zxv_export("gtk_tree_model_iter_children", zxv_callback(iter_children));
+  zxv_export("gtk_tree_model_iter_n_children", zxv_callback(iter_count));
+  zxv_export("gtk_tree_model_iter_nth_child", zxv_callback(iter_nth));
+  zxv_export("gtk_tree_model_iter_has_child", zxv_callback(iter_has));
+  zxv_export("gtk_tree_model_iter_parent", zxv_callback(iter_parent));
+  zxv_export("gtk_tree_model_iter_previous", zxv_callback(iter_previous));
+  zxv_export("gtk_tree_model_iter_next", zxv_callback(iter_next));
+  zxv_export("gtk_tree_store_set_value", zxv_callback(store_set));
+  zxv_export("gtk_tree_store_set_valuesv", zxv_callback(store_values));
+  zxv_export("gtk_tree_store_iter_is_valid", zxv_callback(valid_iter));
+  zxv_export("gtk_tree_store_remove", zxv_callback(store_remove));
+  zxv_export("gtk_tree_store_clear", zxv_callback(store_clear));
+  zxv_export("gtk_tree_store_swap", zxv_callback(store_swap));
+  zxv_export("gtk_tree_store_append", zxv_callback(tree_append));
+  zxv_export("gtk_tree_store_prepend", zxv_callback(tree_prepend));
+  zxv_export("gtk_tree_store_reorder", zxv_callback(tree_reorder));
+  zxv_export("gtk_list_store_set_value", zxv_callback(store_set));
+  zxv_export("gtk_list_store_set_valuesv", zxv_callback(store_values));
+  zxv_export("gtk_list_store_iter_is_valid", zxv_callback(valid_iter));
+  zxv_export("gtk_list_store_remove", zxv_callback(store_remove));
+  zxv_export("gtk_list_store_clear", zxv_callback(store_clear));
+  zxv_export("gtk_list_store_swap", zxv_callback(store_swap));
+  zxv_export("gtk_list_store_append", zxv_callback(list_append));
+  zxv_export("gtk_list_store_prepend", zxv_callback(list_prepend));
+  zxv_export("gtk_list_store_reorder", zxv_callback(list_reorder));
+  zxv_export("gtk_tree_store_newv", zxv_callback(tree_store_new));
+  zxv_export("gtk_tree_store_insert", zxv_callback(store_insert));
+  zxv_export("gtk_tree_store_is_ancestor", zxv_callback(store_ancestor));
+  zxv_export("gtk_tree_store_iter_depth", zxv_callback(iter_depth));
+  zxv_export("gtk_list_store_newv", zxv_callback(list_new));
+  zxv_export("gtk_list_store_insert", zxv_callback(list_insert));
+  zxv_export("gtk_tree_view_new_with_model", zxv_callback(tree_with_model));
+  zxv_export("gtk_tree_view_get_model", zxv_callback(view_model));
+  zxv_export("gtk_tree_view_set_model", zxv_callback(bind_model));
+  zxv_export("gtk_icon_view_new_with_model", zxv_callback(icon_with_model));
+  zxv_export("gtk_icon_view_get_model", zxv_callback(view_model));
+  zxv_export("gtk_icon_view_set_model", zxv_callback(bind_model));
+  zxv_export("gtk_tree_view_expand_all", zxv_callback(expand_all));
+  zxv_export("gtk_tree_view_collapse_all", zxv_callback(collapse_all));
+  zxv_export("gtk_tree_view_expand_to_path", zxv_callback(expand_to));
+  zxv_export("gtk_tree_view_expand_row", zxv_callback(expand_row));
+  zxv_export("gtk_tree_view_collapse_row", zxv_callback(collapse_row));
+  zxv_export("gtk_tree_view_row_expanded", zxv_callback(expanded_row));
+  zxv_export("gtk_tree_selection_select_iter", zxv_callback(select_iter));
+  zxv_export("gtk_tree_selection_unselect_iter", zxv_callback(unselect_iter));
+  zxv_export("gtk_tree_selection_iter_is_selected", zxv_callback(selected_iter));
+  zxv_export("GTK_TREE_MODEL_ITERS_PERSIST", zxv_number(1));
+  zxv_export("GTK_TREE_MODEL_LIST_ONLY", zxv_number(2));
 }

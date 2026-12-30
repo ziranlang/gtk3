@@ -1,4 +1,197 @@
 // Generated from the ZX01 image descriptor table.
+export declare const GTK_TREE_MODEL_LIST_ONLY: number;
+export declare const GTK_TREE_MODEL_ITERS_PERSIST: number;
+
+export declare function gtk_tree_selection_iter_is_selected(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_selection_unselect_iter(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_selection_select_iter(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_row_expanded(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_view_collapse_row(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_view_expand_row(arg0: any, arg1: any, arg2: any): any;
+
+export declare function gtk_tree_view_expand_to_path(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_collapse_all(arg0: any): void;
+
+export declare function gtk_tree_view_expand_all(arg0: any): void;
+
+export declare function gtk_icon_view_set_model(arg0: any, arg1: any): void;
+
+export declare function gtk_icon_view_get_model(arg0: any): any;
+
+export declare function gtk_icon_view_new_with_model(arg0: any): any;
+
+export declare function gtk_tree_view_set_model(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_get_model(arg0: any): any;
+
+export declare function gtk_tree_view_new_with_model(arg0: any): any;
+
+export declare function gtk_list_store_insert(arg0: any, arg1: number): any;
+
+export declare function gtk_list_store_newv(arg0: number, arg1: any): any;
+
+export declare function gtk_tree_store_iter_depth(arg0: any, arg1: any): number;
+
+export declare function gtk_tree_store_is_ancestor(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): any;
+
+export declare function gtk_tree_store_insert(arg0: any, arg1: any, arg2: number): any;
+
+export declare function gtk_tree_store_newv(arg0: number, arg1: any): any;
+
+export declare function gtk_list_store_reorder(arg0: any, arg1: any): void;
+
+export declare function gtk_list_store_prepend(arg0: any): any;
+
+export declare function gtk_list_store_append(arg0: any): any;
+
+export declare function gtk_list_store_swap(arg0: any, arg1: any, arg2: any): void;
+
+export declare function gtk_list_store_clear(arg0: any): void;
+
+export declare function gtk_list_store_remove(arg0: any, arg1: any): any;
+
+export declare function gtk_list_store_iter_is_valid(arg0: any, arg1: any): any;
+
+export declare function gtk_list_store_set_valuesv(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: number
+): void;
+
+export declare function gtk_list_store_set_value(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any
+): void;
+
+export declare function gtk_tree_store_reorder(arg0: any, arg1: any, arg2: any): void;
+
+export declare function gtk_tree_store_prepend(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_store_append(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_store_swap(arg0: any, arg1: any, arg2: any): void;
+
+export declare function gtk_tree_store_clear(arg0: any): void;
+
+export declare function gtk_tree_store_remove(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_store_iter_is_valid(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_store_set_valuesv(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: number
+): void;
+
+export declare function gtk_tree_store_set_value(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any
+): void;
+
+export declare function gtk_tree_model_iter_next(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_iter_previous(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_iter_parent(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_iter_has_child(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_iter_nth_child(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): any;
+
+export declare function gtk_tree_model_iter_n_children(arg0: any, arg1: any): number;
+
+export declare function gtk_tree_model_iter_children(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_get_n_columns(arg0: any): number;
+
+export declare function gtk_tree_model_get_flags(arg0: any): number;
+
+export declare function gtk_tree_model_get_column_type(arg0: any, arg1: number): any;
+
+export declare function gtk_tree_model_get_string_from_iter(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_get_path(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_get_value(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): any;
+
+export declare function gtk_tree_model_get_iter_first(arg0: any): any;
+
+export declare function gtk_tree_model_get_iter_from_string(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_get_iter(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_row_reference_valid(arg0: any): any;
+
+export declare function gtk_tree_row_reference_get_model(arg0: any): any;
+
+export declare function gtk_tree_row_reference_get_path(arg0: any): any;
+
+export declare function gtk_tree_row_reference_copy(arg0: any): any;
+
+export declare function gtk_tree_row_reference_new(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_iter_copy(arg0: any): any;
+
+export declare function gtk_tree_path_is_descendant(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_path_is_ancestor(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_path_compare(arg0: any, arg1: any): number;
+
+export declare function gtk_tree_path_down(arg0: any): void;
+
+export declare function gtk_tree_path_up(arg0: any): any;
+
+export declare function gtk_tree_path_prev(arg0: any): any;
+
+export declare function gtk_tree_path_next(arg0: any): void;
+
+export declare function gtk_tree_path_prepend_index(arg0: any, arg1: number): void;
+
+export declare function gtk_tree_path_append_index(arg0: any, arg1: number): void;
+
+export declare function gtk_tree_path_to_string(arg0: any): any;
+
+export declare function gtk_tree_path_new_from_string(arg0: any): any;
+
+export declare function gtk_tree_path_new_from_indicesv(arg0: any, arg1: number): any;
+
+export declare function gtk_tree_path_get_depth(arg0: any): number;
+
+export declare function gtk_tree_path_get_indices(arg0: any): any;
+
+export declare function gtk_tree_path_copy(arg0: any): any;
+
+export declare function gtk_tree_path_new_first(): any;
+
+export declare function gtk_tree_path_new(): any;
+
 export declare const GTK_ORIENTATION_VERTICAL: number;
 export declare const GTK_ORIENTATION_HORIZONTAL: number;
 
@@ -177,13 +370,13 @@ export declare function gtk_icon_view_get_item_padding(arg0: any): number;
 
 export declare function gtk_icon_view_get_cell_rect(
   arg0: any,
-  arg1: number,
+  arg1: any,
   arg2: any
 ): any;
 
 export declare function gtk_tree_view_get_background_area(
   arg0: any,
-  arg1: number,
+  arg1: any,
   arg2: number
 ): any;
 
@@ -217,7 +410,7 @@ export declare function gtk3_rubberband_begin(
 
 export declare function gtk3_clear_rows(arg0: any): void;
 
-export declare function gtk3_set_row_cells(arg0: any, arg1: number, arg2: any): void;
+export declare function gtk3_set_row_cells(arg0: any, arg1: any, arg2: any): void;
 
 export declare function gtk_tree_selection_get_tree_view(arg0: any): any;
 
@@ -225,14 +418,14 @@ export declare function gtk_tree_selection_get_selected(arg0: any): any;
 
 export declare function gtk_tree_selection_unselect_range(
   arg0: any,
-  arg1: number,
-  arg2: number
+  arg1: any,
+  arg2: any
 ): void;
 
 export declare function gtk_tree_selection_select_range(
   arg0: any,
-  arg1: number,
-  arg2: number
+  arg1: any,
+  arg2: any
 ): void;
 
 export declare const GTK_SELECTION_MULTIPLE: number;
@@ -264,10 +457,7 @@ export declare function gtk_tree_selection_set_mode(arg0: any, arg1: number): vo
 
 export declare function gtk_tree_selection_get_mode(arg0: any): number;
 
-export declare function gtk_tree_selection_path_is_selected(
-  arg0: any,
-  arg1: number
-): any;
+export declare function gtk_tree_selection_path_is_selected(arg0: any, arg1: any): any;
 
 export declare function gtk_tree_selection_get_selected_rows(arg0: any): any;
 
@@ -275,15 +465,15 @@ export declare function gtk_tree_selection_unselect_all(arg0: any): void;
 
 export declare function gtk_tree_selection_select_all(arg0: any): void;
 
-export declare function gtk_tree_selection_unselect_path(arg0: any, arg1: number): void;
+export declare function gtk_tree_selection_unselect_path(arg0: any, arg1: any): void;
 
-export declare function gtk_tree_selection_select_path(arg0: any, arg1: number): void;
+export declare function gtk_tree_selection_select_path(arg0: any, arg1: any): void;
 
 export declare function gtk_icon_view_set_selection_mode(arg0: any, arg1: number): void;
 
 export declare function gtk_icon_view_get_selection_mode(arg0: any): number;
 
-export declare function gtk_icon_view_path_is_selected(arg0: any, arg1: number): any;
+export declare function gtk_icon_view_path_is_selected(arg0: any, arg1: any): any;
 
 export declare function gtk_icon_view_get_selected_items(arg0: any): any;
 
@@ -291,9 +481,9 @@ export declare function gtk_icon_view_unselect_all(arg0: any): void;
 
 export declare function gtk_icon_view_select_all(arg0: any): void;
 
-export declare function gtk_icon_view_unselect_path(arg0: any, arg1: number): void;
+export declare function gtk_icon_view_unselect_path(arg0: any, arg1: any): void;
 
-export declare function gtk_icon_view_select_path(arg0: any, arg1: number): void;
+export declare function gtk_icon_view_select_path(arg0: any, arg1: any): void;
 
 export declare function gtk_tree_selection_count_selected_rows(arg0: any): number;
 

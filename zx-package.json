@@ -13,5 +13,11 @@
   },
   "assets": [
     "LICENSE"
-  ]
+  ],
+  "hosts": {
+    "include": [
+      "model.h",
+      "binding.h"
+    ]
+  }
 }

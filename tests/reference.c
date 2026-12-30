@@ -50,6 +50,8 @@ static const char *boolean(gboolean value) {
   return value ? "true" : "false";
 }
 
+#include "models.h"
+
 static void controls(void) {
   GtkWidget *panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 7);
   g_object_ref_sink(panel);
@@ -266,6 +268,7 @@ int main(int argc, char **argv) {
          "d)throw new Error('tree coordinates');\n",
          bx, by);
   controls();
+  models();
   puts("print('GTK differential passed');}");
   g_list_free(cells);
   gtk_widget_destroy(win);
