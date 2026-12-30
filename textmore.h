@@ -1,0 +1,1107 @@
+// Reuse editing.h's character offsets and UTF-8 conversion. Intervals are
+// half-open, in Unicode characters, and coalesced separately for each tag.
+static Value tm_named(Value list, Value name) {
+  for (int i = 0; i < zxv_length(list); i++) {
+    Value item = zx_get(list, i);
+    if (zx_equal(zx_get(item, "gtk_name"), name)) {
+      return item;
+    }
+  }
+  return zx_null();
+}
+
+static Value api_text_tag_table_lookup(Value table, Value name) {
+  return tm_named(member_list(table, zx("tags")), name);
+}
+
+static double api_text_tag_table_get_size(Value table) {
+  return zxv_length(member_list(table, zx("tags")));
+}
+
+static Value api_text_tag_table_add(Value table, Value tag) {
+  Value name = zx_get(tag, "gtk_name");
+  if (zxv_truth(zx_get(tag, "table")) ||
+      (zxv_is_string(name) && zxv_truth(api_text_tag_table_lookup(table, name)))) {
+    return zx_bool(0);
+  }
+  zx_set(tag, "table", table);
+  zx_set(tag, "gtk_priority", api_text_tag_table_get_size(table));
+  member_add(table, zx("tags"), tag);
+  dispatch(table, zx("tag-added"), 1, tag, zx_null(), zx_null());
+  return zx_bool(1);
+}
+
+static void api_text_tag_table_foreach(Value table, Value fn, Value data) {
+  Value tags = member_copy(table, zx("tags"));
+  for (int i = 0; i < zxv_length(tags); i++) {
+    zx_call(fn, zx_get(tags, i), data);
+  }
+}
+
+static void api_text_tag_changed(Value tag, Value size) {
+  Value table = zx_get(tag, "table");
+  if (zxv_truth(table)) {
+    dispatch(table, zx("tag-changed"), 2, tag, size, zx_null());
+  }
+}
+
+static void tm_span(Value spans, Value tag, int lo, int hi) {
+  if (lo < hi) {
+    zxv_append(spans, zx_props("tag", tag, "lo", lo, "hi", hi));
+  }
+}
+
+static void tm_change(Value b, Value tag, int lo, int hi, int add) {
+  if (lo >= hi) {
+    return;
+  }
+  Value spans = member_list(b, zx("spans")), next = zx_array();
+  for (int i = 0; i < zxv_length(spans); i++) {
+    Value s = zx_get(spans, i), t = zx_get(s, "tag");
+    int x = zx_number(zx_get(s, "lo")), y = zx_number(zx_get(s, "hi"));
+    if ((zxv_truth(tag) && !zx_equal(t, tag)) || x > hi || y < lo) {
+      zxv_append(next, s);
+    } else if (add) {
+      if (x < lo) {
+        lo = x;
+      }
+      if (y > hi) {
+        hi = y;
+      }
+    } else {
+      tm_span(next, t, x, lo);
+      tm_span(next, t, hi, y);
+    }
+  }
+  if (add) {
+    tm_span(next, tag, lo, hi);
+    member_add(tag, zx("buffers"), b);
+  }
+  zx_set(b, "spans", next);
+  invalidate_paint(b);
+}
+
+static void api_text_tag_table_remove(Value table, Value tag) {
+  if (!zx_equal(table, zx_get(tag, "table"))) {
+    return;
+  }
+  Value buffers = member_list(tag, zx("buffers"));
+  for (int i = 0; i < zxv_length(buffers); i++) {
+    Value b = zx_get(buffers, i);
+    tm_change(b, tag, 0, api_text_buffer_get_char_count(b), 0);
+  }
+  zx_set(tag, "buffers", zx_array());
+  zx_set(tag, "table", zx_null());
+  member_remove(table, zx("tags"), tag);
+  Value tags = zx_get(table, "tags");
+  for (int i = 0; i < zxv_length(tags); i++) {
+    zx_set(zx_get(tags, i), "gtk_priority", i);
+  }
+  dispatch(table, zx("tag-removed"), 1, tag, zx_null(), zx_null());
+}
+
+static void tm_apply(Value b, Value tag, Value a, Value end, int add) {
+  if (!zx_equal(zx_get(tag, "table"), zx_get(b, "table"))) {
+    return;
+  }
+  int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end);
+  tm_change(b, tag, x < y ? x : y, x < y ? y : x, add);
+  dispatch(b, add ? zx("apply-tag") : zx("remove-tag"), 3, tag, a, end);
+}
+
+static void api_text_buffer_apply_tag(Value b, Value tag, Value a, Value end) {
+  tm_apply(b, tag, a, end, 1);
+}
+
+static void api_text_buffer_remove_tag(Value b, Value tag, Value a, Value end) {
+  tm_apply(b, tag, a, end, 0);
+}
+
+static void api_text_buffer_apply_tag_by_name(Value b, Value name, Value a, Value end) {
+  Value tag = api_text_tag_table_lookup(zx_get(b, "table"), name);
+  if (zxv_truth(tag)) {
+    tm_apply(b, tag, a, end, 1);
+  }
+}
+
+static void api_text_buffer_remove_tag_by_name(Value b, Value name, Value a,
+                                               Value end) {
+  Value tag = api_text_tag_table_lookup(zx_get(b, "table"), name);
+  if (zxv_truth(tag)) {
+    tm_apply(b, tag, a, end, 0);
+  }
+}
+
+static void api_text_buffer_remove_all_tags(Value b, Value a, Value end) {
+  int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end);
+  tm_change(b, zx_null(), x < y ? x : y, x < y ? y : x, 0);
+}
+
+// mode 0: coverage, 1: opening, 2: closing, 3: either edge.
+static int tm_matches(Value b, int p, Value tag, int mode) {
+  Value spans = member_list(b, zx("spans"));
+  for (int i = 0; i < zxv_length(spans); i++) {
+    Value s = zx_get(spans, i);
+    if (zxv_truth(tag) && !zx_equal(zx_get(s, "tag"), tag)) {
+      continue;
+    }
+    int x = zx_number(zx_get(s, "lo")), y = zx_number(zx_get(s, "hi"));
+    if (mode == 0 ? (x <= p && p < y)
+                  : ((mode != 2 && p == x) || (mode != 1 && p == y))) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static Value tm_test(Value it, Value tag, int mode) {
+  return zx_bool(tm_matches(api_text_iter_get_buffer(it), api_text_iter_get_offset(it),
+                            tag, mode));
+}
+
+static Value api_text_iter_has_tag(Value it, Value tag) {
+  return tm_test(it, tag, 0);
+}
+
+static Value api_text_iter_starts_tag(Value it, Value tag) {
+  return tm_test(it, tag, 1);
+}
+
+static Value api_text_iter_begins_tag(Value it, Value tag) {
+  return tm_test(it, tag, 1);
+}
+
+static Value api_text_iter_ends_tag(Value it, Value tag) {
+  return tm_test(it, tag, 2);
+}
+
+static Value api_text_iter_toggles_tag(Value it, Value tag) {
+  return tm_test(it, tag, 3);
+}
+
+static Value tm_tags(Value it, int mode) {
+  Value b = api_text_iter_get_buffer(it),
+        tags = member_list(zx_get(b, "table"), zx("tags")), out = zx_array();
+  for (int i = 0; i < zxv_length(tags); i++) {
+    Value t = zx_get(tags, i);
+    if (zxv_truth(tm_test(it, t, mode))) {
+      zxv_append(out, t);
+    }
+  }
+  return out;
+}
+
+static Value api_text_iter_get_tags(Value it) {
+  return tm_tags(it, 0);
+}
+
+static Value api_text_iter_get_toggled_tags(Value it, Value on) {
+  return tm_tags(it, zxv_truth(on) ? 1 : 2);
+}
+
+static Value tm_toggle(Value it, Value tag, int dir) {
+  Value b = api_text_iter_get_buffer(it);
+  int n = api_text_buffer_get_char_count(b), p = api_text_iter_get_offset(it);
+  int old = p;
+  while (dir > 0 ? p < n : p > 0) {
+    p += dir;
+    if (tm_matches(b, p, tag, 3)) {
+      break;
+    }
+  }
+  api_text_iter_set_offset(it, p);
+  return zx_bool(p < n && tm_matches(b, p, tag, 3) && p != old);
+}
+
+static Value api_text_iter_forward_to_tag_toggle(Value it, Value tag) {
+  return tm_toggle(it, tag, 1);
+}
+
+static Value api_text_iter_backward_to_tag_toggle(Value it, Value tag) {
+  return tm_toggle(it, tag, -1);
+}
+
+static Value tm_style(Value b, int p, Value key, Value initial) {
+  Value spans = member_list(b, zx("spans"));
+  int best = -1;
+  for (int i = 0; i < zxv_length(spans); i++) {
+    Value s = zx_get(spans, i);
+    if (p < zx_number(zx_get(s, "lo")) || p >= zx_number(zx_get(s, "hi"))) {
+      continue;
+    }
+    Value t = zx_get(s, "tag"), v = zx_get(t, key);
+    int priority = api_text_tag_get_priority(t);
+    if (priority > best && !zx_equal(v, zxv_undefined())) {
+      initial = v;
+      best = priority;
+    }
+  }
+  return initial;
+}
+
+static Value api_text_iter_editable(Value it, Value def) {
+  return tm_style(api_text_iter_get_buffer(it), api_text_iter_get_offset(it),
+                  zx("gtk_editable"), def);
+}
+
+static Value api_text_iter_can_insert(Value it, Value def) {
+  Value b = api_text_iter_get_buffer(it);
+  int p = api_text_iter_get_offset(it);
+  return zx_bool(zxv_truth(api_text_iter_editable(it, def)) ||
+                 zxv_truth(p ? tm_style(b, p - 1, zx("gtk_editable"), def) : def));
+}
+
+static int tm_hidden(Value b, int p) {
+  return zxv_truth(tm_style(b, p, zx("gtk_invisible"), zx_bool(0)));
+}
+
+static Value tm_visible(Value b, int x, int y) {
+  Value text = text_of(b), out = zx("");
+  int start = x;
+  for (int i = x; i < y; i++) {
+    if (tm_hidden(b, i)) {
+      if (start < i) {
+        out = zx_join(out, character_slice(text, start, i));
+      }
+      start = i + 1;
+    }
+  }
+  return zx_join(out, character_slice(text, start, y));
+}
+
+static Value api_text_iter_get_visible_text(Value a, Value end) {
+  int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end);
+  return tm_visible(api_text_iter_get_buffer(a), x < y ? x : y, x < y ? y : x);
+}
+
+static Value api_text_buffer_get_slice(Value b, Value a, Value end, Value hidden) {
+  return api_text_buffer_get_text(b, a, end, hidden);
+}
+
+static Value api_text_iter_get_slice(Value a, Value end) {
+  return api_text_iter_get_text(a, end);
+}
+
+static Value api_text_iter_get_visible_slice(Value a, Value end) {
+  return api_text_iter_get_visible_text(a, end);
+}
+
+static Value api_text_mark_get_name(Value m) {
+  return zx_get(m, "gtk_name");
+}
+
+static Value api_text_mark_get_left_gravity(Value m) {
+  return zx_get(m, "gtk_left_gravity");
+}
+
+static Value api_text_mark_get_buffer(Value m) {
+  return control_get(m, zx("buffer"), zx_null());
+}
+
+static Value api_text_mark_get_deleted(Value m) {
+  return zx_bool(!zxv_truth(api_text_mark_get_buffer(m)));
+}
+
+static Value tm_mark(Value b, Value name, int p, Value left) {
+  Value m = api_text_mark_new(name, left);
+  zx_set(m, "buffer", b);
+  zx_set(m, "offset", p);
+  zxv_append(zx_get(b, "marks"), m);
+  return m;
+}
+
+static void tm_init(Value b) {
+  if (!zxv_truth(zx_get(b, "initMarks"))) {
+    int n = api_text_buffer_get_char_count(b);
+    tm_mark(b, zx("insert"), n, zx_bool(0));
+    tm_mark(b, zx("selection_bound"), n, zx_bool(0));
+    zx_set(b, "initMarks", zx_bool(1));
+  }
+}
+
+static Value api_text_buffer_get_mark(Value b, Value name) {
+  tm_init(b);
+  return tm_named(zx_get(b, "marks"), name);
+}
+
+static Value api_text_buffer_get_insert(Value b) {
+  return api_text_buffer_get_mark(b, zx("insert"));
+}
+
+static Value api_text_buffer_get_selection_bound(Value b) {
+  return api_text_buffer_get_mark(b, zx("selection_bound"));
+}
+
+static Value api_text_buffer_get_iter_at_mark(Value b, Value m) {
+  return api_text_buffer_get_iter_at_offset(b, zx_number(zx_get(m, "offset")));
+}
+
+static void api_text_buffer_move_mark(Value b, Value m, Value it) {
+  if (zxv_truth(m) && zx_equal(api_text_mark_get_buffer(m), b)) {
+    zx_set(m, "offset", api_text_iter_get_offset(it));
+    dispatch(b, zx("mark-set"), 2, it, m, zx_null());
+  }
+}
+
+static void api_text_buffer_move_mark_by_name(Value b, Value name, Value it) {
+  api_text_buffer_move_mark(b, api_text_buffer_get_mark(b, name), it);
+}
+
+static void api_text_buffer_add_mark(Value b, Value m, Value it) {
+  tm_init(b);
+  Value name = api_text_mark_get_name(m);
+  if (zxv_truth(api_text_mark_get_buffer(m)) ||
+      (zxv_is_string(name) && zxv_truth(api_text_buffer_get_mark(b, name)))) {
+    return;
+  }
+  zx_set(m, "buffer", b);
+  member_add(b, zx("marks"), m);
+  api_text_buffer_move_mark(b, m, it);
+}
+
+static Value api_text_buffer_create_mark(Value b, Value name, Value it, Value left) {
+  Value m = api_text_mark_new(name, left);
+  api_text_buffer_add_mark(b, m, it);
+  return zxv_truth(api_text_mark_get_buffer(m)) ? m : zx_null();
+}
+
+static void api_text_buffer_delete_mark(Value b, Value m) {
+  if (!zxv_truth(m) || !zx_equal(b, api_text_mark_get_buffer(m)) ||
+      zx_equal(m, api_text_buffer_get_insert(b)) ||
+      zx_equal(m, api_text_buffer_get_selection_bound(b))) {
+    return;
+  }
+  member_remove(b, zx("marks"), m);
+  zx_set(m, "buffer", zx_null());
+  emit_signal(m, zx("deleted"));
+  dispatch(b, zx("mark-deleted"), 1, m, zx_null(), zx_null());
+}
+
+static void api_text_buffer_delete_mark_by_name(Value b, Value name) {
+  api_text_buffer_delete_mark(b, api_text_buffer_get_mark(b, name));
+}
+
+static Value api_text_iter_get_marks(Value it) {
+  Value b = api_text_iter_get_buffer(it), marks = zx_get(b, "marks"), out = zx_array();
+  tm_init(b);
+  for (int i = 0; i < zxv_length(marks); i++) {
+    Value m = zx_get(marks, i);
+    if (zx_number(zx_get(m, "offset")) == api_text_iter_get_offset(it)) {
+      zxv_append(out, m);
+    }
+  }
+  return out;
+}
+
+static void api_text_buffer_select_range(Value b, Value it, Value bound) {
+  api_text_buffer_move_mark(b, api_text_buffer_get_insert(b), it);
+  api_text_buffer_move_mark(b, api_text_buffer_get_selection_bound(b), bound);
+}
+
+static void api_text_buffer_place_cursor(Value b, Value it) {
+  api_text_buffer_select_range(b, it, it);
+}
+
+static Value tm_cursor(Value b) {
+  return api_text_buffer_get_iter_at_mark(b, api_text_buffer_get_insert(b));
+}
+
+static Value api_text_buffer_get_has_selection(Value b) {
+  return zx_bool(!zx_equal(zx_get(api_text_buffer_get_insert(b), "offset"),
+                           zx_get(api_text_buffer_get_selection_bound(b), "offset")));
+}
+
+static Value api_text_buffer_get_selection_bounds(Value b) {
+  if (!zxv_truth(api_text_buffer_get_has_selection(b))) {
+    return zx_null();
+  }
+  Value a = tm_cursor(b),
+        end =
+            api_text_buffer_get_iter_at_mark(b, api_text_buffer_get_selection_bound(b));
+  api_text_iter_order(a, end);
+  return zx_props("start", a, "end", end);
+}
+
+static int tm_shift(int p, int x, int removed, int added, int right) {
+  if (p < x) {
+    return p;
+  }
+  if (p > x + removed) {
+    return p - removed + added;
+  }
+  return x + (right ? added : 0);
+}
+
+static void tm_edit(Value b, int start, int removed, int added) {
+  Value marks = zx_get(b, "marks");
+  for (int i = 0; i < zxv_length(marks); i++) {
+    Value m = zx_get(marks, i);
+    zx_set(m, "offset",
+           tm_shift(zx_number(zx_get(m, "offset")), start, removed, added,
+                    !zxv_truth(api_text_mark_get_left_gravity(m))));
+  }
+  Value spans = member_list(b, zx("spans"));
+  zx_set(b, "spans", zx_array());
+  for (int i = 0; i < zxv_length(spans); i++) {
+    Value s = zx_get(spans, i);
+    int lo = tm_shift(zx_number(zx_get(s, "lo")), start, removed, added, 1),
+        hi = tm_shift(zx_number(zx_get(s, "hi")), start, removed, added, 0);
+    tm_change(b, zx_get(s, "tag"), lo, hi, 1);
+  }
+}
+
+static void api_text_buffer_begin_user_action(Value b) {
+  int n = zx_number(control_get(b, zx("actionsDepth"), zx(0)));
+  zx_set(b, "actionsDepth", n + 1);
+  if (!n) {
+    emit_signal(b, zx("begin-user-action"));
+  }
+}
+
+static void api_text_buffer_end_user_action(Value b) {
+  int n = zx_number(control_get(b, zx("actionsDepth"), zx(0)));
+  if (n > 0) {
+    zx_set(b, "actionsDepth", n - 1);
+  }
+  if (n == 1) {
+    emit_signal(b, zx("end-user-action"));
+  }
+}
+
+static void api_text_buffer_insert_at_cursor(Value b, Value text, double len) {
+  api_text_buffer_insert(b, tm_cursor(b), text, len);
+}
+
+static Value api_text_buffer_insert_interactive(Value b, Value it, Value text,
+                                                double len, Value def) {
+  if (!zxv_truth(api_text_iter_can_insert(it, def))) {
+    return zx_bool(0);
+  }
+  api_text_buffer_begin_user_action(b);
+  api_text_buffer_insert(b, it, text, len);
+  api_text_buffer_end_user_action(b);
+  return zx_bool(1);
+}
+
+static Value api_text_buffer_insert_interactive_at_cursor(Value b, Value text,
+                                                          double len, Value def) {
+  return api_text_buffer_insert_interactive(b, tm_cursor(b), text, len, def);
+}
+
+static Value api_text_buffer_delete_interactive(Value b, Value a, Value end,
+                                                Value def) {
+  api_text_iter_order(a, end);
+  int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end), changed = 0;
+  api_text_buffer_begin_user_action(b);
+  while (y > x) {
+    if (!zxv_truth(tm_style(b, y - 1, zx("gtk_editable"), def))) {
+      y--;
+      continue;
+    }
+    int last = y;
+    while (y > x && zxv_truth(tm_style(b, y - 1, zx("gtk_editable"), def))) {
+      y--;
+    }
+    api_text_iter_set_offset(a, y);
+    api_text_iter_set_offset(end, last);
+    api_text_buffer_delete(b, a, end);
+    changed = 1;
+  }
+  api_text_buffer_end_user_action(b);
+  return zx_bool(changed);
+}
+
+static Value api_text_buffer_delete_selection(Value b, Value interactive, Value def) {
+  Value sel = api_text_buffer_get_selection_bounds(b);
+  if (!zxv_truth(sel)) {
+    return zx_bool(0);
+  }
+  Value a = zx_get(sel, "start"), end = zx_get(sel, "end");
+  if (zxv_truth(interactive)) {
+    api_text_buffer_delete_interactive(b, a, end, def);
+  } else {
+    api_text_buffer_delete(b, a, end);
+  }
+  return zx_bool(1);
+}
+
+// GTK counts CRLF as two characters in a single paragraph delimiter.
+static Value tm_lines(Value b) {
+  Value text = text_of(b), lines = zx_list(0);
+  int p = 0;
+  for (int i = 0; i < zxv_length(text); i++) {
+    int c = zxv_char_code(text, i);
+    p++;
+    if (c >= 55296 && c <= 56319 && i + 1 < zxv_length(text)) {
+      int d = zxv_char_code(text, i + 1);
+      if (d >= 56320 && d <= 57343) {
+        i++;
+      }
+    }
+    if (c == 10 || c == 8233 ||
+        (c == 13 && (i + 1 == zxv_length(text) || zxv_char_code(text, i + 1) != 10))) {
+      zxv_append(lines, zx(p));
+    }
+  }
+  return lines;
+}
+
+static int tm_start(Value b, Value lines, int line) {
+  if (line < 0 || line >= zxv_length(lines)) {
+    return api_text_buffer_get_char_count(b);
+  }
+  return zx_number(zx_get(lines, line));
+}
+
+static double api_text_iter_get_line(Value it) {
+  Value lines = tm_lines(api_text_iter_get_buffer(it));
+  int i = 0;
+  while (i + 1 < zxv_length(lines) &&
+         zx_number(zx_get(lines, i + 1)) <= api_text_iter_get_offset(it)) {
+    i++;
+  }
+  return i;
+}
+
+static int tm_first(Value it) {
+  Value b = api_text_iter_get_buffer(it);
+  return tm_start(b, tm_lines(b), api_text_iter_get_line(it));
+}
+
+static int tm_next(Value it) {
+  Value b = api_text_iter_get_buffer(it);
+  return tm_start(b, tm_lines(b), api_text_iter_get_line(it) + 1);
+}
+
+static Value api_text_buffer_get_iter_at_line(Value b, double line) {
+  return api_text_buffer_get_iter_at_offset(b, tm_start(b, tm_lines(b), line));
+}
+
+static void api_text_iter_set_line(Value it, double line) {
+  Value b = api_text_iter_get_buffer(it);
+  api_text_iter_set_offset(it, tm_start(b, tm_lines(b), line));
+}
+
+static double api_text_iter_get_line_offset(Value it) {
+  return api_text_iter_get_offset(it) - tm_first(it);
+}
+
+static double api_text_iter_get_chars_in_line(Value it) {
+  return tm_next(it) - tm_first(it);
+}
+
+static double api_text_iter_get_bytes_in_line(Value it) {
+  return utf8_extent(
+      character_slice(text_of(api_text_iter_get_buffer(it)), tm_first(it), tm_next(it)),
+      -1, 1);
+}
+
+static double api_text_iter_get_line_index(Value it) {
+  return utf8_extent(character_slice(text_of(api_text_iter_get_buffer(it)),
+                                     tm_first(it), api_text_iter_get_offset(it)),
+                     -1, 1);
+}
+
+static double api_text_iter_get_visible_line_index(Value it) {
+  return utf8_extent(tm_visible(api_text_iter_get_buffer(it), tm_first(it),
+                                api_text_iter_get_offset(it)),
+                     -1, 1);
+}
+
+static double api_text_iter_get_visible_line_offset(Value it) {
+  return a_offset(tm_visible(api_text_iter_get_buffer(it), tm_first(it),
+                             api_text_iter_get_offset(it)),
+                  -1, 1);
+}
+
+static Value api_text_iter_starts_line(Value it) {
+  return zx_bool(api_text_iter_get_line_offset(it) == 0);
+}
+
+static Value api_text_iter_ends_line(Value it) {
+  int c = api_text_iter_get_char(it);
+  if (c == 10 && api_text_iter_get_line_offset(it) > 0) {
+    Value prev = api_text_iter_copy(it);
+    api_text_iter_backward_char(prev);
+    return zx_bool(api_text_iter_get_char(prev) != 13);
+  }
+  return zx_bool(!c || c == 10 || c == 13 || c == 8233);
+}
+
+static void tm_position(Value it, int count, int bytes, int visible) {
+  Value b = api_text_iter_get_buffer(it);
+  int p = tm_first(it), end = tm_next(it);
+  while (p < end && count > 0) {
+    if (!visible || !tm_hidden(b, p)) {
+      count -= bytes ? utf8_extent(character_slice(text_of(b), p, p + 1), -1, 1) : 1;
+    }
+    p++;
+  }
+  api_text_iter_set_offset(it, p);
+}
+
+static void api_text_iter_set_line_offset(Value it, double n) {
+  tm_position(it, n, 0, 0);
+}
+
+static void api_text_iter_set_line_index(Value it, double n) {
+  tm_position(it, n, 1, 0);
+}
+
+static void api_text_iter_set_visible_line_offset(Value it, double n) {
+  tm_position(it, n, 0, 1);
+}
+
+static void api_text_iter_set_visible_line_index(Value it, double n) {
+  tm_position(it, n, 1, 1);
+}
+
+static Value api_text_buffer_get_iter_at_line_offset(Value b, double line, double n) {
+  Value it = api_text_buffer_get_iter_at_line(b, line);
+  if (!zxv_truth(api_text_iter_is_end(it))) {
+    api_text_iter_set_line_offset(it, n);
+  }
+  return it;
+}
+
+static Value api_text_buffer_get_iter_at_line_index(Value b, double line, double n) {
+  Value it = api_text_buffer_get_iter_at_line(b, line);
+  if (!zxv_truth(api_text_iter_is_end(it))) {
+    api_text_iter_set_line_index(it, n);
+  }
+  return it;
+}
+
+static Value tm_move_lines(Value it, int n, int visible) {
+  Value b = api_text_iter_get_buffer(it), lines = tm_lines(b);
+  int old = api_text_iter_get_offset(it), p = old, line = api_text_iter_get_line(it),
+      dir = n > 0 ? 1 : -1;
+  while (n) {
+    line += dir;
+    if (line < 0) {
+      p = 0;
+      break;
+    }
+    p = tm_start(b, lines, line);
+    if (line >= zxv_length(lines)) {
+      break;
+    }
+    if (visible) {
+      int end = tm_start(b, lines, line + 1);
+      while (p < end && tm_hidden(b, p)) {
+        p++;
+      }
+      if (p == end) {
+        continue;
+      }
+    }
+    n -= dir;
+  }
+  api_text_iter_set_offset(it, p);
+  return zx_bool(p != old && p < api_text_buffer_get_char_count(b));
+}
+
+static Value api_text_iter_forward_to_line_end(Value it) {
+  if (zxv_truth(api_text_iter_ends_line(it))) {
+    tm_move_lines(it, 1, 0);
+  }
+  while (!zxv_truth(api_text_iter_ends_line(it))) {
+    api_text_iter_forward_char(it);
+  }
+  return zx_bool(!zxv_truth(api_text_iter_is_end(it)));
+}
+
+static Value api_text_iter_forward_line(Value it) {
+  return tm_move_lines(it, 1, 0);
+}
+
+static Value api_text_iter_forward_lines(Value it, double n) {
+  return tm_move_lines(it, n, 0);
+}
+
+static Value api_text_iter_forward_visible_line(Value it) {
+  return tm_move_lines(it, 1, 1);
+}
+
+static Value api_text_iter_forward_visible_lines(Value it, double n) {
+  return tm_move_lines(it, n, 1);
+}
+
+static Value api_text_iter_backward_line(Value it) {
+  return tm_move_lines(it, -1, 0);
+}
+
+static Value api_text_iter_backward_lines(Value it, double n) {
+  return tm_move_lines(it, -n, 0);
+}
+
+static Value api_text_iter_backward_visible_line(Value it) {
+  return tm_move_lines(it, -1, 1);
+}
+
+static Value api_text_iter_backward_visible_lines(Value it, double n) {
+  return tm_move_lines(it, -n, 1);
+}
+
+static Value api_text_buffer_create_tag(Value b, Value name, Value properties) {
+  Value tag = api_text_tag_new(name);
+  if (zxv_truth(properties)) {
+    Value keys = zxv_property_keys(properties);
+    for (int i = 0; i < zxv_length(keys); i++) {
+      Value key = zx_get(keys, i);
+      control_set(tag, zx_join(zx("gtk_"), key), zx_get(properties, key));
+    }
+  }
+  return zxv_truth(api_text_tag_table_add(zx_get(b, "table"), tag)) ? tag : zx_null();
+}
+
+static void tm_insert_tags(Value b, Value it, Value text, int len, Value tags,
+                           int names) {
+  Value start = api_text_iter_copy(it);
+  api_text_buffer_insert(b, it, text, len);
+  for (int i = 0; i < zxv_length(tags); i++) {
+    Value tag = zx_get(tags, i);
+    if (names) {
+      api_text_buffer_apply_tag_by_name(b, tag, start, it);
+    } else {
+      api_text_buffer_apply_tag(b, tag, start, it);
+    }
+  }
+}
+
+static void api_text_buffer_insert_with_tags(Value b, Value it, Value text, double len,
+                                             Value tags) {
+  tm_insert_tags(b, it, text, len, tags, 0);
+}
+
+static void api_text_buffer_insert_with_tags_by_name(Value b, Value it, Value text,
+                                                     double len, Value names) {
+  tm_insert_tags(b, it, text, len, names, 1);
+}
+
+static void api_text_buffer_insert_range(Value b, Value it, Value a, Value end) {
+  Value src = api_text_iter_get_buffer(a);
+  if (!zx_equal(zx_get(src, "table"), zx_get(b, "table"))) {
+    return;
+  }
+  Value spans = member_copy(src, zx("spans"));
+  int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end),
+      p = api_text_iter_get_offset(it);
+  if (x > y) {
+    int tmp = x;
+    x = y;
+    y = tmp;
+  }
+  api_text_buffer_insert(b, it, character_slice(text_of(src), x, y), -1);
+  for (int i = 0; i < zxv_length(spans); i++) {
+    Value s = zx_get(spans, i);
+    int lo = zx_number(zx_get(s, "lo")), hi = zx_number(zx_get(s, "hi"));
+    tm_change(b, zx_get(s, "tag"), p + (lo > x ? lo : x) - x, p + (hi < y ? hi : y) - x,
+              1);
+  }
+}
+
+static Value api_text_buffer_insert_range_interactive(Value b, Value it, Value a,
+                                                      Value end, Value def) {
+  if (!zxv_truth(api_text_iter_can_insert(it, def))) {
+    return zx_bool(0);
+  }
+  api_text_buffer_begin_user_action(b);
+  api_text_buffer_insert_range(b, it, a, end);
+  api_text_buffer_end_user_action(b);
+  return zx_bool(1);
+}
+
+// Scalar boundaries are supplied by the shared Unicode implementation. Keep
+// GTK's directional movement and visible-character filtering in the adapter.
+static Value tm_breaks(Value b, int mode) {
+  return zx_call(zx_import("ziran/text/standards.c", "boundaries"), text_of(b), mode);
+}
+
+static int tm_space(int c) {
+  return (c >= 9 && c <= 13) || c == 32 || c == 160 || c == 5760 ||
+         (c >= 8192 && c <= 8202) || c == 8232 || c == 8233 || c == 8239 || c == 8287 ||
+         c == 12288;
+}
+
+static int tm_code(Value text, int p) {
+  return zxv_char_code(text, a_offset(text, p, 0));
+}
+
+static int tm_word(Value text, int p) {
+  int c = tm_code(text, p);
+  if (c < 128) {
+    return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+  }
+  if (tm_space(c)) {
+    return 0;
+  }
+  // Test whether Unicode joins this scalar to an adjacent letter or digit.
+  Value sample = zx_join(zx("a"), character_slice(text, p, p + 1));
+  Value breaks = zx_call(zx_import("ziran/text/standards.c", "boundaries"), sample, 1);
+  return zxv_length(breaks) == 2 || (c >= 0x3400 && c <= 0x9fff) ||
+         (c >= 0x3040 && c <= 0x30ff);
+}
+
+static Value tm_segments(Value b, int mode) {
+  Value breaks = tm_breaks(b, mode), text = text_of(b), out = zx_array();
+  for (int i = 1; i < zxv_length(breaks); i++) {
+    int x = zx_number(zx_get(breaks, i - 1)), y = zx_number(zx_get(breaks, i));
+    if (mode == 1) {
+      if (!tm_word(text, x)) {
+        continue;
+      }
+    } else {
+      while (x < y && tm_space(tm_code(text, x))) {
+        x++;
+      }
+      while (y > x && tm_space(tm_code(text, y - 1))) {
+        y--;
+      }
+    }
+    if (x < y) {
+      zxv_append(out, zx_props("start", x, "end", y));
+    }
+  }
+  return out;
+}
+
+static Value tm_boundary(Value it, int mode, int edge) {
+  Value segments = tm_segments(api_text_iter_get_buffer(it), mode);
+  int p = api_text_iter_get_offset(it);
+  for (int i = 0; i < zxv_length(segments); i++) {
+    Value s = zx_get(segments, i);
+    int x = zx_number(zx_get(s, "start")), y = zx_number(zx_get(s, "end"));
+    if (edge < 0 ? p == x : edge > 0 ? p == y : p >= x && p < y) {
+      return zx_bool(1);
+    }
+  }
+  return zx_bool(0);
+}
+
+static Value api_text_iter_is_cursor_position(Value it) {
+  return zx_bool(zxv_index(tm_breaks(api_text_iter_get_buffer(it), 0),
+                           zx(api_text_iter_get_offset(it)), 0) >= 0);
+}
+
+static Value tm_motion(Value it, int mode, int n, int visible) {
+  Value b = api_text_iter_get_buffer(it),
+        points = mode ? tm_segments(b, mode) : tm_breaks(b, 0);
+  int dir = n > 0 ? 1 : -1, p = api_text_iter_get_offset(it), old = p,
+      last = api_text_buffer_get_char_count(b);
+  for (int i = dir > 0 ? 0 : zxv_length(points) - 1;
+       n && i >= 0 && i < zxv_length(points); i += dir) {
+    Value item = zx_get(points, i);
+    int q = zx_number(mode ? zx_get(item, dir > 0 ? "end" : "start") : item);
+    if ((dir > 0 ? q <= p : q >= p) || (visible && tm_hidden(b, q))) {
+      continue;
+    }
+    p = q;
+    n -= dir;
+  }
+  if (n && !mode) {
+    p = dir > 0 ? last : 0;
+  }
+  api_text_iter_set_offset(it, p);
+  return zx_bool(p != old && p < last);
+}
+
+static Value api_text_iter_forward_cursor_position(Value it) {
+  return tm_motion(it, 0, 1, 0);
+}
+
+static Value api_text_iter_forward_cursor_positions(Value it, double n) {
+  return tm_motion(it, 0, n, 0);
+}
+
+static Value api_text_iter_forward_visible_cursor_position(Value it) {
+  return tm_motion(it, 0, 1, 1);
+}
+
+static Value api_text_iter_forward_visible_cursor_positions(Value it, double n) {
+  return tm_motion(it, 0, n, 1);
+}
+
+static Value api_text_iter_backward_cursor_position(Value it) {
+  return tm_motion(it, 0, -1, 0);
+}
+
+static Value api_text_iter_backward_cursor_positions(Value it, double n) {
+  return tm_motion(it, 0, -n, 0);
+}
+
+static Value api_text_iter_backward_visible_cursor_position(Value it) {
+  return tm_motion(it, 0, -1, 1);
+}
+
+static Value api_text_iter_backward_visible_cursor_positions(Value it, double n) {
+  return tm_motion(it, 0, -n, 1);
+}
+
+static Value api_text_iter_starts_word(Value it) {
+  return tm_boundary(it, 1, -1);
+}
+
+static Value api_text_iter_ends_word(Value it) {
+  return tm_boundary(it, 1, 1);
+}
+
+static Value api_text_iter_inside_word(Value it) {
+  return tm_boundary(it, 1, 0);
+}
+
+static Value api_text_iter_forward_word_end(Value it) {
+  return tm_motion(it, 1, 1, 0);
+}
+
+static Value api_text_iter_forward_word_ends(Value it, double n) {
+  return tm_motion(it, 1, n, 0);
+}
+
+static Value api_text_iter_forward_visible_word_end(Value it) {
+  return tm_motion(it, 1, 1, 1);
+}
+
+static Value api_text_iter_forward_visible_word_ends(Value it, double n) {
+  return tm_motion(it, 1, n, 1);
+}
+
+static Value api_text_iter_backward_word_start(Value it) {
+  return tm_motion(it, 1, -1, 0);
+}
+
+static Value api_text_iter_backward_word_starts(Value it, double n) {
+  return tm_motion(it, 1, -n, 0);
+}
+
+static Value api_text_iter_backward_visible_word_start(Value it) {
+  return tm_motion(it, 1, -1, 1);
+}
+
+static Value api_text_iter_backward_visible_word_starts(Value it, double n) {
+  return tm_motion(it, 1, -n, 1);
+}
+
+static Value api_text_iter_starts_sentence(Value it) {
+  return tm_boundary(it, 2, -1);
+}
+
+static Value api_text_iter_ends_sentence(Value it) {
+  return tm_boundary(it, 2, 1);
+}
+
+static Value api_text_iter_inside_sentence(Value it) {
+  return tm_boundary(it, 2, 0);
+}
+
+static Value api_text_iter_forward_sentence_end(Value it) {
+  return tm_motion(it, 2, 1, 0);
+}
+
+static Value api_text_iter_forward_sentence_ends(Value it, double n) {
+  return tm_motion(it, 2, n, 0);
+}
+
+static Value api_text_iter_backward_sentence_start(Value it) {
+  return tm_motion(it, 2, -1, 0);
+}
+
+static Value api_text_iter_backward_sentence_starts(Value it, double n) {
+  return tm_motion(it, 2, -n, 0);
+}
+
+static Value api_text_buffer_backspace(Value b, Value it, Value interactive,
+                                       Value def) {
+  Value prev = api_text_iter_copy(it);
+  if (!zxv_truth(api_text_iter_backward_cursor_position(prev))) {
+    return zx_bool(0);
+  }
+  if (zxv_truth(interactive)) {
+    return api_text_buffer_delete_interactive(b, prev, it, def);
+  }
+  api_text_buffer_delete(b, prev, it);
+  return zx_bool(1);
+}
+
+static Value tm_find(Value it, Value fn, Value data, Value limit, int dir) {
+  int stop = zxv_truth(limit) ? api_text_iter_get_offset(limit)
+             : dir > 0 ? api_text_buffer_get_char_count(api_text_iter_get_buffer(it))
+                       : 0;
+  while (dir > 0 ? api_text_iter_get_offset(it) < stop
+                 : api_text_iter_get_offset(it) > stop) {
+    api_text_iter_forward_chars(it, dir);
+    if (zxv_truth(api_text_iter_is_end(it))) {
+      break;
+    }
+    if (zxv_truth(zx_call(fn, api_text_iter_get_char(it), data))) {
+      return zx_bool(1);
+    }
+  }
+  return zx_bool(0);
+}
+
+static Value api_text_iter_forward_find_char(Value it, Value fn, Value data,
+                                             Value limit) {
+  return tm_find(it, fn, data, limit, 1);
+}
+
+static Value api_text_iter_backward_find_char(Value it, Value fn, Value data,
+                                              Value limit) {
+  return tm_find(it, fn, data, limit, -1);
+}
+
+static Value tm_fold(Value text) {
+  Value transform = zx_import("ziran/text/standards.c", "transform");
+  return zx_call(transform, zx_call(transform, text, 4), 0);
+}
+
+static Value tm_search(Value it, Value needle, int flags, Value limit, int dir) {
+  Value b = api_text_iter_get_buffer(it), text = text_of(b);
+  int n = api_text_buffer_get_char_count(b), p = api_text_iter_get_offset(it),
+      stop = zxv_truth(limit) ? api_text_iter_get_offset(limit)
+             : dir > 0        ? n
+                              : 0,
+      lo = dir > 0 ? p : stop, hi = dir > 0 ? stop : p;
+  if (!zxv_length(needle)) {
+    int q = p + dir;
+    if (q <= lo || q >= hi) {
+      return zx_null();
+    }
+    return zx_props("start", api_text_buffer_get_iter_at_offset(b, q), "end",
+                    api_text_buffer_get_iter_at_offset(b, q));
+  }
+  if (flags & 4) {
+    needle = tm_fold(needle);
+  }
+  for (int x = dir > 0 ? lo : hi - 1; x >= lo && x < hi; x += dir) {
+    if ((flags & 1) && tm_hidden(b, x)) {
+      continue;
+    }
+    Value part = zx("");
+    for (int y = x; y < hi; y++) {
+      if ((flags & 1) && tm_hidden(b, y)) {
+        continue;
+      }
+      part = zx_join(part, character_slice(text, y, y + 1));
+      Value match = (flags & 4) ? tm_fold(part) : part;
+      if (zx_equal(match, needle)) {
+        return zx_props("start", api_text_buffer_get_iter_at_offset(b, x), "end",
+                        api_text_buffer_get_iter_at_offset(b, y + 1));
+      }
+      if (zxv_length(match) >= zxv_length(needle)) {
+        break;
+      }
+    }
+  }
+  return zx_null();
+}
+
+static Value api_text_iter_forward_search(Value it, Value needle, double flags,
+                                          Value limit) {
+  return tm_search(it, needle, flags, limit, 1);
+}
+
+static Value api_text_iter_backward_search(Value it, Value needle, double flags,
+                                           Value limit) {
+  return tm_search(it, needle, flags, limit, -1);
+}
