@@ -65,6 +65,26 @@ try:
         assert region(tree, 0, 0, 242, 75) == region(icon, 0, 0, 242, 75), 'independent selection'
         label = click(177, 46)
         assert region(label, 130, 37, 90, 20) != region(tree, 130, 37, 90, 20), "label selection"
+        def pointer(*args):
+            subprocess.run(['xdotool', *args], check=True)
+            return frame()
+        def blue(rgb, x, y):
+            pixel = region(rgb, x, y, 1, 1)
+            return pixel[2] > pixel[0] + 70
+        pointer('mousemove', '--window', window, '4', '4', 'mousedown', '1')
+        moving = pointer('mousemove', '--window', window, '190', '48')
+        drag = pointer('mouseup', '1')
+        assert blue(drag, 30, 42) and blue(drag, 140, 42), 'rubberband selection'
+        assert moving != drag, 'rubberband overlay'
+        pointer('windowfocus', window, 'key', 'Home')
+        right = pointer('key', 'Right')
+        assert not blue(right, 30, 42) and blue(right, 140, 42), 'right arrow'
+        both = pointer('key', 'shift+Left')
+        assert blue(both, 30, 42) and blue(both, 140, 42), 'extend selection'
+        scrolled = pointer('mousemove', '--window', window, '40', '40', 'click', '5')
+        assert region(scrolled, 0, 0, 242, 75) != region(both, 0, 0, 242, 75), 'scroll down'
+        top = pointer('click', '4')
+        assert region(top, 0, 0, 242, 75) == region(both, 0, 0, 242, 75), 'scroll back'
         print('GTK3 model-backed view painting and interaction passed')
         sys.exit(0)
     before = frame()

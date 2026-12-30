@@ -1,6 +1,16 @@
 #ifndef GTK3_PAINT_H
 #define GTK3_PAINT_H
 
+static Value position_css(double x, double y, double w, double h) {
+  return zx_join("position:absolute;box-sizing:border-box;overflow:hidden;white-space:"
+                 "nowrap;left:",
+                 zxv_to_string(zx(x)), "px;top:", zxv_to_string(zx(y)),
+                 "px;width:", zxv_to_string(zx(w)), "px;height:", zxv_to_string(zx(h)),
+                 "px;line-height:", zxv_to_string(zx(h)), "px;");
+}
+
+#include "navigation.h"
+
 // Event targets keep node identity across reorders. Ignore removed or rebound rows.
 static void cell_click(Value target, Value event) {
   Value v = zx_get(target, "view"), state = zx_get(target, "state"),
@@ -25,33 +35,11 @@ static void cell_click(Value target, Value event) {
   }
   int ctrl = zxv_truth(event) && zxv_truth(zx_get(event, "ctrlKey")),
       shift = zxv_truth(event) && zxv_truth(zx_get(event, "shiftKey"));
-  int anchor = metric(v, zx("anchor"));
+
   zx_set(v, "focusRow", state);
   zx_set(v, "focusColumn", column);
   zx_set(v, "focusCell", cell);
-  if (mode(v) != 0) {
-    int changed = 0;
-    int range = mode(v) == 3 && shift && valid(v, anchor);
-    int toggle = ctrl && (mode(v) == 1 || mode(v) == 3);
-    int on = !toggle || !zxv_truth(selected(v, i));
-    for (int j = 0; j < count(v); j++) {
-      int old = zxv_truth(selected(v, j));
-      int next = j == i ? on : (mode(v) == 3 && ctrl && old);
-      if (range && ((anchor <= j && j <= i) || (i <= j && j <= anchor))) {
-        next = 1;
-      }
-      if (old != next) {
-        changed = 1;
-        zx_set(row(v, j), "selected", next);
-      }
-    }
-    if (!range) {
-      zx_set(v, "anchor", i);
-    }
-    if (changed) {
-      selection_changed(v);
-    }
-  }
+  select_target(v, i, ctrl, shift);
   if (!valid(v, i) || !zx_equal(row(v, i), state)) {
     redraw(v);
     return;
@@ -76,14 +64,6 @@ static void header_click(Value c) {
     column_clicked(c);
     redraw(v);
   }
-}
-
-static Value position_css(double x, double y, double w, double h) {
-  return zx_join("position:absolute;box-sizing:border-box;overflow:hidden;white-space:"
-                 "nowrap;left:",
-                 zxv_to_string(zx(x)), "px;top:", zxv_to_string(zx(y)),
-                 "px;width:", zxv_to_string(zx(w)), "px;height:", zxv_to_string(zx(h)),
-                 "px;line-height:", zxv_to_string(zx(h)), "px;");
 }
 
 static Value cell_node(Value v, Value state, Value column, Value cell, Value area,
@@ -198,7 +178,7 @@ static void paint_icons(Value v, Value nodes) {
     across = larger(1, (int)((alloc_width(v) - 2 * margin + gap) / larger(1, pitch)));
   }
   zx_set(v, "across", across);
-  double y = margin + pad, scroll = metric(v, zx("scrollY"));
+  double y = margin + pad;
   int n = count(v);
   for (int first = 0; first < n; first += across) {
     Value heights = zx_array();
@@ -222,30 +202,50 @@ static void paint_icons(Value v, Value nodes) {
     for (int i = first; i < n && i < first + across; i++) {
       Value state = row(v, i), areas = zx_array();
       double x = margin + pad + (i - first) * pitch, top = y;
-      int visible = overlaps(x, top, width, total, metric(v, zx("scrollX")), scroll,
-                             alloc_width(v), alloc_height(v));
-      if (visible) {
-        mark_visible(v, i);
-        apply_cells(v, model, iter_for(model, zx_get(state, "node")), zx_bool(0),
-                    zx_bool(0));
-      }
       for (int j = 0; j < zxv_length(cells); j++) {
         Value cell = zx_get(cells, j);
         double h = zx_number(zx_get(heights, j));
         Value area = rect(x, top, width, h);
-        if (visible && !zxv_truth(zx_get(cell, "visible"))) {
-          zx_set(area, "width", 0);
-        }
         zx_set(area, "renderer", cell);
         zxv_append(areas, area);
-        if (visible && metric(area, zx("width")) > 0) {
-          zxv_append(nodes, cell_node(v, state, zx_null(), cell, area, 0));
-        }
         top += h;
       }
       zx_set(state, "cells", areas);
     }
     y += total + 2 * pad + metric(v, zx("rowGap"));
+  }
+  zx_set(v, "maxY",
+         larger(0, y - pad - metric(v, zx("rowGap")) + margin - alloc_height(v)));
+  zx_set(
+      v, "maxX",
+      larger(0, 2 * margin + (across < n ? across : n) * pitch - gap - alloc_width(v)));
+  scroll_by(v, 0, 0);
+  Value pending = zx_get(v, "pendingScroll");
+  if (zxv_truth(pending)) {
+    zx_set(v, "pendingScroll", zx_null());
+    int k = zxv_index(zx_get(v, "rows"), zx_get(pending, "state"), 0);
+    if (k >= 0) {
+      scroll_path(v, visible_path(v, k), zx_get(pending, "align"),
+                  metric(pending, zx("ry")), metric(pending, zx("rx")));
+    }
+  }
+  for (int i = 0; i < n; i++) {
+    Value state = row(v, i), areas = zx_get(state, "cells");
+    if (!row_overlaps(state, metric(v, zx("scrollX")), metric(v, zx("scrollY")),
+                      alloc_width(v), alloc_height(v))) {
+      continue;
+    }
+    mark_visible(v, i);
+    apply_cells(v, model, iter_for(model, zx_get(state, "node")), zx_bool(0),
+                zx_bool(0));
+    for (int j = 0; j < zxv_length(areas); j++) {
+      Value area = zx_get(areas, j), cell = zx_get(area, "renderer");
+      if (!zxv_truth(zx_get(cell, "visible"))) {
+        zx_set(area, "width", 0);
+      } else {
+        zxv_append(nodes, cell_node(v, state, zx_null(), cell, area, 0));
+      }
+    }
   }
 }
 
@@ -398,6 +398,7 @@ static Value paint_view(Value v, Value props) {
     paint_tree(v, nodes);
   } else {
     paint_icons(v, nodes);
+    grid_input(v, props, nodes);
   }
   return zx_element("div", props, nodes);
 }

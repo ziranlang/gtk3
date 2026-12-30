@@ -22,6 +22,14 @@ export declare function gtk_tree_view_get_activate_on_single_click(arg0: any): a
 
 export declare function gtk_icon_view_get_activate_on_single_click(arg0: any): any;
 
+export declare function gtk_icon_view_scroll_to_path(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number,
+  arg4: number
+): void;
+
 export declare function gtk_tree_view_set_activate_on_single_click(
   arg0: any,
   arg1: any

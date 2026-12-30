@@ -13,12 +13,13 @@ Value zx_view(void) {
         files = zx_call(GTK("gtk_list_store_newv"), 2, zx_list("string", "pixbuf"));
   Value image = zx_props("src", zx_call(zx_import("./picture.ts", "picture")), "width",
                          24, "height", 24);
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < 6; i++) {
     zx_call(GTK("gtk_list_store_insert_with_valuesv"), files, -1, zx_list(0, 1),
             zx_list(i ? zx("Bravo") : zx("Alpha"), image), 2);
   }
   Value icons = zx_call(GTK("gtk_icon_view_new_with_model"), files),
         tree = zx_call(GTK("gtk_tree_view_new_with_model"), files);
+  zx_call(GTK("gtk_icon_view_set_selection_mode"), icons, 3);
   zx_call(GTK("gtk_icon_view_set_columns"), icons, 2);
   zx_call(GTK("gtk_icon_view_set_pixbuf_column"), icons, 1);
   zx_call(GTK("gtk_icon_view_set_text_column"), icons, 0);

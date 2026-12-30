@@ -1421,6 +1421,8 @@ extern double gtk_icon_view_get_spacing(zx_value v);
 extern void gtk_icon_view_set_spacing(zx_value v, double x);
 extern void gtk_icon_view_set_activate_on_single_click(zx_value v, zx_value x);
 extern void gtk_tree_view_set_activate_on_single_click(zx_value v, zx_value x);
+extern void gtk_icon_view_scroll_to_path(zx_value v, zx_value path, zx_value align,
+                                         double ry, double rx);
 extern zx_value gtk_icon_view_get_activate_on_single_click(zx_value v);
 extern zx_value gtk_tree_view_get_activate_on_single_click(zx_value v);
 extern void gtk_cell_renderer_set_visible(zx_value v, zx_value x);
@@ -1707,7 +1709,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_tree_view_get_cursor", zxv_callback(cursor));
   zxv_export("gtk_tree_view_set_cursor", zxv_callback(tree_cursor));
   zxv_export("gtk_tree_view_set_cursor_on_cell", zxv_callback(set_cursor_cell));
-  zxv_export("gtk_icon_view_set_cursor", zxv_callback(icon_cursor));
+  zxv_export("gtk_icon_view_set_cursor", zxv_callback(focus_icon));
   zxv_export("gtk_icon_view_get_cursor", zxv_callback(cursor));
   zxv_export("GTK_TREE_VIEW_COLUMN_GROW_ONLY", zxv_number(0));
   zxv_export("GTK_TREE_VIEW_COLUMN_AUTOSIZE", zxv_number(1));
@@ -1842,6 +1844,7 @@ static void zx_module_init(void) {
              zxv_callback(renderer_set_singleClick));
   zxv_export("gtk_tree_view_set_activate_on_single_click",
              zxv_callback(renderer_set_singleClick));
+  zxv_export("gtk_icon_view_scroll_to_path", zxv_callback(scroll_path));
   zxv_export("gtk_icon_view_get_activate_on_single_click",
              zxv_callback(renderer_get_singleClick));
   zxv_export("gtk_tree_view_get_activate_on_single_click",

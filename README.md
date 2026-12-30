@@ -12,6 +12,12 @@ For a tree, append `gtk_tree_view_column_new_with_attributes("Name",gtk_cell_ren
 
 Render the allocated widget or its window before querying geometry. Painting replaces manual rectangles for configured views. An icon hit returns the renderer object in `cell`. Visible ranges return `{start,end}` or null. Each view keeps its own selection. Rendering uses vertical icon cells, a default item width of 100 pixels, estimated text sizes and uniform tree rows. Set explicit sizes when targeting other metrics. Run `python3 modules/gtk3/tests/window.py --views` in the SDK for the private display test.
 
+## File grid input
+
+With `GTK_SELECTION_MULTIPLE`, start a drag on the grid background to select intersecting renderer cells. Hold Ctrl to toggle against the selection at press time. Moving back over a cell restores its original state. Shift extends a selection over grid rows and columns. Arrow keys, Home, End and page keys move the cursor. Ctrl keeps selection independent of cursor movement. Enter activates the focused item.
+
+Use `gtk_icon_view_scroll_to_path(grid,path,use_align,row_align,col_align)` to reveal a file. With alignment enabled, 0, 0.5 and 1 place its padded allocation at the start, center and end of each axis, subject to the scroll limits. A request before first layout follows the row through reordering. The rendered grid also handles wheel input. Dragging past an edge scrolls on pointer motion. Continuous timed scrolling while stationary is outside this implementation.
+
 ## Manual geometry
 
 Create `gtk_icon_view_new()` or `gtk_tree_view_new()`. Supply each visible row in model order with `gtk3_append_row(view, [gtk3_rectangle(x,y,w,h), ...])`. The returned zero-based row index is its path. Use renderer allocations for icons and contiguous background rectangles for tree columns, in left-to-right order. Rebuild the rows when the layout changes.

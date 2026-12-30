@@ -23,6 +23,7 @@
       "columns.h",
       "layout.h",
       "cells.h",
+      "navigation.h",
       "paint.h",
       "render.h"
     ]
