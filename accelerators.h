@@ -441,6 +441,9 @@ static Value api_accel_group_find(Value group, Value fn, Value data) {
 
 static Value api_accel_group_activate(Value group, Value detail, Value object,
                                       double key, double mods) {
+  if (zxv_is_string(detail) && !zx_equal(detail, api_accelerator_name(key, mods))) {
+    return zx_bool(0);
+  }
   Value entries = api_accel_group_query(group, key, mods);
   for (int i = 0; i < zxv_length(entries); i++) {
     Value e = zx_get(entries, i);
@@ -656,11 +659,14 @@ static Value api_accel_label_get_accel(Value label) {
 
 static Value api_accel_label_refetch(Value label) {
   Value e = api_accel_label_get_accel(label), closure = zx_get(label, "accelClosure");
-  if (!metric(e, zx("key")) && zxv_truth(closure)) {
+  Value target = api_accel_label_get_accel_widget(label);
+  if (!metric(e, zx("key")) && (zxv_truth(closure) || zxv_truth(target))) {
     Value list = accel_connections();
     for (int i = 0; i < zxv_length(list); i++) {
       Value link = zx_get(list, i);
-      if (zx_equal(zx_get(link, "closure"), closure) &&
+      Value current = zx_get(link, "closure");
+      if ((zxv_truth(closure) ? zx_equal(current, closure)
+                              : zx_equal(zx_get(current, "accelWidget"), target)) &&
           ((int)metric(link, zx("flags")) & 1)) {
         e = link;
         break;
@@ -668,8 +674,10 @@ static Value api_accel_label_refetch(Value label) {
     }
   }
   Value text = api_accelerator_get_label(metric(e, zx("key")), metric(e, zx("mods")));
-  zx_set(label, "accelText", text);
-  invalidate_paint(label);
+  if (!zx_equal(zx_get(label, "accelText"), text)) {
+    zx_set(label, "accelText", text);
+    invalidate_paint(label);
+  }
   return zx_bool(0);
 }
 
@@ -681,6 +689,12 @@ static void api_accel_label_set_accel(Value label, double key, double mods) {
 static void api_accel_label_set_accel_closure(Value label, Value closure) {
   zx_set(label, "accelClosure", closure);
   api_accel_label_refetch(label);
+}
+
+static void accel_measure_label(Value label) {
+  api_accel_label_refetch(label);
+  Value text = zx_get(label, "accelText");
+  zx_set(label, "accelStringWidth", leaf_size(zx_props("text", text), 0));
 }
 
 static double api_accel_label_get_accel_width(Value label) {
@@ -1062,4 +1076,104 @@ static Value api_bindings_activate_event(Value object, Value event) {
     mods |= 1u << 30;
   }
   return api_bindings_activate(object, metric(event, zx("keyval")), mods);
+}
+
+// GTK 3 retains the deprecated RC path API, but does not use these patterns
+// in key matching (Gtk-3.0.gir, gtk_binding_set_add_path).
+static void api_binding_set_add_path(Value set, double type, Value pattern,
+                                     double priority) {
+  Value paths = member_list(set, zx("paths"));
+  for (int i = 0; i < zxv_length(paths); i++) {
+    Value p = zx_get(paths, i);
+    if (metric(p, zx("type")) == type && zx_equal(zx_get(p, "pattern"), pattern)) {
+      zx_set(p, "priority", larger(metric(p, zx("priority")), priority));
+      return;
+    }
+  }
+  zxv_append(paths, zx_props("type", type, "pattern", pattern, "priority", priority));
+}
+
+// Return the expected GTokenType on malformed GTK binding descriptions.
+static int binding_parse(Value set, char *p) {
+  p = accel_space(p);
+  int unbind = !strncmp(p, "unbind", 6);
+  if (!unbind && strncmp(p, "bind", 4)) {
+    return 266;
+  }
+  Value text;
+  p = accel_quoted(p + (unbind ? 6 : 4), &text);
+  if (!p) {
+    return 264;
+  }
+  Value accel = api_accelerator_parse(text);
+  double key = metric(accel, zx("key")), mods = metric(accel, zx("mods"));
+  if (!key) {
+    return 264;
+  }
+  if (unbind) {
+    api_binding_entry_skip(set, key, mods);
+    return 256;
+  }
+  p = accel_space(p);
+  if (*p != '{') {
+    return '{';
+  }
+  p = accel_space(p + 1);
+  Value actions = zx_array();
+  while (*p != '}') {
+    Value signal, args = zx_array();
+    p = accel_quoted(p, &signal);
+    if (!p) {
+      return 264;
+    }
+    p = accel_space(p);
+    if (*p != '(') {
+      return '(';
+    }
+    p = accel_space(p + 1);
+    while (*p != ')') {
+      Value arg;
+      if (*p == '"') {
+        p = accel_quoted(p, &arg);
+        if (!p) {
+          return 264;
+        }
+      } else {
+        char *start = p;
+        while (*p && *p != ',' && *p != ')' && *p != ' ' && *p != '\n' && *p != '\t') {
+          p++;
+        }
+        if (p == start) {
+          return ')';
+        }
+        char end = *p;
+        *p = 0;
+        arg = zxv_string(start);
+        if ((*start >= '0' && *start <= '9') || *start == '-') {
+          arg = zx(zx_number(arg));
+        } else if (zx_equal(arg, "true") || zx_equal(arg, "false")) {
+          arg = zx_bool(zx_equal(arg, "true"));
+        }
+        *p = end;
+      }
+      zxv_append(args, arg);
+      p = accel_space(p);
+      if (*p == ',') {
+        p = accel_space(p + 1);
+      } else if (*p != ')') {
+        return ')';
+      }
+    }
+    zxv_append(actions, zx_props("signal", signal, "args", args));
+    p = accel_space(p + 1);
+  }
+  zx_set(zx_get(set, "entries"), api_accelerator_name(key, mods), actions);
+  return 256;
+}
+
+static double api_binding_entry_add_signal_from_string(Value set, Value description) {
+  char *s = zxv_utf8(description);
+  int token = binding_parse(set, s);
+  free(s);
+  return token;
 }

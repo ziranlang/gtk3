@@ -1,3 +1,4 @@
+import { open_map, rewind_map, close_map } from "./accelerators-fd.c";
 import * as g from "ziran/gtk3/view";
 import { print } from "ziran";
 
@@ -189,4 +190,40 @@ export function main() {
     count
   );
   print(result.join("|"));
+  g.gtk_widget_show(l);
+  g.gtk_widget_get_preferred_width(l);
+  const parsed = [
+    g.gtk_accel_label_get_accel_width(l) > 0 ? 1 : 0,
+    g.gtk_binding_entry_add_signal_from_string(
+      set,
+      'bind "<Control>g" { "activate" () }'
+    ),
+    g.gtk_binding_set_activate(set, 103, 4, entry) ? 1 : 0
+  ];
+  g.gtk_binding_set_add_path(set, 2, "GtkEntry", 8);
+  parsed.push(
+    g.gtk_bindings_activate(entry, 103, 4) ? 1 : 0,
+    g.gtk_binding_entry_add_signal_from_string(set, 'unbind "<Control>g"'),
+    g.gtk_binding_set_activate(set, 103, 4, entry) ? 1 : 0
+  );
+  print(parsed.join("|"));
+  const fd = open_map();
+  g.gtk_accel_map_save_fd(fd);
+  g.gtk_accel_map_change_entry(p, 98, 0, true);
+  const offset = rewind_map(fd);
+  g.gtk_accel_map_load_fd(fd);
+  print([offset, g.gtk_accel_map_lookup_entry(p).key, close_map(fd)].join("|"));
+  g.gtk_accel_group_connect_by_path(group, p, () => true);
+  g.gtk_accel_group_connect_by_path(group, q, () => true);
+  const collision = [
+    g.gtk_accel_map_change_entry(p, 98, 4, false) ? 1 : 0,
+    g.gtk_accel_map_change_entry(p, 98, 4, true) ? 1 : 0
+  ];
+  const other = g.gtk_accel_map_lookup_entry(q);
+  collision.push(
+    other.key,
+    other.mods,
+    g.gtk_accel_group_activate(group, "<Primary>d", w, 98, 4) ? 1 : 0
+  );
+  print(collision.join("|"));
 }

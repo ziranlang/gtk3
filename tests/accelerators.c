@@ -1,3 +1,5 @@
+#include <fcntl.h>
+#include <unistd.h>
 #include <gtk/gtk.h>
 #include <stdio.h>
 
@@ -171,5 +173,35 @@ int main(int argc, char **argv) {
   printf("%d|", gtk_bindings_activate(G_OBJECT(entry), GDK_KEY_F5, 0));
   printf("%d|", gtk_bindings_activate(G_OBJECT(entry), GDK_KEY_Return, 0));
   printf("%d|%d\n", gtk_bindings_activate(G_OBJECT(entry), GDK_KEY_F7, 0), count);
+  gtk_widget_show(GTK_WIDGET(l));
+  gint minimum, natural;
+  gtk_widget_get_preferred_width(GTK_WIDGET(l), &minimum, &natural);
+  printf("%d|", gtk_accel_label_get_accel_width(l) > 0);
+  printf("%d|", gtk_binding_entry_add_signal_from_string(
+                    set, "bind \"<Control>g\" { \"activate\" () }"));
+  printf("%d|", gtk_binding_set_activate(set, GDK_KEY_g, 4, G_OBJECT(entry)));
+  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+  gtk_binding_set_add_path(set, GTK_PATH_CLASS, "GtkEntry", GTK_PATH_PRIO_APPLICATION);
+  G_GNUC_END_IGNORE_DEPRECATIONS
+  printf("%d|", gtk_bindings_activate(G_OBJECT(entry), GDK_KEY_g, 4));
+  printf("%d|", gtk_binding_entry_add_signal_from_string(set, "unbind \"<Control>g\""));
+  printf("%d\n", gtk_binding_set_activate(set, GDK_KEY_g, 4, G_OBJECT(entry)));
+  int fd = open(argv[1], O_RDWR | O_TRUNC);
+  gtk_accel_map_save_fd(fd);
+  gtk_accel_map_change_entry(p, 98, 0, TRUE);
+  printf("%ld|", (long)lseek(fd, 0, SEEK_SET));
+  gtk_accel_map_load_fd(fd);
+  gtk_accel_map_lookup_entry(p, &e);
+  printf("%u|%d\n", e.accel_key, close(fd));
+  gtk_accel_group_connect_by_path(
+      g, p, g_cclosure_new(G_CALLBACK(activate), GUINT_TO_POINTER(98), NULL));
+  gtk_accel_group_connect_by_path(
+      g, q, g_cclosure_new(G_CALLBACK(activate), GUINT_TO_POINTER(98), NULL));
+  printf("%d|", gtk_accel_map_change_entry(p, 98, 4, FALSE));
+  printf("%d|", gtk_accel_map_change_entry(p, 98, 4, TRUE));
+  gtk_accel_map_lookup_entry(q, &e);
+  printf("%u|%u|", e.accel_key, e.accel_mods);
+  printf("%d\n", gtk_accel_group_activate(g, g_quark_from_string("<Primary>d"),
+                                          G_OBJECT(w), 98, 4));
   return 0;
 }
