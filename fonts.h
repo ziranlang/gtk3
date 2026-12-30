@@ -97,6 +97,26 @@ static int font_button(Value v) {
   return zx_equal(zx_get(v, "gtkClass"), "GtkFontButton");
 }
 
+// GTK refilters the face model when the callback or map changes. A filtered
+// selection retains its family and face but has no visible description.
+static void font_refilter(Value v) {
+  Value fn = zx_get(v, "fontFilter"), visible = zx_null();
+  if (zxv_truth(fn) && !font_button(v)) {
+    Value families = font_catalog(v);
+    visible = zx_array();
+    for (int i = 0; i < zxv_length(families); i++) {
+      Value family = zx_get(families, i), faces = zx_get(family, "faces");
+      for (int j = 0; j < zxv_length(faces); j++) {
+        Value face = zx_get(faces, j);
+        if (zxv_truth(zx_call(fn, family, face, zx_get(v, "fontData")))) {
+          zxv_append(visible, face);
+        }
+      }
+    }
+  }
+  zx_set(v, "visibleFaces", visible);
+}
+
 static void font_resolve(Value v, Value d) {
   Value family = font_find(font_catalog(v), zx_get(d, "family"));
   Value face =
@@ -104,11 +124,10 @@ static void font_resolve(Value v, Value d) {
   zx_set(v, "fontFamily", zxv_truth(face) ? family : zx_null());
   zx_set(v, "fontFace", face);
   zx_set(v, "gtk_font_desc", d);
-  Value fn = zx_get(v, "fontFilter");
+  Value faces = zx_get(v, "visibleFaces");
   int visible =
       font_button(v) ||
-      (zxv_truth(face) &&
-       (!zxv_truth(fn) || zxv_truth(zx_call(fn, family, face, zx_get(v, "fontData")))));
+      (zxv_truth(face) && (!zxv_is_array(faces) || zxv_index(faces, face, 0) >= 0));
   zx_set(v, "gtk_font", visible ? font_name(d) : zx_null());
   if (font_button(v)) {
     zx_set(v, "gtk_font_name", font_name(d));
@@ -160,6 +179,7 @@ static void api_font_chooser_set_font(Value v, Value name) {
 static void api_font_chooser_set_font_map(Value v, Value map) {
   Value d = font_current(v);
   zx_set(v, "gtk_font_map", map);
+  font_refilter(v);
   font_resolve(v, d);
 }
 
@@ -204,6 +224,7 @@ static void api_font_chooser_set_filter_func(Value v, Value fn, Value data,
   zx_set(v, "fontFilter", fn);
   zx_set(v, "fontData", data);
   zx_set(v, "fontDestroy", destroy);
+  font_refilter(v);
   font_resolve(v, d);
 }
 
@@ -215,14 +236,15 @@ static Value font_child(Value v, Value key, Value child) {
 
 static void font_rows(Value list, Value items, Value selected_item) {
   Value m = view_model(list);
-  store_clear(m);
-  for (int i = 0; i < zxv_length(items); i++) {
-    Value item = zx_get(items, i);
-    list_insert_values(m, -1, zx_list(0, 1), zx_list(item, zx_get(item, "name")), 2);
-    if (zx_equal(selected_item, item)) {
-      select_bound(list, zx_list(i));
+  if (!zx_equal(zx_get(list, "fontItems"), items)) {
+    zx_set(list, "fontItems", items);
+    store_clear(m);
+    for (int i = 0; i < zxv_length(items); i++) {
+      Value item = zx_get(items, i);
+      list_insert_values(m, -1, zx_list(0, 1), zx_list(item, zx_get(item, "name")), 2);
     }
   }
+  select_bound(list, zx_list(zxv_index(items, selected_item, 0)));
 }
 
 static void font_select(Value v, Value name) {
@@ -237,6 +259,7 @@ static void font_select(Value v, Value name) {
     zx_set(d, "weight", 400);
     zx_set(d, "style", 0);
   }
+  zx_set(v, "updatingFont", 1);
   zx_set(d, "family", zx_get(family, "name"));
   zx_set(d, "absolute", zx_bool(0));
   zx_set(v, "fontFamily", family);
@@ -250,23 +273,56 @@ static void font_select(Value v, Value name) {
   Value list = zx_get(v, "fontSizes"), m = view_model(list);
   Value sizes = zx_list(6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26,
                         28, 32, 36, 40, 48, 56, 64, 72);
-  store_clear(m);
-  for (int i = 0; i < zxv_length(sizes); i++) {
-    Value n = zx_get(sizes, i);
-    list_insert_values(m, -1, zx_list(0), zx_list(n), 1);
-    if (zx_number(n) * 1024 == size) {
-      select_bound(list, zx_list(i));
+  if (!zxv_truth(zx_get(list, "fontItems"))) {
+    zx_set(list, "fontItems", sizes);
+    for (int i = 0; i < zxv_length(sizes); i++) {
+      list_insert_values(m, -1, zx_list(0), zx_list(zx_get(sizes, i)), 1);
     }
   }
+  int index = zxv_index(sizes, zx(size / 1024), 0);
+  if (index >= 0) {
+    select_bound(list, zx_list(index));
+  } else {
+    unselect_all(list);
+  }
+  zx_set(v, "updatingFont", 0);
+}
+
+static void font_list_changed(Value list, Value v) {
+  if (zxv_truth(zx_get(v, "updatingFont"))) {
+    return;
+  }
+  Value it = get_selected(list);
+  if (!zxv_truth(it)) {
+    return;
+  }
+  Value item = model_value(view_model(list), it, 0),
+        d = font_parse(api_font_selection_get_font_name(v), 0);
+  if (zx_equal(list, zx_get(v, "fontSizes"))) {
+    zx_set(d, "size", zx_number(item) * 1024);
+  } else if (zx_equal(list, zx_get(v, "fontFaces"))) {
+    zx_set(d, "weight", zx_get(item, "weight"));
+    zx_set(d, "style", zx_get(item, "style"));
+  } else {
+    zx_set(d, "family", zx_get(item, "name"));
+  }
+  font_select(v, font_name(d));
+}
+
+static void font_list(Value v, Value key, int size) {
+  Value list = tree_with_model(size ? list_new(1, zx_list("int"))
+                                    : list_new(2, zx_list("object", "string")));
+  font_child(v, key, list);
+  api_tree_view_insert_column_with_attributes(list, -1, zx(""), text_cell(), zx("text"),
+                                              size ? 0 : 1);
+  signal_connect(list, zx("changed"), zxv_callback(font_list_changed), v);
 }
 
 static void font_children(Value v) {
   if (!zxv_truth(zx_get(v, "fontSizes"))) {
-    font_child(v, zx("fontFamilies"),
-               tree_with_model(list_new(2, zx_list("object", "string"))));
-    font_child(v, zx("fontFaces"),
-               tree_with_model(list_new(2, zx_list("object", "string"))));
-    font_child(v, zx("fontSizes"), tree_with_model(list_new(1, zx_list("int"))));
+    font_list(v, zx("fontFamilies"), 0);
+    font_list(v, zx("fontFaces"), 0);
+    font_list(v, zx("fontSizes"), 1);
     font_child(v, zx("fontSizeEntry"), entry_new());
     Value entry = font_child(v, zx("fontPreview"), entry_new());
     set_text(entry, zx("abcdefghijk ABCDEFGHIJK"));

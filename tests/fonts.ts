@@ -65,6 +65,15 @@ export function main() {
   print(g.gtk_font_selection_dialog_get_font_name(d), g.gtk_entry_get_text(e));
   g.gtk_entry_set_text(e, "Edited");
   print(g.gtk_font_selection_dialog_get_preview_text(d));
+  g.gtk_tree_selection_select_path(
+    g.gtk_tree_view_get_selection(g.gtk_font_selection_get_size_list(s)),
+    [7]
+  );
+  g.gtk_tree_selection_select_path(
+    g.gtk_tree_view_get_selection(g.gtk_font_selection_get_face_list(s)),
+    [1]
+  );
+  selection(s);
   const w = g.gtk_font_chooser_widget_new();
   chooser(w);
   g.gtk_font_chooser_set_font(w, "Serif Bold 14.5");

@@ -63,6 +63,17 @@ int main(int argc, char **argv) {
   printf("%s %s\n", gtk_font_selection_dialog_get_font_name(d), gtk_entry_get_text(e));
   gtk_entry_set_text(e, "Edited");
   printf("%s\n", gtk_font_selection_dialog_get_preview_text(d));
+  GtkTreePath *path = gtk_tree_path_new_from_indices(7, -1);
+  gtk_tree_selection_select_path(
+      gtk_tree_view_get_selection(GTK_TREE_VIEW(gtk_font_selection_get_size_list(s))),
+      path);
+  gtk_tree_path_free(path);
+  path = gtk_tree_path_new_from_indices(1, -1);
+  gtk_tree_selection_select_path(
+      gtk_tree_view_get_selection(GTK_TREE_VIEW(gtk_font_selection_get_face_list(s))),
+      path);
+  gtk_tree_path_free(path);
+  selection(s);
   GtkFontChooser *w = GTK_FONT_CHOOSER(gtk_font_chooser_widget_new());
   chooser(w);
   gtk_font_chooser_set_font(w, "Serif Bold 14.5");
