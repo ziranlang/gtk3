@@ -1213,3 +1213,132 @@ export declare function gtk3_cell_renderer_text_set_editable(
   arg0: any,
   arg1: any
 ): void;
+
+export declare function atk_selection_select_all_selection(arg0: any): any;
+
+export declare function atk_selection_clear_selection(arg0: any): any;
+
+export declare function atk_selection_remove_selection(arg0: any, arg1: number): any;
+
+export declare function atk_selection_add_selection(arg0: any, arg1: number): any;
+
+export declare function atk_selection_is_child_selected(arg0: any, arg1: number): any;
+
+export declare function atk_selection_ref_selection(arg0: any, arg1: number): any;
+
+export declare function atk_selection_get_selection_count(arg0: any): number;
+
+export declare function atk_table_remove_row_selection(arg0: any, arg1: number): any;
+
+export declare function atk_table_add_row_selection(arg0: any, arg1: number): any;
+
+export declare function atk_table_is_row_selected(arg0: any, arg1: number): any;
+
+export declare function atk_table_get_column_header(arg0: any, arg1: number): any;
+
+export declare function atk_table_ref_at(arg0: any, arg1: number, arg2: number): any;
+
+export declare function atk_table_get_column_at_index(arg0: any, arg1: number): number;
+
+export declare function atk_table_get_row_at_index(arg0: any, arg1: number): number;
+
+export declare function atk_table_get_index_at(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): number;
+
+export declare function atk_table_get_n_columns(arg0: any): number;
+
+export declare function atk_table_get_n_rows(arg0: any): number;
+
+export declare function atk_relation_get_relation_type(arg0: any): number;
+
+export declare function atk_relation_get_target(arg0: any): any;
+
+export declare function atk_relation_set_contains(arg0: any, arg1: number): any;
+
+export declare function atk_relation_set_get_relation_by_type(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function atk_relation_set_get_relation(arg0: any, arg1: number): any;
+
+export declare function atk_relation_set_get_n_relations(arg0: any): number;
+
+export declare function atk_text_get_character_count(arg0: any): number;
+
+export declare function atk_text_get_text(arg0: any, arg1: number, arg2: number): any;
+
+export declare function atk_state_set_contains_state(arg0: any, arg1: number): any;
+
+export declare function atk_object_ref_relation_set(arg0: any): any;
+
+export declare function atk_object_ref_state_set(arg0: any): any;
+
+export declare function atk_object_ref_accessible_child(arg0: any, arg1: number): any;
+
+export declare function atk_object_get_n_accessible_children(arg0: any): number;
+
+export declare function atk_object_get_index_in_parent(arg0: any): number;
+
+export declare function atk_object_get_parent(arg0: any): any;
+
+export declare function atk_object_set_role(arg0: any, arg1: number): void;
+
+export declare function atk_object_get_role(arg0: any): number;
+
+export declare function atk_object_set_description(arg0: any, arg1: any): void;
+
+export declare function atk_object_get_description(arg0: any): any;
+
+export declare function atk_object_set_name(arg0: any, arg1: any): void;
+
+export declare function atk_object_get_name(arg0: any): any;
+
+export declare function gtk_label_get_mnemonic_widget(arg0: any): any;
+
+export declare function gtk_label_set_mnemonic_widget(arg0: any, arg1: any): void;
+
+export declare function gtk_accessible_get_widget(arg0: any): any;
+
+export declare function gtk_widget_get_accessible(arg0: any): any;
+
+export declare const ATK_RELATION_NODE_PARENT_OF: number;
+export declare const ATK_RELATION_NODE_CHILD_OF: number;
+export declare const ATK_RELATION_LABELLED_BY: number;
+export declare const ATK_RELATION_LABEL_FOR: number;
+export declare const ATK_STATE_MANAGES_DESCENDANTS: number;
+export declare const ATK_STATE_VISIBLE: number;
+export declare const ATK_STATE_VERTICAL: number;
+export declare const ATK_STATE_TRANSIENT: number;
+export declare const ATK_STATE_SINGLE_LINE: number;
+export declare const ATK_STATE_SHOWING: number;
+export declare const ATK_STATE_SENSITIVE: number;
+export declare const ATK_STATE_SELECTED: number;
+export declare const ATK_STATE_SELECTABLE: number;
+export declare const ATK_STATE_RESIZABLE: number;
+export declare const ATK_STATE_MULTI_LINE: number;
+export declare const ATK_STATE_HORIZONTAL: number;
+export declare const ATK_STATE_FOCUSED: number;
+export declare const ATK_STATE_FOCUSABLE: number;
+export declare const ATK_STATE_EXPANDED: number;
+export declare const ATK_STATE_EXPANDABLE: number;
+export declare const ATK_STATE_ENABLED: number;
+export declare const ATK_STATE_EDITABLE: number;
+export declare const ATK_STATE_DEFUNCT: number;
+export declare const ATK_STATE_CHECKED: number;
+export declare const ATK_ROLE_TREE_TABLE: number;
+export declare const ATK_ROLE_TOGGLE_BUTTON: number;
+export declare const ATK_ROLE_TEXT: number;
+export declare const ATK_ROLE_TABLE_COLUMN_HEADER: number;
+export declare const ATK_ROLE_TABLE_CELL: number;
+export declare const ATK_ROLE_TABLE: number;
+export declare const ATK_ROLE_PUSH_BUTTON: number;
+export declare const ATK_ROLE_LAYERED_PANE: number;
+export declare const ATK_ROLE_LABEL: number;
+export declare const ATK_ROLE_ICON: number;
+export declare const ATK_ROLE_FRAME: number;
+export declare const ATK_ROLE_FILLER: number;
+export declare const ATK_ROLE_DRAWING_AREA: number;

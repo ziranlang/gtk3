@@ -12,6 +12,14 @@ For a tree, append `gtk_tree_view_column_new_with_attributes("Name",gtk_cell_ren
 
 Render the allocated widget or its window before querying geometry. Painting replaces manual rectangles for configured views. An icon hit returns the renderer object in `cell`. Visible ranges return `{start,end}` or null. Each view keeps its own selection. Rendering uses vertical icon cells, a default item width of 100 pixels, estimated text sizes and uniform tree rows. Set explicit sizes when targeting other metrics. Run `python3 modules/gtk3/tests/window.py --views` in the SDK for the private display test.
 
+## Accessibility
+
+Use `gtk_widget_get_accessible(widget)` to traverse the widget tree with `atk_object_ref_accessible_child`. Icon children expose their captions through `atk_text_get_text(icon,0,-1)`. A tree lists visible column headers first, followed by cells in row order. `atk_table_ref_at(view,row,column)` addresses a cell directly. Keep a reference across model reorders and check `ATK_STATE_DEFUNCT` after deletion. Query a fresh state or relation set after changes.
+
+`atk_selection_ref_selection` indexes selected children. `atk_selection_add_selection` takes a child index. Use `atk_table_add_row_selection` for multi-column trees. Connect `selection-changed` on the accessible view to follow selection changes.
+
+ZX receives roles, names, descriptions, label references and selection on painted controls. The module implements a subset of ATK in portable values. Platform screen reader integration depends on the ZX host.
+
 ## File grid input
 
 With `GTK_SELECTION_MULTIPLE`, start a drag on the grid background to select intersecting renderer cells. Hold Ctrl to toggle against the selection at press time. Moving back over a cell restores its original state. Shift extends a selection over grid rows and columns. Arrow keys, Home, End and page keys move the cursor. Ctrl keeps selection independent of cursor movement. Enter activates the focused item.

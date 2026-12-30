@@ -20,11 +20,17 @@ static void invalidate_paint(Value v) {
 
 // Only views with live callbacks need immediate deletion notifications.
 static void watch_deletions(Value v, int attach) {
+  Value owner = zx_get(v, "widget");
+  if (zxv_truth(owner) && zx_equal(zx_get(owner, "accessible"), v)) {
+    v = owner;
+  }
   if (!zxv_truth(zx_get(v, "rows"))) {
     return;
   }
   Value model = zx_get(v, "model"), handlers = zx_get(v, "handlers");
-  if (!zxv_truth(model) || !zxv_truth(handlers)) {
+  Value a = zx_get(v, "accessible");
+  Value listeners = zxv_truth(a) ? zx_get(a, "handlers") : zx_null();
+  if (!zxv_truth(model) || (!zxv_truth(handlers) && !zxv_truth(listeners))) {
     return;
   }
   Value views = zx_get(model, "observers");
@@ -33,7 +39,8 @@ static void watch_deletions(Value v, int attach) {
     zx_set(model, "observers", views);
   }
   int i = zxv_index(views, v, 0);
-  if (attach && zxv_length(handlers)) {
+  if (attach && ((zxv_truth(handlers) && zxv_length(handlers)) ||
+                 (zxv_truth(listeners) && zxv_length(listeners)))) {
     if (i < 0) {
       zxv_append(views, v);
     }
@@ -150,6 +157,10 @@ static void emit_signal(Value instance, Value name) {
 }
 
 static void selection_changed(Value v) {
+  Value a = zx_get(v, "accessible");
+  if (zxv_truth(a)) {
+    emit_signal(a, zx("selection-changed"));
+  }
   invalidate_paint(v);
   emit_signal(v,
               zxv_truth(zx_get(v, "tree")) ? zx("changed") : zx("selection-changed"));

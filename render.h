@@ -52,6 +52,7 @@ static Value render_node(Value v, double left, double top) {
       "px;height:", zxv_to_string(zx(alloc_height(v))),
       "px;font-size:14px;opacity:", zxv_to_string(zx(opacity(v))), ";");
   Value props = zx_object();
+  widget_semantics(v, props);
   if (zxv_truth(is_sensitive(v))) {
     style = zx_join(style, "color:#2e3436;");
   } else {

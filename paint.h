@@ -105,6 +105,7 @@ static Value cell_node(Value v, Value state, Value column, Value cell, Value are
     }
     return zx_element("input", props, kids);
   }
+  item_semantics(v, state, column, cell, disclosure, props);
   Value target = zx_props("view", v, "state", state, "cell", cell, "column", column,
                           "expander", disclosure);
   zx_set(props, "tabIndex", -1);
@@ -407,7 +408,8 @@ static void paint_tree(Value v, Value nodes) {
       Value style = zx_join(position_css(column_offset(c), 0, column_width(c), head),
                             "background-color:#eeeeec;color:#2e3436;font-weight:bold;"
                             "padding-left:5px;border-bottom:1px solid #b6b6b3;");
-      Value props = zx_props("style", style, "onClick", zx_bind(header_click, c));
+      Value props = zx_props("style", style, "onClick", zx_bind(header_click, c),
+                             "role", "columnheader", "aria-label", col_get_title(c));
       zxv_append(nodes, zx_element("div", props, zx_list(col_get_title(c))));
     }
   }
@@ -415,13 +417,8 @@ static void paint_tree(Value v, Value nodes) {
 
 static Value paint_view(Value v, Value props) {
   Value nodes = zx_array();
-  if (!zxv_truth(zx_get(v, "viewId"))) {
-    Value root = top_level(v);
-    double serial = metric(root, zx("viewSerial")) + 1;
-    zx_set(root, "viewSerial", serial);
-    zx_set(v, "viewId", zx_join("gtk3-view-", zxv_to_string(zx(serial))));
-  }
-  zx_set(props, "id", zx_get(v, "viewId"));
+  zx_set(v, "viewId", semantic_id(v));
+  zx_set(v, "activeDescendant", zx_null());
   zx_set(props, "style",
          zx_join(zx_get(props, "style"), "overflow:hidden;background-color:#ffffff;"));
   zx_set(v, "firstVisible", -1);
@@ -440,6 +437,9 @@ static Value paint_view(Value v, Value props) {
   } else {
     paint_icons(v, nodes);
     grid_input(v, props, nodes);
+  }
+  if (zxv_truth(zx_get(v, "activeDescendant"))) {
+    zx_set(props, "aria-activedescendant", zx_get(v, "activeDescendant"));
   }
   return zx_element("div", props, nodes);
 }
