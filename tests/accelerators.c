@@ -1,6 +1,11 @@
 #include <gtk/gtk.h>
 #include <stdio.h>
 
+static void count_activation(GtkEntry *entry, gpointer data) {
+  (void)entry;
+  (*(int *)data)++;
+}
+
 static gboolean activate(GtkAccelGroup *group, GObject *obj, guint key,
                          GdkModifierType mods, gpointer data) {
   return GTK_IS_ACCEL_GROUP(group) && GTK_IS_WINDOW(obj) &&
@@ -143,5 +148,28 @@ int main(int argc, char **argv) {
   gtk_accel_map_load(argv[1]);
   gtk_accel_map_lookup_entry(p, &e);
   printf("%u|%u\n", e.accel_key, e.accel_mods);
+  GtkWidget *entry = gtk_entry_new();
+  int count = 0;
+  g_signal_connect(entry, "activate", G_CALLBACK(count_activation), &count);
+  GtkBindingSet *set = gtk_binding_set_new("TestKeys");
+  printf("%d|", gtk_binding_set_find("TestKeys") == set);
+  gtk_binding_entry_add_signal(set, GDK_KEY_f, GDK_CONTROL_MASK, "activate", 0);
+  printf("%d|",
+         gtk_binding_set_activate(set, GDK_KEY_f, GDK_CONTROL_MASK, G_OBJECT(entry)));
+  gtk_binding_entry_remove(set, GDK_KEY_f, GDK_CONTROL_MASK);
+  printf("%d|",
+         gtk_binding_set_activate(set, GDK_KEY_f, GDK_CONTROL_MASK, G_OBJECT(entry)));
+  GtkBindingSet *cls = gtk_binding_set_by_class(G_OBJECT_GET_CLASS(entry));
+  gtk_binding_entry_add_signall(cls, GDK_KEY_F5, 0, "activate", NULL);
+  printf("%d|", gtk_bindings_activate(G_OBJECT(entry), GDK_KEY_F5, 0));
+  GdkEventKey event = {0};
+  event.type = GDK_KEY_PRESS;
+  event.keyval = GDK_KEY_F5;
+  event.hardware_keycode = 71;
+  printf("%d|", gtk_bindings_activate_event(G_OBJECT(entry), &event));
+  gtk_binding_entry_skip(cls, GDK_KEY_F5, 0);
+  printf("%d|", gtk_bindings_activate(G_OBJECT(entry), GDK_KEY_F5, 0));
+  printf("%d|", gtk_bindings_activate(G_OBJECT(entry), GDK_KEY_Return, 0));
+  printf("%d|%d\n", gtk_bindings_activate(G_OBJECT(entry), GDK_KEY_F7, 0), count);
   return 0;
 }

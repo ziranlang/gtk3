@@ -152,4 +152,41 @@ export function main() {
   g.gtk_accel_map_load("accelerators.map");
   const restored = g.gtk_accel_map_lookup_entry(p);
   print([first.key, first.mods, restored.key, restored.mods].join("|"));
+  const entry = g.gtk_entry_new();
+  let count = 0;
+  g.g_signal_connect(
+    entry,
+    "activate",
+    () => {
+      count++;
+    },
+    null
+  );
+  const set = g.gtk_binding_set_new("TestKeys");
+  const result = [g.gtk_binding_set_find("TestKeys") === set ? 1 : 0];
+  g.gtk_binding_entry_add_signal(set, 102, 4, "activate", []);
+  result.push(g.gtk_binding_set_activate(set, 102, 4, entry) ? 1 : 0);
+  g.gtk_binding_entry_remove(set, 102, 4);
+  result.push(g.gtk_binding_set_activate(set, 102, 4, entry) ? 1 : 0);
+  const cls = g.gtk_binding_set_by_class(entry);
+  g.gtk_binding_entry_add_signall(cls, 65474, 0, "activate", null);
+  result.push(
+    g.gtk_bindings_activate(entry, 65474, 0) ? 1 : 0,
+    g.gtk_bindings_activate_event(entry, {
+      type: 8,
+      keyval: 65474,
+      hardware_keycode: 71,
+      state: 0
+    })
+      ? 1
+      : 0
+  );
+  g.gtk_binding_entry_skip(cls, 65474, 0);
+  result.push(
+    g.gtk_bindings_activate(entry, 65474, 0) ? 1 : 0,
+    g.gtk_bindings_activate(entry, 65293, 0) ? 1 : 0,
+    g.gtk_bindings_activate(entry, 65476, 0) ? 1 : 0,
+    count
+  );
+  print(result.join("|"));
 }

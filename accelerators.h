@@ -905,3 +905,161 @@ static Value api_widget_remove_accelerator(Value widget, Value group, double key
   }
   return zx_bool(0);
 }
+
+// Binding sets identify actions by signal name. Like the signal adapter, ZX
+// passes argument values directly, without a native GType/varargs boundary.
+static Value api_binding_set_find(Value name) {
+  return control_get(record_field(environment(), zx("bindingSets")), name, zx_null());
+}
+
+static Value api_binding_set_new(Value name) {
+  Value set = zx_props("name", name, "entries", zx_object());
+  zx_set(record_field(environment(), zx("bindingSets")), name, set);
+  return set;
+}
+
+static Value binding_slot(Value set, double key, double mods) {
+  return zx_get(zx_get(set, "entries"), api_accelerator_name(key, mods));
+}
+
+static void api_binding_entry_remove(Value set, double key, double mods) {
+  zx_set(zx_get(set, "entries"), api_accelerator_name(key, mods), zxv_undefined());
+}
+
+static void api_binding_entry_skip(Value set, double key, double mods) {
+  zx_set(zx_get(set, "entries"), api_accelerator_name(key, mods), zx_array());
+}
+
+static void api_binding_entry_add_signall(Value set, double key, double mods,
+                                          Value signal, Value args) {
+  Value slot = binding_slot(set, key, mods);
+  if (!zxv_truth(slot)) {
+    api_binding_entry_skip(set, key, mods);
+    slot = binding_slot(set, key, mods);
+  }
+  zxv_append(
+      slot, zx_props("signal", signal, "args", zxv_is_array(args) ? args : zx_array()));
+}
+
+static void api_binding_entry_add_signal(Value set, double key, double mods,
+                                         Value signal, Value args) {
+  api_binding_entry_add_signall(set, key, mods, signal, args);
+}
+
+static Value api_binding_set_by_class(Value cls) {
+  Value name = zxv_is_string(cls) ? cls : zx_get(cls, "gtkClass");
+  if (!zxv_is_string(name)) {
+    return zx_null();
+  }
+  Value set = api_binding_set_find(name);
+  if (zxv_truth(set)) {
+    return set;
+  }
+  set = api_binding_set_new(name);
+  if (zx_equal(name, "GtkEntry")) {
+    api_binding_entry_add_signall(set, 0xff0d, 0, zx("activate"), zx_null());
+    api_binding_entry_add_signall(set, 0xff8d, 0, zx("activate"), zx_null());
+    api_binding_entry_add_signall(set, 0xfe34, 0, zx("activate"), zx_null());
+    api_binding_entry_add_signall(set, 0xff08, 0, zx("backspace"), zx_null());
+    api_binding_entry_add_signall(set, 0xffff, 0, zx("delete-from-cursor"),
+                                  zx_list(0, 1));
+    for (int shift = 0; shift <= 1; shift++) {
+      api_binding_entry_add_signall(set, 0xff51, shift, zx("move-cursor"),
+                                    zx_list(1, -1, zx_bool(shift)));
+      api_binding_entry_add_signall(set, 0xff53, shift, zx("move-cursor"),
+                                    zx_list(1, 1, zx_bool(shift)));
+      api_binding_entry_add_signall(set, 0xff50, shift, zx("move-cursor"),
+                                    zx_list(4, -1, zx_bool(shift)));
+      api_binding_entry_add_signall(set, 0xff57, shift, zx("move-cursor"),
+                                    zx_list(4, 1, zx_bool(shift)));
+    }
+  }
+  return set;
+}
+
+static int binding_action(Value object, Value action) {
+  Value signal = zx_get(action, "signal"), args = zx_get(action, "args");
+  int n = zxv_length(args);
+  if (zx_equal(signal, "activate")) {
+    return zxv_truth(activate(object));
+  }
+  if (zx_equal(signal, "clicked") && zxv_truth(zx_get(object, "button"))) {
+    click(object);
+    return 1;
+  }
+  if (n > 3) {
+    return 0;
+  }
+  if (zxv_truth(zx_get(object, "entry"))) {
+    int pos = api_editable_get_position(object),
+        len = api_entry_get_text_length(object);
+    if (zx_equal(signal, "move-cursor") && n == 3) {
+      int count = zx_number(zx_get(args, 1));
+      int end = zx_number(zx_get(args, 0)) == 4 ? (count < 0 ? 0 : len)
+                                                : clamp(pos + count, 0, len);
+      api_editable_select_region(
+          object,
+          zxv_truth(zx_get(args, 2)) ? metric(object, zx("selectionAnchor")) : end,
+          end);
+    } else if (zx_equal(signal, "backspace") ||
+               zx_equal(signal, "delete-from-cursor")) {
+      if (zxv_truth(api_editable_get_selection_bounds(object))) {
+        api_editable_delete_selection(object);
+      } else {
+        int start = pos - (zx_equal(signal, "backspace") ? 1 : 0);
+        if (start >= 0 && start < len) {
+          api_editable_delete_text(object, start, start + 1);
+          api_editable_select_region(object, start, start);
+        }
+      }
+    } else if (zx_equal(signal, "insert-at-cursor") && n == 1) {
+      int end = api_editable_insert_text(object, zx_get(args, 0), -1, pos);
+      api_editable_select_region(object, end, end);
+    } else if (!zx_equal(signal, "copy-clipboard") &&
+               !zx_equal(signal, "cut-clipboard") &&
+               !zx_equal(signal, "paste-clipboard")) {
+      return 0;
+    }
+  } else {
+    Value handlers = member_list(object, zx("handlers"));
+    int found = 0;
+    for (int i = 0; i < zxv_length(handlers); i++) {
+      if (zx_equal(zx_get(zx_get(handlers, i), "name"), signal)) {
+        found = 1;
+      }
+    }
+    if (!found) {
+      return 0;
+    }
+  }
+  dispatch(object, signal, n, zx_get(args, 0), zx_get(args, 1), zx_get(args, 2));
+  return 1;
+}
+
+static Value api_binding_set_activate(Value set, double key, double mods,
+                                      Value object) {
+  Value slot = binding_slot(set, key, mods);
+  if (!zxv_truth(slot)) {
+    return zx_bool(0);
+  }
+  Value actions = zxv_range(slot, 0, zxv_length(slot));
+  int handled = 0;
+  for (int i = 0; i < zxv_length(actions); i++) {
+    handled |= binding_action(object, zx_get(actions, i));
+  }
+  return zx_bool(handled);
+}
+
+static Value api_bindings_activate(Value object, double key, double mods) {
+  Value set = api_binding_set_by_class(object);
+  return zxv_truth(set) ? api_binding_set_activate(set, key, mods, object) : zx_bool(0);
+}
+
+static Value api_bindings_activate_event(Value object, Value event) {
+  unsigned mods = (unsigned)metric(event, zx("state")) &
+                  (unsigned)api_accelerator_get_default_mod_mask();
+  if (metric(event, zx("type")) == 9) {
+    mods |= 1u << 30;
+  }
+  return api_bindings_activate(object, metric(event, zx("keyval")), mods);
+}
