@@ -57,17 +57,21 @@ for line in (module/'properties.txt').read_text().splitlines():
             continue
         if value is None and initial!='null':
             continue
+        # These C-style gboolean bindings return and accept 0/1.
+        numeric_bool = type(value) is bool and owner in ('print_settings','icon_source')
+        def literal(v):
+            return json.dumps(int(v) if numeric_bool else v, ensure_ascii=False)
         def check(expected):
             call='m.gtk_'+owner+'_get_'+key+'(w)'
-            print('if('+call+'!=='+json.dumps(expected,ensure_ascii=False)+') {failures++;print('+json.dumps(label+' expected '+str(expected)+' got ')+'+'+call+');}')
+            print('if('+call+'!=='+literal(expected)+') {failures++;print('+json.dumps(label+' expected '+str(expected)+' got ')+'+'+call+');}')
         check(value)
         count+=1
         if type(value) is bool and label not in readonly:
             getattr(iface,'set_'+key)(obj,not value)
-            print('m.gtk_'+owner+'_set_'+key+'(w,'+json.dumps(not value)+');')
+            print('m.gtk_'+owner+'_set_'+key+'(w,'+literal(not value)+');')
             check(get(obj))
             getattr(iface,'set_'+key)(obj,value)
-            print('m.gtk_'+owner+'_set_'+key+'(w,'+json.dumps(value)+');')
+            print('m.gtk_'+owner+'_set_'+key+'(w,'+literal(value)+');')
             check(get(obj))
             changes+=1
     print('}')

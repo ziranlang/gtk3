@@ -24,6 +24,7 @@ static Value window_new(double type) {
   Value v = widget();
   zx_set(v, "gtkClass", "GtkWindow");
   zx_set(v, "window", 1);
+  track_window(v);
   zx_set(v, "type", type);
   zx_set(v, "title", zx_null());
   zx_set(v, "defaultWidth", -1);

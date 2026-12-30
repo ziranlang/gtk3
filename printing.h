@@ -1256,7 +1256,8 @@ static void api_print_settings_set_number_up_layout(Value s, double n) {
 }
 
 static double api_print_settings_get_collate(Value s) {
-  return api_print_settings_get_bool(s, zx("collate"));
+  return !api_print_settings_has_key(s, zx("collate")) ||
+         api_print_settings_get_bool(s, zx("collate"));
 }
 
 static void api_print_settings_set_collate(Value s, double n) {

@@ -266,10 +266,19 @@ static double n_selected(Value v) {
   return zxv_length(paths(v));
 }
 
+static void api_widget_map(Value v);
+static void api_widget_unmap(Value v);
+static void track_window(Value v);
+
 static void show(Value v) {
   if (!zxv_truth(zx_get(v, "visible"))) {
     zx_set(v, "visible", zx_bool(1));
     emit_signal(v, zx("show"));
+    if (zxv_truth(zx_get(v, "window")) ||
+        (zxv_truth(zx_get(v, "parent")) &&
+         zxv_truth(zx_get(zx_get(v, "parent"), "mapped")))) {
+      api_widget_map(v);
+    }
     Value owner = zx_get(v, "parent");
     if (zxv_truth(owner) && zxv_truth(zx_get(owner, "pages")) &&
         !zxv_truth(zx_get(owner, "currentPage"))) {
@@ -281,6 +290,7 @@ static void show(Value v) {
 static void hide(Value v) {
   if (zxv_truth(zx_get(v, "visible"))) {
     zx_set(v, "visible", zx_bool(0));
+    api_widget_unmap(v);
     emit_signal(v, zx("hide"));
   }
 }
@@ -1047,7 +1057,16 @@ static void icon_foreach(Value v, Value callback, Value data) {
 #include "pages.h"
 #include "collections.h"
 #include "editing.h"
+#include "lifecycle.h"
+#include "paths.h"
 #include "generated.h"
+#include "chooser.h"
+#include "modelmore.h"
+#include "icons.h"
+#include "gestures.h"
+#include "textmore.h"
+#include "transfer.h"
+#include "printing.h"
 // Generated declarations
 extern zx_value gtk_about_dialog_get_artists(zx_value p0);
 extern zx_value gtk_about_dialog_get_authors(zx_value p0);
@@ -1165,7 +1184,24 @@ extern void gtk_app_chooser_widget_set_show_default(zx_value p0, zx_value p1);
 extern void gtk_app_chooser_widget_set_show_fallback(zx_value p0, zx_value p1);
 extern void gtk_app_chooser_widget_set_show_other(zx_value p0, zx_value p1);
 extern void gtk_app_chooser_widget_set_show_recommended(zx_value p0, zx_value p1);
+extern void gtk_application_add_window(zx_value p0, zx_value p1);
+extern zx_value gtk_application_get_accels_for_action(zx_value p0, zx_value p1);
+extern zx_value gtk_application_get_actions_for_accel(zx_value p0, zx_value p1);
+extern zx_value gtk_application_get_active_window(zx_value p0);
+extern zx_value gtk_application_get_app_menu(zx_value p0);
+extern zx_value gtk_application_get_menu_by_id(zx_value p0, zx_value p1);
+extern zx_value gtk_application_get_menubar(zx_value p0);
+extern zx_value gtk_application_get_window_by_id(zx_value p0, double p1);
+extern zx_value gtk_application_get_windows(zx_value p0);
+extern zx_value gtk_application_list_action_descriptions(zx_value p0);
+extern zx_value gtk_application_new(zx_value p0, double p1);
+extern void gtk_application_remove_window(zx_value p0, zx_value p1);
+extern void gtk_application_set_accels_for_action(zx_value p0, zx_value p1,
+                                                  zx_value p2);
+extern void gtk_application_set_app_menu(zx_value p0, zx_value p1);
+extern void gtk_application_set_menubar(zx_value p0, zx_value p1);
 extern zx_value gtk_application_window_get_help_overlay(zx_value p0);
+extern double gtk_application_window_get_id(zx_value p0);
 extern zx_value gtk_application_window_get_show_menubar(zx_value p0);
 extern zx_value gtk_application_window_new(zx_value p0);
 extern void gtk_application_window_set_help_overlay(zx_value p0, zx_value p1);
@@ -1196,6 +1232,8 @@ extern void gtk_assistant_set_page_header_image(zx_value p0, zx_value p1, zx_val
 extern void gtk_assistant_set_page_side_image(zx_value p0, zx_value p1, zx_value p2);
 extern void gtk_assistant_set_page_title(zx_value p0, zx_value p1, zx_value p2);
 extern void gtk_assistant_set_page_type(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_border_copy(zx_value p0);
+extern void gtk_border_free(zx_value p0);
 extern zx_value gtk_border_new(void);
 extern double gtk_box_get_baseline_position(zx_value p0);
 extern zx_value gtk_box_get_center_widget(zx_value p0);
@@ -1203,6 +1241,7 @@ extern void gtk_box_set_baseline_position(zx_value p0, double p1);
 extern void gtk_box_set_center_widget(zx_value p0, zx_value p1);
 extern zx_value gtk_buildable_get_name(zx_value p0);
 extern void gtk_buildable_set_name(zx_value p0, zx_value p1);
+extern zx_value gtk_builder_error_quark(void);
 extern double gtk_button_box_get_layout(zx_value p0);
 extern zx_value gtk_button_box_new(zx_value p0);
 extern void gtk_button_box_set_layout(zx_value p0, double p1);
@@ -1267,6 +1306,41 @@ extern zx_value gtk_check_menu_item_new_with_mnemonic(zx_value p0);
 extern void gtk_check_menu_item_set_active(zx_value p0, zx_value p1);
 extern void gtk_check_menu_item_set_draw_as_radio(zx_value p0, zx_value p1);
 extern void gtk_check_menu_item_set_inconsistent(zx_value p0, zx_value p1);
+extern zx_value gtk_check_version(double p0, double p1, double p2);
+extern void gtk_clipboard_clear(zx_value p0);
+extern zx_value gtk_clipboard_get(zx_value p0);
+extern zx_value gtk_clipboard_get_default(zx_value p0);
+extern zx_value gtk_clipboard_get_display(zx_value p0);
+extern zx_value gtk_clipboard_get_for_display(zx_value p0, zx_value p1);
+extern zx_value gtk_clipboard_get_owner(zx_value p0);
+extern zx_value gtk_clipboard_get_selection(zx_value p0);
+extern void gtk_clipboard_request_contents(zx_value p0, zx_value p1, zx_value p2,
+                                           zx_value p3);
+extern void gtk_clipboard_request_image(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_clipboard_request_rich_text(zx_value p0, zx_value p1, zx_value p2,
+                                            zx_value p3);
+extern void gtk_clipboard_request_targets(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_clipboard_request_text(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_clipboard_request_uris(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_clipboard_set_can_store(zx_value p0, zx_value p1, double p2);
+extern void gtk_clipboard_set_image(zx_value p0, zx_value p1);
+extern void gtk_clipboard_set_text(zx_value p0, zx_value p1, double p2);
+extern double gtk_clipboard_set_with_data(zx_value p0, zx_value p1, double p2,
+                                          zx_value p3, zx_value p4, zx_value p5);
+extern double gtk_clipboard_set_with_owner(zx_value p0, zx_value p1, double p2,
+                                           zx_value p3, zx_value p4, zx_value p5);
+extern void gtk_clipboard_store(zx_value p0);
+extern zx_value gtk_clipboard_wait_for_contents(zx_value p0, zx_value p1);
+extern zx_value gtk_clipboard_wait_for_image(zx_value p0);
+extern zx_value gtk_clipboard_wait_for_rich_text(zx_value p0, zx_value p1);
+extern zx_value gtk_clipboard_wait_for_targets(zx_value p0);
+extern zx_value gtk_clipboard_wait_for_text(zx_value p0);
+extern zx_value gtk_clipboard_wait_for_uris(zx_value p0);
+extern double gtk_clipboard_wait_is_image_available(zx_value p0);
+extern double gtk_clipboard_wait_is_rich_text_available(zx_value p0, zx_value p1);
+extern double gtk_clipboard_wait_is_target_available(zx_value p0, zx_value p1);
+extern double gtk_clipboard_wait_is_text_available(zx_value p0);
+extern double gtk_clipboard_wait_is_uris_available(zx_value p0);
 extern double gtk_color_button_get_alpha(zx_value p0);
 extern zx_value gtk_color_button_get_title(zx_value p0);
 extern zx_value gtk_color_button_get_use_alpha(zx_value p0);
@@ -1341,6 +1415,7 @@ extern zx_value gtk_container_get_focus_chain(zx_value p0);
 extern zx_value gtk_container_get_focus_child(zx_value p0);
 extern zx_value gtk_container_get_focus_hadjustment(zx_value p0);
 extern zx_value gtk_container_get_focus_vadjustment(zx_value p0);
+extern zx_value gtk_container_get_path_for_child(zx_value p0, zx_value p1);
 extern double gtk_container_get_resize_mode(zx_value p0);
 extern void gtk_container_set_focus_chain(zx_value p0, zx_value p1);
 extern void gtk_container_set_focus_child(zx_value p0, zx_value p1);
@@ -1348,7 +1423,54 @@ extern void gtk_container_set_focus_hadjustment(zx_value p0, zx_value p1);
 extern void gtk_container_set_focus_vadjustment(zx_value p0, zx_value p1);
 extern void gtk_container_set_resize_mode(zx_value p0, double p1);
 extern void gtk_container_unset_focus_chain(zx_value p0);
+extern zx_value gtk_css_provider_error_quark(void);
+extern zx_value gtk_css_section_ref(zx_value p0);
+extern void gtk_css_section_unref(zx_value p0);
 extern zx_value gtk_dialog_new(void);
+extern zx_value gtk_drag_begin(zx_value p0, zx_value p1, double p2, double p3,
+                               zx_value p4);
+extern zx_value gtk_drag_begin_with_coordinates(zx_value p0, zx_value p1, double p2,
+                                                double p3, zx_value p4, double p5,
+                                                double p6);
+extern void gtk_drag_cancel(zx_value p0);
+extern double gtk_drag_check_threshold(zx_value p0, double p1, double p2, double p3,
+                                       double p4);
+extern void gtk_drag_dest_add_image_targets(zx_value p0);
+extern void gtk_drag_dest_add_text_targets(zx_value p0);
+extern void gtk_drag_dest_add_uri_targets(zx_value p0);
+extern zx_value gtk_drag_dest_find_target(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_drag_dest_get_target_list(zx_value p0);
+extern double gtk_drag_dest_get_track_motion(zx_value p0);
+extern void gtk_drag_dest_set(zx_value p0, double p1, zx_value p2, double p3,
+                              double p4);
+extern void gtk_drag_dest_set_proxy(zx_value p0, zx_value p1, double p2, double p3);
+extern void gtk_drag_dest_set_target_list(zx_value p0, zx_value p1);
+extern void gtk_drag_dest_set_track_motion(zx_value p0, double p1);
+extern void gtk_drag_dest_unset(zx_value p0);
+extern void gtk_drag_finish(zx_value p0, double p1, double p2, double p3);
+extern void gtk_drag_get_data(zx_value p0, zx_value p1, zx_value p2, double p3);
+extern zx_value gtk_drag_get_source_widget(zx_value p0);
+extern void gtk_drag_highlight(zx_value p0);
+extern void gtk_drag_set_icon_default(zx_value p0);
+extern void gtk_drag_set_icon_gicon(zx_value p0, zx_value p1, double p2, double p3);
+extern void gtk_drag_set_icon_name(zx_value p0, zx_value p1, double p2, double p3);
+extern void gtk_drag_set_icon_pixbuf(zx_value p0, zx_value p1, double p2, double p3);
+extern void gtk_drag_set_icon_stock(zx_value p0, zx_value p1, double p2, double p3);
+extern void gtk_drag_set_icon_surface(zx_value p0, zx_value p1);
+extern void gtk_drag_set_icon_widget(zx_value p0, zx_value p1, double p2, double p3);
+extern void gtk_drag_source_add_image_targets(zx_value p0);
+extern void gtk_drag_source_add_text_targets(zx_value p0);
+extern void gtk_drag_source_add_uri_targets(zx_value p0);
+extern zx_value gtk_drag_source_get_target_list(zx_value p0);
+extern void gtk_drag_source_set(zx_value p0, double p1, zx_value p2, double p3,
+                                double p4);
+extern void gtk_drag_source_set_icon_gicon(zx_value p0, zx_value p1);
+extern void gtk_drag_source_set_icon_name(zx_value p0, zx_value p1);
+extern void gtk_drag_source_set_icon_pixbuf(zx_value p0, zx_value p1);
+extern void gtk_drag_source_set_icon_stock(zx_value p0, zx_value p1);
+extern void gtk_drag_source_set_target_list(zx_value p0, zx_value p1);
+extern void gtk_drag_source_unset(zx_value p0);
+extern void gtk_drag_unhighlight(zx_value p0);
 extern void gtk_editable_delete_selection(zx_value p0);
 extern void gtk_editable_delete_text(zx_value p0, double p1, double p2);
 extern zx_value gtk_editable_get_chars(zx_value p0, double p1, double p2);
@@ -1454,6 +1576,20 @@ extern zx_value gtk_event_box_get_visible_window(zx_value p0);
 extern zx_value gtk_event_box_new(void);
 extern void gtk_event_box_set_above_child(zx_value p0, zx_value p1);
 extern void gtk_event_box_set_visible_window(zx_value p0, zx_value p1);
+extern double gtk_event_controller_get_propagation_phase(zx_value p0);
+extern zx_value gtk_event_controller_get_widget(zx_value p0);
+extern double gtk_event_controller_handle_event(zx_value p0, zx_value p1);
+extern double gtk_event_controller_key_forward(zx_value p0, zx_value p1);
+extern double gtk_event_controller_key_get_group(zx_value p0);
+extern zx_value gtk_event_controller_key_get_im_context(zx_value p0);
+extern zx_value gtk_event_controller_key_new(zx_value p0);
+extern void gtk_event_controller_key_set_im_context(zx_value p0, zx_value p1);
+extern zx_value gtk_event_controller_motion_new(zx_value p0);
+extern void gtk_event_controller_reset(zx_value p0);
+extern double gtk_event_controller_scroll_get_flags(zx_value p0);
+extern zx_value gtk_event_controller_scroll_new(zx_value p0, double p1);
+extern void gtk_event_controller_scroll_set_flags(zx_value p0, double p1);
+extern void gtk_event_controller_set_propagation_phase(zx_value p0, double p1);
 extern zx_value gtk_expander_get_expanded(zx_value p0);
 extern zx_value gtk_expander_get_label(zx_value p0);
 extern zx_value gtk_expander_get_label_fill(zx_value p0);
@@ -1472,7 +1608,12 @@ extern void gtk_expander_set_resize_toplevel(zx_value p0, zx_value p1);
 extern void gtk_expander_set_spacing(zx_value p0, double p1);
 extern void gtk_expander_set_use_markup(zx_value p0, zx_value p1);
 extern void gtk_expander_set_use_underline(zx_value p0, zx_value p1);
+extern zx_value gtk_false(void);
+extern void gtk_file_chooser_add_choice(zx_value p0, zx_value p1, zx_value p2,
+                                        zx_value p3, zx_value p4);
 extern void gtk_file_chooser_add_filter(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_add_shortcut_folder(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_add_shortcut_folder_uri(zx_value p0, zx_value p1);
 extern zx_value gtk_file_chooser_button_get_focus_on_click(zx_value p0);
 extern zx_value gtk_file_chooser_button_get_title(zx_value p0);
 extern double gtk_file_chooser_button_get_width_chars(zx_value p0);
@@ -1481,42 +1622,85 @@ extern zx_value gtk_file_chooser_button_new_with_dialog(zx_value p0);
 extern void gtk_file_chooser_button_set_focus_on_click(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_button_set_title(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_button_set_width_chars(zx_value p0, double p1);
+extern zx_value gtk_file_chooser_error_quark(void);
 extern double gtk_file_chooser_get_action(zx_value p0);
+extern zx_value gtk_file_chooser_get_choice(zx_value p0, zx_value p1);
 extern zx_value gtk_file_chooser_get_create_folders(zx_value p0);
+extern zx_value gtk_file_chooser_get_current_folder(zx_value p0);
+extern zx_value gtk_file_chooser_get_current_folder_file(zx_value p0);
+extern zx_value gtk_file_chooser_get_current_folder_uri(zx_value p0);
 extern zx_value gtk_file_chooser_get_current_name(zx_value p0);
 extern zx_value gtk_file_chooser_get_do_overwrite_confirmation(zx_value p0);
 extern zx_value gtk_file_chooser_get_extra_widget(zx_value p0);
+extern zx_value gtk_file_chooser_get_file(zx_value p0);
+extern zx_value gtk_file_chooser_get_filename(zx_value p0);
+extern zx_value gtk_file_chooser_get_filenames(zx_value p0);
+extern zx_value gtk_file_chooser_get_files(zx_value p0);
 extern zx_value gtk_file_chooser_get_filter(zx_value p0);
 extern zx_value gtk_file_chooser_get_local_only(zx_value p0);
+extern zx_value gtk_file_chooser_get_preview_file(zx_value p0);
+extern zx_value gtk_file_chooser_get_preview_filename(zx_value p0);
+extern zx_value gtk_file_chooser_get_preview_uri(zx_value p0);
 extern zx_value gtk_file_chooser_get_preview_widget(zx_value p0);
 extern zx_value gtk_file_chooser_get_preview_widget_active(zx_value p0);
 extern zx_value gtk_file_chooser_get_select_multiple(zx_value p0);
 extern zx_value gtk_file_chooser_get_show_hidden(zx_value p0);
+extern zx_value gtk_file_chooser_get_uri(zx_value p0);
+extern zx_value gtk_file_chooser_get_uris(zx_value p0);
 extern zx_value gtk_file_chooser_get_use_preview_label(zx_value p0);
 extern zx_value gtk_file_chooser_list_filters(zx_value p0);
+extern zx_value gtk_file_chooser_list_shortcut_folder_uris(zx_value p0);
+extern zx_value gtk_file_chooser_list_shortcut_folders(zx_value p0);
 extern zx_value gtk_file_chooser_native_get_accept_label(zx_value p0);
 extern zx_value gtk_file_chooser_native_get_cancel_label(zx_value p0);
 extern zx_value gtk_file_chooser_native_new(zx_value p0, zx_value p1, zx_value p2,
                                             zx_value p3, zx_value p4);
 extern void gtk_file_chooser_native_set_accept_label(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_native_set_cancel_label(zx_value p0, zx_value p1);
+extern void gtk_file_chooser_remove_choice(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_remove_filter(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_remove_shortcut_folder(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_remove_shortcut_folder_uri(zx_value p0, zx_value p1);
+extern void gtk_file_chooser_select_all(zx_value p0);
+extern double gtk_file_chooser_select_file(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_select_filename(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_select_uri(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_action(zx_value p0, double p1);
+extern void gtk_file_chooser_set_choice(zx_value p0, zx_value p1, zx_value p2);
 extern void gtk_file_chooser_set_create_folders(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_set_current_folder(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_set_current_folder_file(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_set_current_folder_uri(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_current_name(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_do_overwrite_confirmation(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_extra_widget(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_set_file(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_set_filename(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_filter(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_local_only(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_preview_widget(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_preview_widget_active(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_select_multiple(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_show_hidden(zx_value p0, zx_value p1);
+extern double gtk_file_chooser_set_uri(zx_value p0, zx_value p1);
 extern void gtk_file_chooser_set_use_preview_label(zx_value p0, zx_value p1);
+extern void gtk_file_chooser_unselect_all(zx_value p0);
+extern void gtk_file_chooser_unselect_file(zx_value p0, zx_value p1);
+extern void gtk_file_chooser_unselect_filename(zx_value p0, zx_value p1);
+extern void gtk_file_chooser_unselect_uri(zx_value p0, zx_value p1);
 extern zx_value gtk_file_chooser_widget_new(zx_value p0);
+extern void gtk_file_filter_add_custom(zx_value p0, double p1, zx_value p2, zx_value p3,
+                                       zx_value p4);
+extern void gtk_file_filter_add_mime_type(zx_value p0, zx_value p1);
+extern void gtk_file_filter_add_pattern(zx_value p0, zx_value p1);
+extern void gtk_file_filter_add_pixbuf_formats(zx_value p0);
+extern double gtk_file_filter_filter(zx_value p0, zx_value p1);
 extern zx_value gtk_file_filter_get_name(zx_value p0);
+extern double gtk_file_filter_get_needed(zx_value p0);
 extern zx_value gtk_file_filter_new(void);
+extern zx_value gtk_file_filter_new_from_gvariant(zx_value p0);
 extern void gtk_file_filter_set_name(zx_value p0, zx_value p1);
+extern zx_value gtk_file_filter_to_gvariant(zx_value p0);
 extern zx_value gtk_fixed_new(void);
 extern double gtk_flow_box_child_get_index(zx_value p0);
 extern zx_value gtk_flow_box_child_is_selected(zx_value p0);
@@ -1592,6 +1776,64 @@ extern zx_value gtk_frame_new(zx_value p0);
 extern void gtk_frame_set_label(zx_value p0, zx_value p1);
 extern void gtk_frame_set_label_widget(zx_value p0, zx_value p1);
 extern void gtk_frame_set_shadow_type(zx_value p0, double p1);
+extern zx_value gtk_gesture_drag_get_offset(zx_value p0);
+extern zx_value gtk_gesture_drag_get_start_point(zx_value p0);
+extern zx_value gtk_gesture_drag_new(zx_value p0);
+extern zx_value gtk_gesture_get_bounding_box(zx_value p0);
+extern zx_value gtk_gesture_get_bounding_box_center(zx_value p0);
+extern zx_value gtk_gesture_get_device(zx_value p0);
+extern zx_value gtk_gesture_get_group(zx_value p0);
+extern zx_value gtk_gesture_get_last_event(zx_value p0, zx_value p1);
+extern zx_value gtk_gesture_get_last_updated_sequence(zx_value p0);
+extern zx_value gtk_gesture_get_point(zx_value p0, zx_value p1);
+extern double gtk_gesture_get_sequence_state(zx_value p0, zx_value p1);
+extern zx_value gtk_gesture_get_sequences(zx_value p0);
+extern zx_value gtk_gesture_get_window(zx_value p0);
+extern void gtk_gesture_group(zx_value p0, zx_value p1);
+extern double gtk_gesture_handles_sequence(zx_value p0, zx_value p1);
+extern double gtk_gesture_is_active(zx_value p0);
+extern double gtk_gesture_is_grouped_with(zx_value p0, zx_value p1);
+extern double gtk_gesture_is_recognized(zx_value p0);
+extern zx_value gtk_gesture_long_press_new(zx_value p0);
+extern zx_value gtk_gesture_multi_press_get_area(zx_value p0);
+extern zx_value gtk_gesture_multi_press_new(zx_value p0);
+extern void gtk_gesture_multi_press_set_area(zx_value p0, zx_value p1);
+extern double gtk_gesture_pan_get_orientation(zx_value p0);
+extern zx_value gtk_gesture_pan_new(zx_value p0, double p1);
+extern void gtk_gesture_pan_set_orientation(zx_value p0, double p1);
+extern double gtk_gesture_rotate_get_angle_delta(zx_value p0);
+extern zx_value gtk_gesture_rotate_new(zx_value p0);
+extern double gtk_gesture_set_sequence_state(zx_value p0, zx_value p1, double p2);
+extern double gtk_gesture_set_state(zx_value p0, double p1);
+extern void gtk_gesture_set_window(zx_value p0, zx_value p1);
+extern double gtk_gesture_single_get_button(zx_value p0);
+extern double gtk_gesture_single_get_current_button(zx_value p0);
+extern zx_value gtk_gesture_single_get_current_sequence(zx_value p0);
+extern double gtk_gesture_single_get_exclusive(zx_value p0);
+extern double gtk_gesture_single_get_touch_only(zx_value p0);
+extern void gtk_gesture_single_set_button(zx_value p0, double p1);
+extern void gtk_gesture_single_set_exclusive(zx_value p0, double p1);
+extern void gtk_gesture_single_set_touch_only(zx_value p0, double p1);
+extern zx_value gtk_gesture_stylus_get_axes(zx_value p0, zx_value p1);
+extern zx_value gtk_gesture_stylus_get_axis(zx_value p0, double p1);
+extern zx_value gtk_gesture_stylus_get_device_tool(zx_value p0);
+extern zx_value gtk_gesture_stylus_new(zx_value p0);
+extern zx_value gtk_gesture_swipe_get_velocity(zx_value p0);
+extern zx_value gtk_gesture_swipe_new(zx_value p0);
+extern void gtk_gesture_ungroup(zx_value p0);
+extern double gtk_gesture_zoom_get_scale_delta(zx_value p0);
+extern zx_value gtk_gesture_zoom_new(zx_value p0);
+extern double gtk_get_binary_age(void);
+extern double gtk_get_debug_flags(void);
+extern double gtk_get_interface_age(void);
+extern double gtk_get_major_version(void);
+extern double gtk_get_micro_version(void);
+extern double gtk_get_minor_version(void);
+extern void gtk_grab_add(zx_value p0);
+extern zx_value gtk_grab_get_current(void);
+extern void gtk_grab_remove(zx_value p0);
+extern zx_value gtk_gradient_ref(zx_value p0);
+extern void gtk_gradient_unref(zx_value p0);
 extern void gtk_grid_attach(zx_value p0, zx_value p1, double p2, double p3, double p4,
                             double p5);
 extern void gtk_grid_attach_next_to(zx_value p0, zx_value p1, zx_value p2, double p3,
@@ -1644,25 +1886,119 @@ extern zx_value gtk_hscale_new(zx_value p0);
 extern zx_value gtk_hscale_new_with_range(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_hscrollbar_new(zx_value p0);
 extern zx_value gtk_hseparator_new(void);
+extern void gtk_icon_factory_add(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_icon_factory_add_default(zx_value p0);
+extern zx_value gtk_icon_factory_lookup(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_factory_lookup_default(zx_value p0);
+extern zx_value gtk_icon_factory_new(void);
+extern void gtk_icon_factory_remove_default(zx_value p0);
+extern zx_value gtk_icon_info_copy(zx_value p0);
+extern void gtk_icon_info_free(zx_value p0);
+extern zx_value gtk_icon_info_get_attach_points(zx_value p0);
+extern double gtk_icon_info_get_base_scale(zx_value p0);
+extern double gtk_icon_info_get_base_size(zx_value p0);
+extern zx_value gtk_icon_info_get_builtin_pixbuf(zx_value p0);
+extern zx_value gtk_icon_info_get_display_name(zx_value p0);
+extern zx_value gtk_icon_info_get_embedded_rect(zx_value p0);
+extern zx_value gtk_icon_info_get_filename(zx_value p0);
+extern double gtk_icon_info_is_symbolic(zx_value p0);
+extern zx_value gtk_icon_info_load_icon(zx_value p0);
+extern void gtk_icon_info_load_icon_async(zx_value p0, zx_value p1, zx_value p2,
+                                          zx_value p3);
+extern zx_value gtk_icon_info_load_icon_finish(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_info_load_surface(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_info_load_symbolic(zx_value p0, zx_value p1, zx_value p2,
+                                            zx_value p3, zx_value p4);
+extern void gtk_icon_info_load_symbolic_async(zx_value p0, zx_value p1, zx_value p2,
+                                              zx_value p3, zx_value p4, zx_value p5,
+                                              zx_value p6, zx_value p7);
+extern zx_value gtk_icon_info_load_symbolic_finish(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_info_load_symbolic_for_context(zx_value p0, zx_value p1);
+extern void gtk_icon_info_load_symbolic_for_context_async(zx_value p0, zx_value p1,
+                                                          zx_value p2, zx_value p3,
+                                                          zx_value p4);
+extern zx_value gtk_icon_info_load_symbolic_for_context_finish(zx_value p0,
+                                                               zx_value p1);
+extern zx_value gtk_icon_info_load_symbolic_for_style(zx_value p0, zx_value p1,
+                                                      double p2);
+extern zx_value gtk_icon_info_new_for_pixbuf(zx_value p0, zx_value p1);
+extern void gtk_icon_info_set_raw_coordinates(zx_value p0, double p1);
+extern void gtk_icon_set_add_source(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_set_copy(zx_value p0);
+extern zx_value gtk_icon_set_get_sizes(zx_value p0);
+extern zx_value gtk_icon_set_new(void);
+extern zx_value gtk_icon_set_new_from_pixbuf(zx_value p0);
+extern zx_value gtk_icon_set_ref(zx_value p0);
+extern zx_value gtk_icon_set_render_icon(zx_value p0, zx_value p1, double p2, double p3,
+                                         double p4, zx_value p5, zx_value p6);
+extern zx_value gtk_icon_set_render_icon_pixbuf(zx_value p0, zx_value p1, double p2);
+extern zx_value gtk_icon_set_render_icon_surface(zx_value p0, zx_value p1, double p2,
+                                                 double p3, zx_value p4);
+extern void gtk_icon_set_unref(zx_value p0);
+extern double gtk_icon_size_from_name(zx_value p0);
+extern zx_value gtk_icon_size_get_name(double p0);
+extern zx_value gtk_icon_size_lookup(double p0);
+extern zx_value gtk_icon_size_lookup_for_settings(zx_value p0, double p1);
+extern double gtk_icon_size_register(zx_value p0, double p1, double p2);
+extern void gtk_icon_size_register_alias(zx_value p0, double p1);
+extern zx_value gtk_icon_source_copy(zx_value p0);
+extern void gtk_icon_source_free(zx_value p0);
 extern double gtk_icon_source_get_direction(zx_value p0);
-extern zx_value gtk_icon_source_get_direction_wildcarded(zx_value p0);
+extern double gtk_icon_source_get_direction_wildcarded(zx_value p0);
 extern zx_value gtk_icon_source_get_filename(zx_value p0);
 extern zx_value gtk_icon_source_get_icon_name(zx_value p0);
 extern zx_value gtk_icon_source_get_pixbuf(zx_value p0);
 extern double gtk_icon_source_get_size(zx_value p0);
-extern zx_value gtk_icon_source_get_size_wildcarded(zx_value p0);
+extern double gtk_icon_source_get_size_wildcarded(zx_value p0);
 extern double gtk_icon_source_get_state(zx_value p0);
-extern zx_value gtk_icon_source_get_state_wildcarded(zx_value p0);
+extern double gtk_icon_source_get_state_wildcarded(zx_value p0);
 extern zx_value gtk_icon_source_new(void);
 extern void gtk_icon_source_set_direction(zx_value p0, double p1);
-extern void gtk_icon_source_set_direction_wildcarded(zx_value p0, zx_value p1);
+extern void gtk_icon_source_set_direction_wildcarded(zx_value p0, double p1);
 extern void gtk_icon_source_set_filename(zx_value p0, zx_value p1);
 extern void gtk_icon_source_set_icon_name(zx_value p0, zx_value p1);
 extern void gtk_icon_source_set_pixbuf(zx_value p0, zx_value p1);
 extern void gtk_icon_source_set_size(zx_value p0, double p1);
-extern void gtk_icon_source_set_size_wildcarded(zx_value p0, zx_value p1);
+extern void gtk_icon_source_set_size_wildcarded(zx_value p0, double p1);
 extern void gtk_icon_source_set_state(zx_value p0, double p1);
-extern void gtk_icon_source_set_state_wildcarded(zx_value p0, zx_value p1);
+extern void gtk_icon_source_set_state_wildcarded(zx_value p0, double p1);
+extern void gtk_icon_theme_add_builtin_icon(zx_value p0, double p1, zx_value p2);
+extern void gtk_icon_theme_add_resource_path(zx_value p0, zx_value p1);
+extern void gtk_icon_theme_append_search_path(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_theme_choose_icon(zx_value p0, zx_value p1, double p2,
+                                           double p3);
+extern zx_value gtk_icon_theme_choose_icon_for_scale(zx_value p0, zx_value p1,
+                                                     double p2, double p3, double p4);
+extern zx_value gtk_icon_theme_error_quark(void);
+extern zx_value gtk_icon_theme_get_default(void);
+extern zx_value gtk_icon_theme_get_example_icon_name(zx_value p0);
+extern zx_value gtk_icon_theme_get_for_screen(zx_value p0);
+extern zx_value gtk_icon_theme_get_icon_sizes(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_theme_get_search_path(zx_value p0);
+extern double gtk_icon_theme_has_icon(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_theme_list_contexts(zx_value p0);
+extern zx_value gtk_icon_theme_list_icons(zx_value p0, zx_value p1);
+extern zx_value gtk_icon_theme_load_icon(zx_value p0, zx_value p1, double p2,
+                                         double p3);
+extern zx_value gtk_icon_theme_load_icon_for_scale(zx_value p0, zx_value p1, double p2,
+                                                   double p3, double p4);
+extern zx_value gtk_icon_theme_load_surface(zx_value p0, zx_value p1, double p2,
+                                            double p3, zx_value p4, double p5);
+extern zx_value gtk_icon_theme_lookup_by_gicon(zx_value p0, zx_value p1, double p2,
+                                               double p3);
+extern zx_value gtk_icon_theme_lookup_by_gicon_for_scale(zx_value p0, zx_value p1,
+                                                         double p2, double p3,
+                                                         double p4);
+extern zx_value gtk_icon_theme_lookup_icon(zx_value p0, zx_value p1, double p2,
+                                           double p3);
+extern zx_value gtk_icon_theme_lookup_icon_for_scale(zx_value p0, zx_value p1,
+                                                     double p2, double p3, double p4);
+extern zx_value gtk_icon_theme_new(void);
+extern void gtk_icon_theme_prepend_search_path(zx_value p0, zx_value p1);
+extern double gtk_icon_theme_rescan_if_needed(zx_value p0);
+extern void gtk_icon_theme_set_custom_theme(zx_value p0, zx_value p1);
+extern void gtk_icon_theme_set_screen(zx_value p0, zx_value p1);
+extern void gtk_icon_theme_set_search_path(zx_value p0, zx_value p1, double p2);
 extern double gtk_icon_view_get_item_orientation(zx_value p0);
 extern double gtk_icon_view_get_markup_column(zx_value p0);
 extern zx_value gtk_icon_view_get_reorderable(zx_value p0);
@@ -1934,11 +2270,37 @@ extern void gtk_notebook_set_tab_pos(zx_value p0, double p1);
 extern void gtk_notebook_set_tab_reorderable(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_offscreen_window_new(void);
 extern zx_value gtk_overlay_new(void);
+extern zx_value gtk_pad_controller_new(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_pad_controller_set_action(zx_value p0, double p1, double p2, double p3,
+                                          zx_value p4, zx_value p5);
+extern void gtk_pad_controller_set_action_entries(zx_value p0, zx_value p1);
+extern zx_value gtk_page_setup_copy(zx_value p0);
+extern double gtk_page_setup_get_bottom_margin(zx_value p0, double p1);
+extern double gtk_page_setup_get_left_margin(zx_value p0, double p1);
 extern double gtk_page_setup_get_orientation(zx_value p0);
+extern double gtk_page_setup_get_page_height(zx_value p0, double p1);
+extern double gtk_page_setup_get_page_width(zx_value p0, double p1);
+extern double gtk_page_setup_get_paper_height(zx_value p0, double p1);
 extern zx_value gtk_page_setup_get_paper_size(zx_value p0);
+extern double gtk_page_setup_get_paper_width(zx_value p0, double p1);
+extern double gtk_page_setup_get_right_margin(zx_value p0, double p1);
+extern double gtk_page_setup_get_top_margin(zx_value p0, double p1);
+extern double gtk_page_setup_load_file(zx_value p0, zx_value p1);
+extern double gtk_page_setup_load_key_file(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_page_setup_new(void);
+extern zx_value gtk_page_setup_new_from_file(zx_value p0);
+extern zx_value gtk_page_setup_new_from_gvariant(zx_value p0);
+extern zx_value gtk_page_setup_new_from_key_file(zx_value p0, zx_value p1);
+extern void gtk_page_setup_set_bottom_margin(zx_value p0, double p1, double p2);
+extern void gtk_page_setup_set_left_margin(zx_value p0, double p1, double p2);
 extern void gtk_page_setup_set_orientation(zx_value p0, double p1);
 extern void gtk_page_setup_set_paper_size(zx_value p0, zx_value p1);
+extern void gtk_page_setup_set_paper_size_and_default_margins(zx_value p0, zx_value p1);
+extern void gtk_page_setup_set_right_margin(zx_value p0, double p1, double p2);
+extern void gtk_page_setup_set_top_margin(zx_value p0, double p1, double p2);
+extern double gtk_page_setup_to_file(zx_value p0, zx_value p1);
+extern zx_value gtk_page_setup_to_gvariant(zx_value p0);
+extern void gtk_page_setup_to_key_file(zx_value p0, zx_value p1, zx_value p2);
 extern void gtk_paned_add1(zx_value p0, zx_value p1);
 extern void gtk_paned_add2(zx_value p0, zx_value p1);
 extern zx_value gtk_paned_get_child1(zx_value p0);
@@ -1950,6 +2312,32 @@ extern void gtk_paned_pack1(zx_value p0, zx_value p1, zx_value p2, zx_value p3);
 extern void gtk_paned_pack2(zx_value p0, zx_value p1, zx_value p2, zx_value p3);
 extern void gtk_paned_set_position(zx_value p0, double p1);
 extern void gtk_paned_set_wide_handle(zx_value p0, zx_value p1);
+extern zx_value gtk_paper_size_copy(zx_value p0);
+extern zx_value gtk_paper_size_get_default(void);
+extern double gtk_paper_size_get_default_bottom_margin(zx_value p0, double p1);
+extern double gtk_paper_size_get_default_left_margin(zx_value p0, double p1);
+extern double gtk_paper_size_get_default_right_margin(zx_value p0, double p1);
+extern double gtk_paper_size_get_default_top_margin(zx_value p0, double p1);
+extern zx_value gtk_paper_size_get_display_name(zx_value p0);
+extern double gtk_paper_size_get_height(zx_value p0, double p1);
+extern zx_value gtk_paper_size_get_name(zx_value p0);
+extern zx_value gtk_paper_size_get_paper_sizes(double p0);
+extern zx_value gtk_paper_size_get_ppd_name(zx_value p0);
+extern double gtk_paper_size_get_width(zx_value p0, double p1);
+extern double gtk_paper_size_is_custom(zx_value p0);
+extern double gtk_paper_size_is_equal(zx_value p0, zx_value p1);
+extern double gtk_paper_size_is_ipp(zx_value p0);
+extern zx_value gtk_paper_size_new(zx_value p0);
+extern zx_value gtk_paper_size_new_custom(zx_value p0, zx_value p1, double p2,
+                                          double p3, double p4);
+extern zx_value gtk_paper_size_new_from_gvariant(zx_value p0);
+extern zx_value gtk_paper_size_new_from_ipp(zx_value p0, double p1, double p2);
+extern zx_value gtk_paper_size_new_from_key_file(zx_value p0, zx_value p1);
+extern zx_value gtk_paper_size_new_from_ppd(zx_value p0, zx_value p1, double p2,
+                                            double p3);
+extern void gtk_paper_size_set_size(zx_value p0, double p1, double p2, double p3);
+extern zx_value gtk_paper_size_to_gvariant(zx_value p0);
+extern void gtk_paper_size_to_key_file(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_places_sidebar_get_local_only(zx_value p0);
 extern zx_value gtk_places_sidebar_get_location(zx_value p0);
 extern double gtk_places_sidebar_get_open_flags(zx_value p0);
@@ -1985,6 +2373,7 @@ extern void gtk_popover_set_modal(zx_value p0, zx_value p1);
 extern void gtk_popover_set_position(zx_value p0, double p1);
 extern void gtk_popover_set_relative_to(zx_value p0, zx_value p1);
 extern void gtk_popover_set_transitions_enabled(zx_value p0, zx_value p1);
+extern zx_value gtk_print_error_quark(void);
 extern zx_value gtk_print_operation_get_default_page_setup(zx_value p0);
 extern zx_value gtk_print_operation_get_embed_page_setup(zx_value p0);
 extern zx_value gtk_print_operation_get_has_selection(zx_value p0);
@@ -1996,49 +2385,85 @@ extern void gtk_print_operation_set_embed_page_setup(zx_value p0, zx_value p1);
 extern void gtk_print_operation_set_has_selection(zx_value p0, zx_value p1);
 extern void gtk_print_operation_set_print_settings(zx_value p0, zx_value p1);
 extern void gtk_print_operation_set_support_selection(zx_value p0, zx_value p1);
-extern zx_value gtk_print_settings_get_collate(zx_value p0);
+extern zx_value gtk_print_settings_copy(zx_value p0);
+extern void gtk_print_settings_foreach(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_print_settings_get(zx_value p0, zx_value p1);
+extern double gtk_print_settings_get_bool(zx_value p0, zx_value p1);
+extern double gtk_print_settings_get_collate(zx_value p0);
 extern zx_value gtk_print_settings_get_default_source(zx_value p0);
 extern zx_value gtk_print_settings_get_dither(zx_value p0);
+extern double gtk_print_settings_get_double(zx_value p0, zx_value p1);
+extern double gtk_print_settings_get_double_with_default(zx_value p0, zx_value p1,
+                                                         double p2);
 extern double gtk_print_settings_get_duplex(zx_value p0);
 extern zx_value gtk_print_settings_get_finishings(zx_value p0);
+extern double gtk_print_settings_get_int(zx_value p0, zx_value p1);
+extern double gtk_print_settings_get_int_with_default(zx_value p0, zx_value p1,
+                                                      double p2);
+extern double gtk_print_settings_get_length(zx_value p0, zx_value p1, double p2);
 extern zx_value gtk_print_settings_get_media_type(zx_value p0);
 extern double gtk_print_settings_get_n_copies(zx_value p0);
 extern double gtk_print_settings_get_number_up(zx_value p0);
 extern double gtk_print_settings_get_number_up_layout(zx_value p0);
 extern double gtk_print_settings_get_orientation(zx_value p0);
 extern zx_value gtk_print_settings_get_output_bin(zx_value p0);
+extern zx_value gtk_print_settings_get_page_ranges(zx_value p0);
 extern double gtk_print_settings_get_page_set(zx_value p0);
+extern double gtk_print_settings_get_paper_height(zx_value p0, double p1);
 extern zx_value gtk_print_settings_get_paper_size(zx_value p0);
+extern double gtk_print_settings_get_paper_width(zx_value p0, double p1);
 extern double gtk_print_settings_get_print_pages(zx_value p0);
 extern zx_value gtk_print_settings_get_printer(zx_value p0);
 extern double gtk_print_settings_get_printer_lpi(zx_value p0);
 extern double gtk_print_settings_get_quality(zx_value p0);
 extern double gtk_print_settings_get_resolution(zx_value p0);
-extern zx_value gtk_print_settings_get_reverse(zx_value p0);
+extern double gtk_print_settings_get_resolution_x(zx_value p0);
+extern double gtk_print_settings_get_resolution_y(zx_value p0);
+extern double gtk_print_settings_get_reverse(zx_value p0);
 extern double gtk_print_settings_get_scale(zx_value p0);
-extern zx_value gtk_print_settings_get_use_color(zx_value p0);
+extern double gtk_print_settings_get_use_color(zx_value p0);
+extern double gtk_print_settings_has_key(zx_value p0, zx_value p1);
+extern double gtk_print_settings_load_file(zx_value p0, zx_value p1);
+extern double gtk_print_settings_load_key_file(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_print_settings_new(void);
-extern void gtk_print_settings_set_collate(zx_value p0, zx_value p1);
+extern zx_value gtk_print_settings_new_from_file(zx_value p0);
+extern zx_value gtk_print_settings_new_from_gvariant(zx_value p0);
+extern zx_value gtk_print_settings_new_from_key_file(zx_value p0, zx_value p1);
+extern void gtk_print_settings_set(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_print_settings_set_bool(zx_value p0, zx_value p1, double p2);
+extern void gtk_print_settings_set_collate(zx_value p0, double p1);
 extern void gtk_print_settings_set_default_source(zx_value p0, zx_value p1);
 extern void gtk_print_settings_set_dither(zx_value p0, zx_value p1);
+extern void gtk_print_settings_set_double(zx_value p0, zx_value p1, double p2);
 extern void gtk_print_settings_set_duplex(zx_value p0, double p1);
 extern void gtk_print_settings_set_finishings(zx_value p0, zx_value p1);
+extern void gtk_print_settings_set_int(zx_value p0, zx_value p1, double p2);
+extern void gtk_print_settings_set_length(zx_value p0, zx_value p1, double p2,
+                                          double p3);
 extern void gtk_print_settings_set_media_type(zx_value p0, zx_value p1);
 extern void gtk_print_settings_set_n_copies(zx_value p0, double p1);
 extern void gtk_print_settings_set_number_up(zx_value p0, double p1);
 extern void gtk_print_settings_set_number_up_layout(zx_value p0, double p1);
 extern void gtk_print_settings_set_orientation(zx_value p0, double p1);
 extern void gtk_print_settings_set_output_bin(zx_value p0, zx_value p1);
+extern void gtk_print_settings_set_page_ranges(zx_value p0, zx_value p1, double p2);
 extern void gtk_print_settings_set_page_set(zx_value p0, double p1);
+extern void gtk_print_settings_set_paper_height(zx_value p0, double p1, double p2);
 extern void gtk_print_settings_set_paper_size(zx_value p0, zx_value p1);
+extern void gtk_print_settings_set_paper_width(zx_value p0, double p1, double p2);
 extern void gtk_print_settings_set_print_pages(zx_value p0, double p1);
 extern void gtk_print_settings_set_printer(zx_value p0, zx_value p1);
 extern void gtk_print_settings_set_printer_lpi(zx_value p0, double p1);
 extern void gtk_print_settings_set_quality(zx_value p0, double p1);
 extern void gtk_print_settings_set_resolution(zx_value p0, double p1);
-extern void gtk_print_settings_set_reverse(zx_value p0, zx_value p1);
+extern void gtk_print_settings_set_resolution_xy(zx_value p0, double p1, double p2);
+extern void gtk_print_settings_set_reverse(zx_value p0, double p1);
 extern void gtk_print_settings_set_scale(zx_value p0, double p1);
-extern void gtk_print_settings_set_use_color(zx_value p0, zx_value p1);
+extern void gtk_print_settings_set_use_color(zx_value p0, double p1);
+extern double gtk_print_settings_to_file(zx_value p0, zx_value p1);
+extern zx_value gtk_print_settings_to_gvariant(zx_value p0);
+extern void gtk_print_settings_to_key_file(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_print_settings_unset(zx_value p0, zx_value p1);
 extern double gtk_progress_bar_get_ellipsize(zx_value p0);
 extern double gtk_progress_bar_get_fraction(zx_value p0);
 extern zx_value gtk_progress_bar_get_inverted(zx_value p0);
@@ -2113,6 +2538,7 @@ extern void gtk_range_set_show_fill_level(zx_value p0, zx_value p1);
 extern void gtk_range_set_slider_size_fixed(zx_value p0, zx_value p1);
 extern void gtk_range_set_upper_stepper_sensitivity(zx_value p0, double p1);
 extern void gtk_range_set_value(zx_value p0, double p1);
+extern zx_value gtk_rc_style_copy(zx_value p0);
 extern zx_value gtk_recent_action_get_show_numbers(zx_value p0);
 extern zx_value gtk_recent_action_new(zx_value p0, zx_value p1, zx_value p2,
                                       zx_value p3);
@@ -2120,7 +2546,11 @@ extern zx_value gtk_recent_action_new_for_manager(zx_value p0, zx_value p1, zx_v
                                                   zx_value p3, zx_value p4);
 extern void gtk_recent_action_set_show_numbers(zx_value p0, zx_value p1);
 extern void gtk_recent_chooser_add_filter(zx_value p0, zx_value p1);
+extern zx_value gtk_recent_chooser_error_quark(void);
+extern zx_value gtk_recent_chooser_get_current_item(zx_value p0);
+extern zx_value gtk_recent_chooser_get_current_uri(zx_value p0);
 extern zx_value gtk_recent_chooser_get_filter(zx_value p0);
+extern zx_value gtk_recent_chooser_get_items(zx_value p0);
 extern double gtk_recent_chooser_get_limit(zx_value p0);
 extern zx_value gtk_recent_chooser_get_local_only(zx_value p0);
 extern zx_value gtk_recent_chooser_get_select_multiple(zx_value p0);
@@ -2129,12 +2559,16 @@ extern zx_value gtk_recent_chooser_get_show_not_found(zx_value p0);
 extern zx_value gtk_recent_chooser_get_show_private(zx_value p0);
 extern zx_value gtk_recent_chooser_get_show_tips(zx_value p0);
 extern double gtk_recent_chooser_get_sort_type(zx_value p0);
+extern zx_value gtk_recent_chooser_get_uris(zx_value p0);
 extern zx_value gtk_recent_chooser_list_filters(zx_value p0);
 extern zx_value gtk_recent_chooser_menu_get_show_numbers(zx_value p0);
 extern zx_value gtk_recent_chooser_menu_new(void);
 extern zx_value gtk_recent_chooser_menu_new_for_manager(zx_value p0);
 extern void gtk_recent_chooser_menu_set_show_numbers(zx_value p0, zx_value p1);
 extern void gtk_recent_chooser_remove_filter(zx_value p0, zx_value p1);
+extern void gtk_recent_chooser_select_all(zx_value p0);
+extern double gtk_recent_chooser_select_uri(zx_value p0, zx_value p1);
+extern double gtk_recent_chooser_set_current_uri(zx_value p0, zx_value p1);
 extern void gtk_recent_chooser_set_filter(zx_value p0, zx_value p1);
 extern void gtk_recent_chooser_set_limit(zx_value p0, double p1);
 extern void gtk_recent_chooser_set_local_only(zx_value p0, zx_value p1);
@@ -2143,12 +2577,58 @@ extern void gtk_recent_chooser_set_show_icons(zx_value p0, zx_value p1);
 extern void gtk_recent_chooser_set_show_not_found(zx_value p0, zx_value p1);
 extern void gtk_recent_chooser_set_show_private(zx_value p0, zx_value p1);
 extern void gtk_recent_chooser_set_show_tips(zx_value p0, zx_value p1);
+extern void gtk_recent_chooser_set_sort_func(zx_value p0, zx_value p1, zx_value p2,
+                                             zx_value p3);
 extern void gtk_recent_chooser_set_sort_type(zx_value p0, double p1);
+extern void gtk_recent_chooser_unselect_all(zx_value p0);
+extern void gtk_recent_chooser_unselect_uri(zx_value p0, zx_value p1);
 extern zx_value gtk_recent_chooser_widget_new(void);
 extern zx_value gtk_recent_chooser_widget_new_for_manager(zx_value p0);
+extern void gtk_recent_filter_add_age(zx_value p0, double p1);
+extern void gtk_recent_filter_add_application(zx_value p0, zx_value p1);
+extern void gtk_recent_filter_add_custom(zx_value p0, double p1, zx_value p2,
+                                         zx_value p3, zx_value p4);
+extern void gtk_recent_filter_add_group(zx_value p0, zx_value p1);
+extern void gtk_recent_filter_add_mime_type(zx_value p0, zx_value p1);
+extern void gtk_recent_filter_add_pattern(zx_value p0, zx_value p1);
+extern void gtk_recent_filter_add_pixbuf_formats(zx_value p0);
+extern double gtk_recent_filter_filter(zx_value p0, zx_value p1);
 extern zx_value gtk_recent_filter_get_name(zx_value p0);
+extern double gtk_recent_filter_get_needed(zx_value p0);
 extern zx_value gtk_recent_filter_new(void);
 extern void gtk_recent_filter_set_name(zx_value p0, zx_value p1);
+extern double gtk_recent_info_exists(zx_value p0);
+extern double gtk_recent_info_get_added(zx_value p0);
+extern double gtk_recent_info_get_age(zx_value p0);
+extern zx_value gtk_recent_info_get_application_info(zx_value p0, zx_value p1);
+extern zx_value gtk_recent_info_get_applications(zx_value p0);
+extern zx_value gtk_recent_info_get_description(zx_value p0);
+extern zx_value gtk_recent_info_get_display_name(zx_value p0);
+extern zx_value gtk_recent_info_get_groups(zx_value p0);
+extern zx_value gtk_recent_info_get_mime_type(zx_value p0);
+extern double gtk_recent_info_get_modified(zx_value p0);
+extern double gtk_recent_info_get_private_hint(zx_value p0);
+extern zx_value gtk_recent_info_get_short_name(zx_value p0);
+extern zx_value gtk_recent_info_get_uri(zx_value p0);
+extern zx_value gtk_recent_info_get_uri_display(zx_value p0);
+extern double gtk_recent_info_get_visited(zx_value p0);
+extern double gtk_recent_info_has_application(zx_value p0, zx_value p1);
+extern double gtk_recent_info_has_group(zx_value p0, zx_value p1);
+extern double gtk_recent_info_is_local(zx_value p0);
+extern zx_value gtk_recent_info_last_application(zx_value p0);
+extern double gtk_recent_info_match(zx_value p0, zx_value p1);
+extern double gtk_recent_manager_add_full(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_recent_manager_error_quark(void);
+extern zx_value gtk_recent_manager_get_default(void);
+extern zx_value gtk_recent_manager_get_items(zx_value p0);
+extern double gtk_recent_manager_has_item(zx_value p0, zx_value p1);
+extern zx_value gtk_recent_manager_lookup_item(zx_value p0, zx_value p1);
+extern double gtk_recent_manager_move_item(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_recent_manager_new(void);
+extern double gtk_recent_manager_purge_items(zx_value p0);
+extern double gtk_recent_manager_remove_item(zx_value p0, zx_value p1);
+extern zx_value gtk_requisition_copy(zx_value p0);
+extern void gtk_requisition_free(zx_value p0);
 extern zx_value gtk_requisition_new(void);
 extern zx_value gtk_revealer_get_child_revealed(zx_value p0);
 extern zx_value gtk_revealer_get_reveal_child(zx_value p0);
@@ -2219,11 +2699,45 @@ extern zx_value gtk_search_bar_new(void);
 extern void gtk_search_bar_set_search_mode(zx_value p0, zx_value p1);
 extern void gtk_search_bar_set_show_close_button(zx_value p0, zx_value p1);
 extern zx_value gtk_search_entry_new(void);
+extern zx_value gtk_selection_data_copy(zx_value p0);
+extern void gtk_selection_data_free(zx_value p0);
+extern zx_value gtk_selection_data_get_data(zx_value p0);
+extern zx_value gtk_selection_data_get_data_type(zx_value p0);
+extern zx_value gtk_selection_data_get_data_with_length(zx_value p0);
+extern zx_value gtk_selection_data_get_display(zx_value p0);
+extern double gtk_selection_data_get_format(zx_value p0);
+extern double gtk_selection_data_get_length(zx_value p0);
+extern zx_value gtk_selection_data_get_pixbuf(zx_value p0);
+extern zx_value gtk_selection_data_get_selection(zx_value p0);
+extern zx_value gtk_selection_data_get_target(zx_value p0);
+extern zx_value gtk_selection_data_get_targets(zx_value p0);
+extern zx_value gtk_selection_data_get_text(zx_value p0);
+extern zx_value gtk_selection_data_get_uris(zx_value p0);
+extern void gtk_selection_data_set(zx_value p0, zx_value p1, double p2, zx_value p3,
+                                   double p4);
+extern double gtk_selection_data_set_pixbuf(zx_value p0, zx_value p1);
+extern double gtk_selection_data_set_text(zx_value p0, zx_value p1, double p2);
+extern double gtk_selection_data_set_uris(zx_value p0, zx_value p1);
+extern double gtk_selection_data_targets_include_image(zx_value p0, double p1);
+extern double gtk_selection_data_targets_include_rich_text(zx_value p0, zx_value p1);
+extern double gtk_selection_data_targets_include_text(zx_value p0);
+extern double gtk_selection_data_targets_include_uri(zx_value p0);
 extern zx_value gtk_separator_menu_item_new(void);
 extern zx_value gtk_separator_new(zx_value p0);
 extern zx_value gtk_separator_tool_item_get_draw(zx_value p0);
 extern zx_value gtk_separator_tool_item_new(void);
 extern void gtk_separator_tool_item_set_draw(zx_value p0, zx_value p1);
+extern void gtk_set_debug_flags(double p0);
+extern zx_value gtk_settings_get_default(void);
+extern zx_value gtk_settings_get_for_screen(zx_value p0);
+extern void gtk_settings_reset_property(zx_value p0, zx_value p1);
+extern void gtk_settings_set_double_property(zx_value p0, zx_value p1, zx_value p2,
+                                             zx_value p3);
+extern void gtk_settings_set_long_property(zx_value p0, zx_value p1, zx_value p2,
+                                           zx_value p3);
+extern void gtk_settings_set_property_value(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_settings_set_string_property(zx_value p0, zx_value p1, zx_value p2,
+                                             zx_value p3);
 extern zx_value gtk_shortcut_label_get_accelerator(zx_value p0);
 extern zx_value gtk_shortcut_label_get_disabled_text(zx_value p0);
 extern zx_value gtk_shortcut_label_new(zx_value p0);
@@ -2315,7 +2829,16 @@ extern void gtk_status_icon_set_tooltip_markup(zx_value p0, zx_value p1);
 extern void gtk_status_icon_set_tooltip_text(zx_value p0, zx_value p1);
 extern void gtk_status_icon_set_visible(zx_value p0, zx_value p1);
 extern zx_value gtk_statusbar_new(void);
+extern void gtk_stock_add(zx_value p0, double p1);
+extern void gtk_stock_add_static(zx_value p0, double p1);
+extern zx_value gtk_stock_item_copy(zx_value p0);
+extern void gtk_stock_item_free(zx_value p0);
+extern zx_value gtk_stock_list_ids(void);
+extern zx_value gtk_stock_lookup(zx_value p0);
+extern void gtk_stock_set_translate_func(zx_value p0, zx_value p1, zx_value p2,
+                                         zx_value p3);
 extern void gtk_style_context_add_class(zx_value p0, zx_value p1);
+extern void gtk_style_context_add_region(zx_value p0, zx_value p1, double p2);
 extern double gtk_style_context_get_direction(zx_value p0);
 extern zx_value gtk_style_context_get_frame_clock(zx_value p0);
 extern double gtk_style_context_get_junction_sides(zx_value p0);
@@ -2324,9 +2847,12 @@ extern zx_value gtk_style_context_get_path(zx_value p0);
 extern double gtk_style_context_get_scale(zx_value p0);
 extern double gtk_style_context_get_state(zx_value p0);
 extern zx_value gtk_style_context_has_class(zx_value p0, zx_value p1);
+extern zx_value gtk_style_context_has_region(zx_value p0, zx_value p1);
 extern zx_value gtk_style_context_list_classes(zx_value p0);
+extern zx_value gtk_style_context_list_regions(zx_value p0);
 extern zx_value gtk_style_context_new(void);
 extern void gtk_style_context_remove_class(zx_value p0, zx_value p1);
+extern void gtk_style_context_remove_region(zx_value p0, zx_value p1);
 extern void gtk_style_context_restore(zx_value p0);
 extern void gtk_style_context_save(zx_value p0);
 extern void gtk_style_context_set_direction(zx_value p0, double p1);
@@ -2341,49 +2867,252 @@ extern zx_value gtk_switch_get_state(zx_value p0);
 extern zx_value gtk_switch_new(void);
 extern void gtk_switch_set_active(zx_value p0, zx_value p1);
 extern void gtk_switch_set_state(zx_value p0, zx_value p1);
+extern zx_value gtk_symbolic_color_ref(zx_value p0);
+extern void gtk_symbolic_color_unref(zx_value p0);
 extern zx_value gtk_table_get_homogeneous(zx_value p0);
 extern zx_value gtk_table_new(zx_value p0, zx_value p1, zx_value p2);
 extern void gtk_table_set_homogeneous(zx_value p0, zx_value p1);
+extern zx_value gtk_target_entry_copy(zx_value p0);
+extern void gtk_target_entry_free(zx_value p0);
+extern zx_value gtk_target_entry_new(zx_value p0, double p1, double p2);
+extern void gtk_target_list_add(zx_value p0, zx_value p1, double p2, double p3);
+extern void gtk_target_list_add_image_targets(zx_value p0, double p1, double p2);
+extern void gtk_target_list_add_rich_text_targets(zx_value p0, double p1, double p2,
+                                                  zx_value p3);
+extern void gtk_target_list_add_table(zx_value p0, zx_value p1, double p2);
+extern void gtk_target_list_add_text_targets(zx_value p0, double p1);
+extern void gtk_target_list_add_uri_targets(zx_value p0, double p1);
+extern zx_value gtk_target_list_find(zx_value p0, zx_value p1);
+extern zx_value gtk_target_list_new(zx_value p0, double p1);
+extern zx_value gtk_target_list_ref(zx_value p0);
+extern void gtk_target_list_remove(zx_value p0, zx_value p1);
+extern void gtk_target_list_unref(zx_value p0);
+extern void gtk_target_table_free(zx_value p0, double p1);
+extern zx_value gtk_target_table_new_from_list(zx_value p0);
+extern double gtk_targets_include_image(zx_value p0, double p1, double p2);
+extern double gtk_targets_include_rich_text(zx_value p0, double p1, zx_value p2);
+extern double gtk_targets_include_text(zx_value p0, double p1);
+extern double gtk_targets_include_uri(zx_value p0, double p1);
+extern void gtk_text_buffer_add_mark(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_text_buffer_add_selection_clipboard(zx_value p0, zx_value p1);
+extern void gtk_text_buffer_apply_tag(zx_value p0, zx_value p1, zx_value p2,
+                                      zx_value p3);
+extern void gtk_text_buffer_apply_tag_by_name(zx_value p0, zx_value p1, zx_value p2,
+                                              zx_value p3);
+extern zx_value gtk_text_buffer_backspace(zx_value p0, zx_value p1, zx_value p2,
+                                          zx_value p3);
+extern void gtk_text_buffer_begin_user_action(zx_value p0);
+extern void gtk_text_buffer_copy_clipboard(zx_value p0, zx_value p1);
+extern zx_value gtk_text_buffer_create_child_anchor(zx_value p0, zx_value p1);
+extern zx_value gtk_text_buffer_create_mark(zx_value p0, zx_value p1, zx_value p2,
+                                            zx_value p3);
+extern zx_value gtk_text_buffer_create_tag(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_text_buffer_cut_clipboard(zx_value p0, zx_value p1, zx_value p2);
 extern void gtk_text_buffer_delete(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_text_buffer_delete_interactive(zx_value p0, zx_value p1,
+                                                   zx_value p2, zx_value p3);
+extern void gtk_text_buffer_delete_mark(zx_value p0, zx_value p1);
+extern void gtk_text_buffer_delete_mark_by_name(zx_value p0, zx_value p1);
+extern zx_value gtk_text_buffer_delete_selection(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_text_buffer_deserialize(zx_value p0, zx_value p1, zx_value p2,
+                                            zx_value p3, zx_value p4, double p5);
+extern zx_value gtk_text_buffer_deserialize_get_can_create_tags(zx_value p0,
+                                                                zx_value p1);
+extern void gtk_text_buffer_deserialize_set_can_create_tags(zx_value p0, zx_value p1,
+                                                            zx_value p2);
+extern void gtk_text_buffer_end_user_action(zx_value p0);
 extern zx_value gtk_text_buffer_get_bounds(zx_value p0);
 extern double gtk_text_buffer_get_char_count(zx_value p0);
+extern zx_value gtk_text_buffer_get_copy_target_list(zx_value p0);
+extern zx_value gtk_text_buffer_get_deserialize_formats(zx_value p0);
 extern zx_value gtk_text_buffer_get_end_iter(zx_value p0);
+extern zx_value gtk_text_buffer_get_has_selection(zx_value p0);
+extern zx_value gtk_text_buffer_get_insert(zx_value p0);
+extern zx_value gtk_text_buffer_get_iter_at_child_anchor(zx_value p0, zx_value p1);
+extern zx_value gtk_text_buffer_get_iter_at_line(zx_value p0, double p1);
+extern zx_value gtk_text_buffer_get_iter_at_line_index(zx_value p0, double p1,
+                                                       double p2);
+extern zx_value gtk_text_buffer_get_iter_at_line_offset(zx_value p0, double p1,
+                                                        double p2);
+extern zx_value gtk_text_buffer_get_iter_at_mark(zx_value p0, zx_value p1);
 extern zx_value gtk_text_buffer_get_iter_at_offset(zx_value p0, double p1);
 extern double gtk_text_buffer_get_line_count(zx_value p0);
+extern zx_value gtk_text_buffer_get_mark(zx_value p0, zx_value p1);
 extern zx_value gtk_text_buffer_get_modified(zx_value p0);
+extern zx_value gtk_text_buffer_get_paste_target_list(zx_value p0);
+extern zx_value gtk_text_buffer_get_selection_bound(zx_value p0);
+extern zx_value gtk_text_buffer_get_selection_bounds(zx_value p0);
+extern zx_value gtk_text_buffer_get_serialize_formats(zx_value p0);
+extern zx_value gtk_text_buffer_get_slice(zx_value p0, zx_value p1, zx_value p2,
+                                          zx_value p3);
 extern zx_value gtk_text_buffer_get_start_iter(zx_value p0);
 extern zx_value gtk_text_buffer_get_tag_table(zx_value p0);
 extern zx_value gtk_text_buffer_get_text(zx_value p0, zx_value p1, zx_value p2,
                                          zx_value p3);
 extern void gtk_text_buffer_insert(zx_value p0, zx_value p1, zx_value p2, double p3);
+extern void gtk_text_buffer_insert_at_cursor(zx_value p0, zx_value p1, double p2);
+extern void gtk_text_buffer_insert_child_anchor(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_text_buffer_insert_interactive(zx_value p0, zx_value p1,
+                                                   zx_value p2, double p3, zx_value p4);
+extern zx_value gtk_text_buffer_insert_interactive_at_cursor(zx_value p0, zx_value p1,
+                                                             double p2, zx_value p3);
+extern void gtk_text_buffer_insert_markup(zx_value p0, zx_value p1, zx_value p2,
+                                          double p3);
+extern void gtk_text_buffer_insert_pixbuf(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_text_buffer_insert_range(zx_value p0, zx_value p1, zx_value p2,
+                                         zx_value p3);
+extern zx_value gtk_text_buffer_insert_range_interactive(zx_value p0, zx_value p1,
+                                                         zx_value p2, zx_value p3,
+                                                         zx_value p4);
+extern void gtk_text_buffer_insert_with_tags(zx_value p0, zx_value p1, zx_value p2,
+                                             double p3, zx_value p4);
+extern void gtk_text_buffer_insert_with_tags_by_name(zx_value p0, zx_value p1,
+                                                     zx_value p2, double p3,
+                                                     zx_value p4);
+extern void gtk_text_buffer_move_mark(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_text_buffer_move_mark_by_name(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_text_buffer_new(zx_value p0);
+extern void gtk_text_buffer_paste_clipboard(zx_value p0, zx_value p1, zx_value p2,
+                                            zx_value p3);
+extern void gtk_text_buffer_place_cursor(zx_value p0, zx_value p1);
+extern zx_value gtk_text_buffer_register_deserialize_format(zx_value p0, zx_value p1,
+                                                            zx_value p2, zx_value p3,
+                                                            zx_value p4);
+extern zx_value gtk_text_buffer_register_deserialize_tagset(zx_value p0, zx_value p1);
+extern zx_value gtk_text_buffer_register_serialize_format(zx_value p0, zx_value p1,
+                                                          zx_value p2, zx_value p3,
+                                                          zx_value p4);
+extern zx_value gtk_text_buffer_register_serialize_tagset(zx_value p0, zx_value p1);
+extern void gtk_text_buffer_remove_all_tags(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_text_buffer_remove_selection_clipboard(zx_value p0, zx_value p1);
+extern void gtk_text_buffer_remove_tag(zx_value p0, zx_value p1, zx_value p2,
+                                       zx_value p3);
+extern void gtk_text_buffer_remove_tag_by_name(zx_value p0, zx_value p1, zx_value p2,
+                                               zx_value p3);
+extern void gtk_text_buffer_select_range(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_text_buffer_serialize(zx_value p0, zx_value p1, zx_value p2,
+                                          zx_value p3, zx_value p4);
 extern void gtk_text_buffer_set_modified(zx_value p0, zx_value p1);
 extern void gtk_text_buffer_set_text(zx_value p0, zx_value p1, double p2);
+extern void gtk_text_buffer_unregister_deserialize_format(zx_value p0, zx_value p1);
+extern void gtk_text_buffer_unregister_serialize_format(zx_value p0, zx_value p1);
+extern zx_value gtk_text_child_anchor_get_deleted(zx_value p0);
+extern zx_value gtk_text_child_anchor_get_widgets(zx_value p0);
+extern zx_value gtk_text_child_anchor_new(void);
 extern void gtk_text_iter_assign(zx_value p0, zx_value p1);
 extern zx_value gtk_text_iter_backward_char(zx_value p0);
 extern zx_value gtk_text_iter_backward_chars(zx_value p0, double p1);
+extern zx_value gtk_text_iter_backward_cursor_position(zx_value p0);
+extern zx_value gtk_text_iter_backward_cursor_positions(zx_value p0, double p1);
+extern zx_value gtk_text_iter_backward_find_char(zx_value p0, zx_value p1, zx_value p2,
+                                                 zx_value p3);
+extern zx_value gtk_text_iter_backward_line(zx_value p0);
+extern zx_value gtk_text_iter_backward_lines(zx_value p0, double p1);
+extern zx_value gtk_text_iter_backward_search(zx_value p0, zx_value p1, double p2,
+                                              zx_value p3);
+extern zx_value gtk_text_iter_backward_sentence_start(zx_value p0);
+extern zx_value gtk_text_iter_backward_sentence_starts(zx_value p0, double p1);
+extern zx_value gtk_text_iter_backward_to_tag_toggle(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_backward_visible_cursor_position(zx_value p0);
+extern zx_value gtk_text_iter_backward_visible_cursor_positions(zx_value p0, double p1);
+extern zx_value gtk_text_iter_backward_visible_line(zx_value p0);
+extern zx_value gtk_text_iter_backward_visible_lines(zx_value p0, double p1);
+extern zx_value gtk_text_iter_backward_visible_word_start(zx_value p0);
+extern zx_value gtk_text_iter_backward_visible_word_starts(zx_value p0, double p1);
+extern zx_value gtk_text_iter_backward_word_start(zx_value p0);
+extern zx_value gtk_text_iter_backward_word_starts(zx_value p0, double p1);
+extern zx_value gtk_text_iter_begins_tag(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_can_insert(zx_value p0, zx_value p1);
 extern double gtk_text_iter_compare(zx_value p0, zx_value p1);
 extern zx_value gtk_text_iter_copy(zx_value p0);
+extern zx_value gtk_text_iter_editable(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_ends_line(zx_value p0);
+extern zx_value gtk_text_iter_ends_sentence(zx_value p0);
+extern zx_value gtk_text_iter_ends_tag(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_ends_word(zx_value p0);
 extern zx_value gtk_text_iter_equal(zx_value p0, zx_value p1);
 extern zx_value gtk_text_iter_forward_char(zx_value p0);
 extern zx_value gtk_text_iter_forward_chars(zx_value p0, double p1);
+extern zx_value gtk_text_iter_forward_cursor_position(zx_value p0);
+extern zx_value gtk_text_iter_forward_cursor_positions(zx_value p0, double p1);
+extern zx_value gtk_text_iter_forward_find_char(zx_value p0, zx_value p1, zx_value p2,
+                                                zx_value p3);
+extern zx_value gtk_text_iter_forward_line(zx_value p0);
+extern zx_value gtk_text_iter_forward_lines(zx_value p0, double p1);
+extern zx_value gtk_text_iter_forward_search(zx_value p0, zx_value p1, double p2,
+                                             zx_value p3);
+extern zx_value gtk_text_iter_forward_sentence_end(zx_value p0);
+extern zx_value gtk_text_iter_forward_sentence_ends(zx_value p0, double p1);
 extern void gtk_text_iter_forward_to_end(zx_value p0);
+extern zx_value gtk_text_iter_forward_to_line_end(zx_value p0);
+extern zx_value gtk_text_iter_forward_to_tag_toggle(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_forward_visible_cursor_position(zx_value p0);
+extern zx_value gtk_text_iter_forward_visible_cursor_positions(zx_value p0, double p1);
+extern zx_value gtk_text_iter_forward_visible_line(zx_value p0);
+extern zx_value gtk_text_iter_forward_visible_lines(zx_value p0, double p1);
+extern zx_value gtk_text_iter_forward_visible_word_end(zx_value p0);
+extern zx_value gtk_text_iter_forward_visible_word_ends(zx_value p0, double p1);
+extern zx_value gtk_text_iter_forward_word_end(zx_value p0);
+extern zx_value gtk_text_iter_forward_word_ends(zx_value p0, double p1);
+extern void gtk_text_iter_free(zx_value p0);
+extern zx_value gtk_text_iter_get_attributes(zx_value p0, zx_value p1);
 extern zx_value gtk_text_iter_get_buffer(zx_value p0);
+extern double gtk_text_iter_get_bytes_in_line(zx_value p0);
 extern double gtk_text_iter_get_char(zx_value p0);
+extern double gtk_text_iter_get_chars_in_line(zx_value p0);
+extern zx_value gtk_text_iter_get_child_anchor(zx_value p0);
+extern zx_value gtk_text_iter_get_language(zx_value p0);
+extern double gtk_text_iter_get_line(zx_value p0);
+extern double gtk_text_iter_get_line_index(zx_value p0);
+extern double gtk_text_iter_get_line_offset(zx_value p0);
+extern zx_value gtk_text_iter_get_marks(zx_value p0);
 extern double gtk_text_iter_get_offset(zx_value p0);
+extern zx_value gtk_text_iter_get_pixbuf(zx_value p0);
+extern zx_value gtk_text_iter_get_slice(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_get_tags(zx_value p0);
 extern zx_value gtk_text_iter_get_text(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_get_toggled_tags(zx_value p0, zx_value p1);
+extern double gtk_text_iter_get_visible_line_index(zx_value p0);
+extern double gtk_text_iter_get_visible_line_offset(zx_value p0);
+extern zx_value gtk_text_iter_get_visible_slice(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_get_visible_text(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_has_tag(zx_value p0, zx_value p1);
 extern zx_value gtk_text_iter_in_range(zx_value p0, zx_value p1, zx_value p2);
+extern zx_value gtk_text_iter_inside_sentence(zx_value p0);
+extern zx_value gtk_text_iter_inside_word(zx_value p0);
+extern zx_value gtk_text_iter_is_cursor_position(zx_value p0);
 extern zx_value gtk_text_iter_is_end(zx_value p0);
 extern zx_value gtk_text_iter_is_start(zx_value p0);
 extern void gtk_text_iter_order(zx_value p0, zx_value p1);
+extern void gtk_text_iter_set_line(zx_value p0, double p1);
+extern void gtk_text_iter_set_line_index(zx_value p0, double p1);
+extern void gtk_text_iter_set_line_offset(zx_value p0, double p1);
 extern void gtk_text_iter_set_offset(zx_value p0, double p1);
+extern void gtk_text_iter_set_visible_line_index(zx_value p0, double p1);
+extern void gtk_text_iter_set_visible_line_offset(zx_value p0, double p1);
+extern zx_value gtk_text_iter_starts_line(zx_value p0);
+extern zx_value gtk_text_iter_starts_sentence(zx_value p0);
+extern zx_value gtk_text_iter_starts_tag(zx_value p0, zx_value p1);
+extern zx_value gtk_text_iter_starts_word(zx_value p0);
+extern zx_value gtk_text_iter_toggles_tag(zx_value p0, zx_value p1);
+extern zx_value gtk_text_mark_get_buffer(zx_value p0);
+extern zx_value gtk_text_mark_get_deleted(zx_value p0);
+extern zx_value gtk_text_mark_get_left_gravity(zx_value p0);
+extern zx_value gtk_text_mark_get_name(zx_value p0);
 extern zx_value gtk_text_mark_get_visible(zx_value p0);
 extern zx_value gtk_text_mark_new(zx_value p0, zx_value p1);
 extern void gtk_text_mark_set_visible(zx_value p0, zx_value p1);
+extern void gtk_text_tag_changed(zx_value p0, zx_value p1);
+extern zx_value gtk_text_tag_event(zx_value p0, zx_value p1, zx_value p2, zx_value p3);
 extern double gtk_text_tag_get_priority(zx_value p0);
 extern zx_value gtk_text_tag_new(zx_value p0);
 extern void gtk_text_tag_set_priority(zx_value p0, double p1);
+extern zx_value gtk_text_tag_table_add(zx_value p0, zx_value p1);
+extern void gtk_text_tag_table_foreach(zx_value p0, zx_value p1, zx_value p2);
+extern double gtk_text_tag_table_get_size(zx_value p0);
+extern zx_value gtk_text_tag_table_lookup(zx_value p0, zx_value p1);
 extern zx_value gtk_text_tag_table_new(void);
+extern void gtk_text_tag_table_remove(zx_value p0, zx_value p1);
 extern zx_value gtk_text_view_get_accepts_tab(zx_value p0);
 extern double gtk_text_view_get_bottom_margin(zx_value p0);
 extern zx_value gtk_text_view_get_buffer(zx_value p0);
@@ -2500,10 +3229,49 @@ extern void gtk_toolbar_set_show_arrow(zx_value p0, zx_value p1);
 extern void gtk_toolbar_set_style(zx_value p0, double p1);
 extern void gtk_toolbar_unset_icon_size(zx_value p0);
 extern void gtk_toolbar_unset_style(zx_value p0);
+extern void gtk_tree_model_filter_clear_cache(zx_value p0);
+extern zx_value gtk_tree_model_filter_convert_child_iter_to_iter(zx_value p0,
+                                                                 zx_value p1);
+extern zx_value gtk_tree_model_filter_convert_child_path_to_path(zx_value p0,
+                                                                 zx_value p1);
+extern zx_value gtk_tree_model_filter_convert_iter_to_child_iter(zx_value p0,
+                                                                 zx_value p1);
+extern zx_value gtk_tree_model_filter_convert_path_to_child_path(zx_value p0,
+                                                                 zx_value p1);
+extern zx_value gtk_tree_model_filter_get_model(zx_value p0);
+extern zx_value gtk_tree_model_filter_new(zx_value p0, zx_value p1);
+extern void gtk_tree_model_filter_refilter(zx_value p0);
+extern void gtk_tree_model_filter_set_modify_func(zx_value p0, double p1, zx_value p2,
+                                                  zx_value p3, zx_value p4,
+                                                  zx_value p5);
+extern void gtk_tree_model_filter_set_visible_column(zx_value p0, double p1);
+extern void gtk_tree_model_filter_set_visible_func(zx_value p0, zx_value p1,
+                                                   zx_value p2, zx_value p3);
+extern zx_value gtk_tree_model_get(zx_value p0, zx_value p1, zx_value p2);
+extern double gtk_tree_model_get_flags(zx_value p0);
+extern void gtk_tree_model_ref_node(zx_value p0, zx_value p1);
+extern void gtk_tree_model_rows_reordered_with_length(zx_value p0, zx_value p1,
+                                                      zx_value p2, zx_value p3,
+                                                      double p4);
+extern void gtk_tree_model_sort_clear_cache(zx_value p0);
+extern zx_value gtk_tree_model_sort_convert_child_iter_to_iter(zx_value p0,
+                                                               zx_value p1);
+extern zx_value gtk_tree_model_sort_convert_child_path_to_path(zx_value p0,
+                                                               zx_value p1);
+extern zx_value gtk_tree_model_sort_convert_iter_to_child_iter(zx_value p0,
+                                                               zx_value p1);
+extern zx_value gtk_tree_model_sort_convert_path_to_child_path(zx_value p0,
+                                                               zx_value p1);
+extern zx_value gtk_tree_model_sort_get_model(zx_value p0);
+extern zx_value gtk_tree_model_sort_iter_is_valid(zx_value p0, zx_value p1);
+extern zx_value gtk_tree_model_sort_new_with_model(zx_value p0);
+extern void gtk_tree_model_sort_reset_default_sort_func(zx_value p0);
+extern void gtk_tree_model_unref_node(zx_value p0, zx_value p1);
 extern zx_value gtk_tree_selection_get_select_function(zx_value p0);
 extern zx_value gtk_tree_selection_get_user_data(zx_value p0);
 extern void gtk_tree_selection_set_select_function(zx_value p0, zx_value p1,
                                                    zx_value p2, zx_value p3);
+extern zx_value gtk_tree_sortable_has_default_sort_func(zx_value p0);
 extern zx_value gtk_tree_view_column_cell_get_position(zx_value p0, zx_value p1);
 extern zx_value gtk_tree_view_column_cell_get_size(zx_value p0, zx_value p1);
 extern zx_value gtk_tree_view_column_cell_is_visible(zx_value p0);
@@ -2569,6 +3337,7 @@ extern void gtk_tree_view_set_search_equal_func(zx_value p0, zx_value p1, zx_val
 extern void gtk_tree_view_set_show_expanders(zx_value p0, zx_value p1);
 extern void gtk_tree_view_set_tooltip_column(zx_value p0, double p1);
 extern void gtk_tree_view_set_vadjustment(zx_value p0, zx_value p1);
+extern zx_value gtk_true(void);
 extern zx_value gtk_vbox_new(zx_value p0, zx_value p1);
 extern zx_value gtk_vbutton_box_new(void);
 extern zx_value gtk_viewport_get_hadjustment(zx_value p0);
@@ -2584,40 +3353,136 @@ extern zx_value gtk_vscale_new(zx_value p0);
 extern zx_value gtk_vscale_new_with_range(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_vscrollbar_new(zx_value p0);
 extern zx_value gtk_vseparator_new(void);
+extern void gtk_widget_add_device_events(zx_value p0, zx_value p1, double p2);
 extern void gtk_widget_add_events(zx_value p0, double p1);
 extern void gtk_widget_add_mnemonic_label(zx_value p0, zx_value p1);
+extern zx_value gtk_widget_can_activate_accel(zx_value p0, double p1);
+extern zx_value gtk_widget_child_focus(zx_value p0, double p1);
+extern void gtk_widget_child_notify(zx_value p0, zx_value p1);
+extern zx_value gtk_widget_class_path(zx_value p0);
+extern void gtk_widget_destroy(zx_value p0);
+extern void gtk_widget_freeze_child_notify(zx_value p0);
+extern zx_value gtk_widget_get_action_group(zx_value p0, zx_value p1);
 extern double gtk_widget_get_allocated_baseline(zx_value p0);
 extern zx_value gtk_widget_get_allocated_size(zx_value p0);
+extern zx_value gtk_widget_get_ancestor(zx_value p0, zx_value p1);
 extern zx_value gtk_widget_get_app_paintable(zx_value p0);
 extern zx_value gtk_widget_get_can_default(zx_value p0);
 extern zx_value gtk_widget_get_can_focus(zx_value p0);
+extern zx_value gtk_widget_get_child_requisition(zx_value p0);
 extern zx_value gtk_widget_get_child_visible(zx_value p0);
 extern zx_value gtk_widget_get_clip(zx_value p0);
+extern zx_value gtk_widget_get_composite_name(zx_value p0);
+extern double gtk_widget_get_default_direction(void);
+extern zx_value gtk_widget_get_device_enabled(zx_value p0, zx_value p1);
+extern zx_value gtk_widget_get_device_events(zx_value p0, zx_value p1);
 extern double gtk_widget_get_direction(zx_value p0);
+extern zx_value gtk_widget_get_display(zx_value p0);
+extern zx_value gtk_widget_get_double_buffered(zx_value p0);
 extern double gtk_widget_get_events(zx_value p0);
 extern zx_value gtk_widget_get_focus_on_click(zx_value p0);
 extern zx_value gtk_widget_get_font_map(zx_value p0);
 extern zx_value gtk_widget_get_font_options(zx_value p0);
 extern zx_value gtk_widget_get_has_tooltip(zx_value p0);
+extern zx_value gtk_widget_get_has_window(zx_value p0);
 extern zx_value gtk_widget_get_hexpand_set(zx_value p0);
+extern zx_value gtk_widget_get_mapped(zx_value p0);
 extern double gtk_widget_get_margin_left(zx_value p0);
 extern double gtk_widget_get_margin_right(zx_value p0);
 extern zx_value gtk_widget_get_name(zx_value p0);
+extern zx_value gtk_widget_get_parent_window(zx_value p0);
+extern zx_value gtk_widget_get_path(zx_value p0);
+extern zx_value gtk_widget_get_preferred_height_and_baseline_for_width(zx_value p0,
+                                                                       double p1);
+extern zx_value gtk_widget_get_preferred_height_for_width(zx_value p0, double p1);
+extern zx_value gtk_widget_get_preferred_width_for_height(zx_value p0, double p1);
+extern zx_value gtk_widget_get_realized(zx_value p0);
 extern zx_value gtk_widget_get_receives_default(zx_value p0);
+extern double gtk_widget_get_request_mode(zx_value p0);
+extern zx_value gtk_widget_get_root_window(zx_value p0);
+extern double gtk_widget_get_scale_factor(zx_value p0);
+extern zx_value gtk_widget_get_screen(zx_value p0);
+extern zx_value gtk_widget_get_settings(zx_value p0);
+extern double gtk_widget_get_state(zx_value p0);
+extern double gtk_widget_get_state_flags(zx_value p0);
 extern zx_value gtk_widget_get_style_context(zx_value p0);
+extern zx_value gtk_widget_get_support_multidevice(zx_value p0);
 extern zx_value gtk_widget_get_tooltip_markup(zx_value p0);
 extern zx_value gtk_widget_get_tooltip_text(zx_value p0);
 extern zx_value gtk_widget_get_tooltip_window(zx_value p0);
 extern zx_value gtk_widget_get_valign_with_baseline(zx_value p0);
 extern zx_value gtk_widget_get_vexpand_set(zx_value p0);
+extern zx_value gtk_widget_get_visual(zx_value p0);
+extern zx_value gtk_widget_get_window(zx_value p0);
 extern void gtk_widget_grab_default(zx_value p0);
 extern void gtk_widget_grab_focus(zx_value p0);
 extern zx_value gtk_widget_has_default(zx_value p0);
+extern zx_value gtk_widget_has_focus(zx_value p0);
+extern zx_value gtk_widget_has_grab(zx_value p0);
+extern zx_value gtk_widget_has_screen(zx_value p0);
+extern zx_value gtk_widget_has_visible_focus(zx_value p0);
 extern zx_value gtk_widget_hide_on_delete(zx_value p0);
+extern zx_value gtk_widget_in_destruction(zx_value p0);
+extern void gtk_widget_input_shape_combine_region(zx_value p0, zx_value p1);
+extern void gtk_widget_insert_action_group(zx_value p0, zx_value p1, zx_value p2);
 extern zx_value gtk_widget_intersect(zx_value p0, zx_value p1);
+extern zx_value gtk_widget_is_composited(zx_value p0);
+extern zx_value gtk_widget_is_drawable(zx_value p0);
 extern zx_value gtk_widget_is_focus(zx_value p0);
 extern zx_value gtk_widget_is_toplevel(zx_value p0);
+extern zx_value gtk_widget_list_action_prefixes(zx_value p0);
 extern zx_value gtk_widget_list_mnemonic_labels(zx_value p0);
+extern void gtk_widget_map(zx_value p0);
+extern zx_value gtk_widget_mnemonic_activate(zx_value p0, zx_value p1);
+extern zx_value gtk_widget_path(zx_value p0);
+extern double gtk_widget_path_append_for_widget(zx_value p0, zx_value p1);
+extern double gtk_widget_path_append_type(zx_value p0, zx_value p1);
+extern double gtk_widget_path_append_with_siblings(zx_value p0, zx_value p1, double p2);
+extern zx_value gtk_widget_path_copy(zx_value p0);
+extern void gtk_widget_path_free(zx_value p0);
+extern zx_value gtk_widget_path_get_object_type(zx_value p0);
+extern zx_value gtk_widget_path_has_parent(zx_value p0, zx_value p1);
+extern zx_value gtk_widget_path_is_type(zx_value p0, zx_value p1);
+extern void gtk_widget_path_iter_add_class(zx_value p0, double p1, zx_value p2);
+extern void gtk_widget_path_iter_add_region(zx_value p0, double p1, zx_value p2,
+                                            double p3);
+extern void gtk_widget_path_iter_clear_classes(zx_value p0, double p1);
+extern void gtk_widget_path_iter_clear_regions(zx_value p0, double p1);
+extern zx_value gtk_widget_path_iter_get_name(zx_value p0, double p1);
+extern zx_value gtk_widget_path_iter_get_object_name(zx_value p0, double p1);
+extern zx_value gtk_widget_path_iter_get_object_type(zx_value p0, double p1);
+extern zx_value gtk_widget_path_iter_get_sibling_index(zx_value p0, double p1);
+extern zx_value gtk_widget_path_iter_get_siblings(zx_value p0, double p1);
+extern zx_value gtk_widget_path_iter_get_state(zx_value p0, double p1);
+extern zx_value gtk_widget_path_iter_has_class(zx_value p0, double p1, zx_value p2);
+extern zx_value gtk_widget_path_iter_has_name(zx_value p0, double p1, zx_value p2);
+extern zx_value gtk_widget_path_iter_has_qclass(zx_value p0, double p1, zx_value p2);
+extern zx_value gtk_widget_path_iter_has_qname(zx_value p0, double p1, zx_value p2);
+extern zx_value gtk_widget_path_iter_has_qregion(zx_value p0, double p1, zx_value p2);
+extern zx_value gtk_widget_path_iter_has_region(zx_value p0, double p1, zx_value p2);
+extern zx_value gtk_widget_path_iter_list_classes(zx_value p0, double p1);
+extern zx_value gtk_widget_path_iter_list_regions(zx_value p0, double p1);
+extern void gtk_widget_path_iter_remove_class(zx_value p0, double p1, zx_value p2);
+extern void gtk_widget_path_iter_remove_region(zx_value p0, double p1, zx_value p2);
+extern void gtk_widget_path_iter_set_name(zx_value p0, double p1, zx_value p2);
+extern void gtk_widget_path_iter_set_object_name(zx_value p0, double p1, zx_value p2);
+extern void gtk_widget_path_iter_set_object_type(zx_value p0, double p1, zx_value p2);
+extern void gtk_widget_path_iter_set_state(zx_value p0, double p1, zx_value p2);
+extern double gtk_widget_path_length(zx_value p0);
+extern zx_value gtk_widget_path_new(void);
+extern void gtk_widget_path_prepend_type(zx_value p0, zx_value p1);
+extern zx_value gtk_widget_path_ref(zx_value p0);
+extern zx_value gtk_widget_path_to_string(zx_value p0);
+extern void gtk_widget_path_unref(zx_value p0);
+extern void gtk_widget_queue_allocate(zx_value p0);
+extern void gtk_widget_queue_compute_expand(zx_value p0);
+extern void gtk_widget_queue_draw_area(zx_value p0, double p1, double p2, double p3,
+                                       double p4);
+extern void gtk_widget_queue_draw_region(zx_value p0, zx_value p1);
+extern void gtk_widget_queue_resize(zx_value p0);
+extern void gtk_widget_queue_resize_no_redraw(zx_value p0);
+extern void gtk_widget_realize(zx_value p0);
+extern void gtk_widget_register_window(zx_value p0, zx_value p1);
 extern void gtk_widget_remove_mnemonic_label(zx_value p0, zx_value p1);
 extern void gtk_widget_reparent(zx_value p0, zx_value p1);
 extern void gtk_widget_set_allocation(zx_value p0, zx_value p1);
@@ -2626,28 +3491,63 @@ extern void gtk_widget_set_can_default(zx_value p0, zx_value p1);
 extern void gtk_widget_set_can_focus(zx_value p0, zx_value p1);
 extern void gtk_widget_set_child_visible(zx_value p0, zx_value p1);
 extern void gtk_widget_set_clip(zx_value p0, zx_value p1);
+extern void gtk_widget_set_composite_name(zx_value p0, zx_value p1);
+extern void gtk_widget_set_default_direction(double p0);
+extern void gtk_widget_set_device_enabled(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_widget_set_device_events(zx_value p0, zx_value p1, zx_value p2);
 extern void gtk_widget_set_direction(zx_value p0, double p1);
+extern void gtk_widget_set_double_buffered(zx_value p0, zx_value p1);
 extern void gtk_widget_set_events(zx_value p0, double p1);
 extern void gtk_widget_set_focus_on_click(zx_value p0, zx_value p1);
 extern void gtk_widget_set_font_map(zx_value p0, zx_value p1);
 extern void gtk_widget_set_font_options(zx_value p0, zx_value p1);
 extern void gtk_widget_set_has_tooltip(zx_value p0, zx_value p1);
+extern void gtk_widget_set_has_window(zx_value p0, zx_value p1);
 extern void gtk_widget_set_hexpand_set(zx_value p0, zx_value p1);
+extern void gtk_widget_set_mapped(zx_value p0, zx_value p1);
 extern void gtk_widget_set_margin_left(zx_value p0, double p1);
 extern void gtk_widget_set_margin_right(zx_value p0, double p1);
 extern void gtk_widget_set_name(zx_value p0, zx_value p1);
 extern void gtk_widget_set_parent(zx_value p0, zx_value p1);
+extern void gtk_widget_set_parent_window(zx_value p0, zx_value p1);
+extern void gtk_widget_set_realized(zx_value p0, zx_value p1);
 extern void gtk_widget_set_receives_default(zx_value p0, zx_value p1);
+extern void gtk_widget_set_redraw_on_allocate(zx_value p0, zx_value p1);
+extern void gtk_widget_set_state(zx_value p0, double p1);
+extern void gtk_widget_set_state_flags(zx_value p0, double p1, zx_value p2);
+extern void gtk_widget_set_support_multidevice(zx_value p0, zx_value p1);
 extern void gtk_widget_set_tooltip_markup(zx_value p0, zx_value p1);
 extern void gtk_widget_set_tooltip_text(zx_value p0, zx_value p1);
 extern void gtk_widget_set_tooltip_window(zx_value p0, zx_value p1);
 extern void gtk_widget_set_vexpand_set(zx_value p0, zx_value p1);
+extern void gtk_widget_set_visual(zx_value p0, zx_value p1);
+extern void gtk_widget_set_window(zx_value p0, zx_value p1);
+extern void gtk_widget_shape_combine_region(zx_value p0, zx_value p1);
+extern void gtk_widget_show_now(zx_value p0);
 extern void gtk_widget_size_allocate_with_baseline(zx_value p0, zx_value p1, double p2);
+extern zx_value gtk_widget_size_request(zx_value p0);
+extern void gtk_widget_thaw_child_notify(zx_value p0);
+extern zx_value gtk_widget_translate_coordinates(zx_value p0, zx_value p1, double p2,
+                                                 double p3);
+extern void gtk_widget_unmap(zx_value p0);
 extern void gtk_widget_unparent(zx_value p0);
+extern void gtk_widget_unrealize(zx_value p0);
+extern void gtk_widget_unregister_window(zx_value p0, zx_value p1);
+extern void gtk_widget_unset_state_flags(zx_value p0, double p1);
+extern zx_value gtk_window_activate_default(zx_value p0);
+extern zx_value gtk_window_activate_focus(zx_value p0);
+extern void gtk_window_add_accel_group(zx_value p0, zx_value p1);
+extern void gtk_window_add_mnemonic(zx_value p0, double p1, zx_value p2);
+extern void gtk_window_close(zx_value p0);
+extern void gtk_window_deiconify(zx_value p0);
+extern void gtk_window_fullscreen(zx_value p0);
+extern void gtk_window_fullscreen_on_monitor(zx_value p0, double p1);
 extern zx_value gtk_window_get_accept_focus(zx_value p0);
 extern zx_value gtk_window_get_application(zx_value p0);
 extern zx_value gtk_window_get_attached_to(zx_value p0);
 extern zx_value gtk_window_get_decorated(zx_value p0);
+extern zx_value gtk_window_get_default_icon_list(void);
+extern zx_value gtk_window_get_default_icon_name(void);
 extern zx_value gtk_window_get_default_widget(zx_value p0);
 extern zx_value gtk_window_get_deletable(zx_value p0);
 extern zx_value gtk_window_get_destroy_with_parent(zx_value p0);
@@ -2655,6 +3555,7 @@ extern zx_value gtk_window_get_focus(zx_value p0);
 extern zx_value gtk_window_get_focus_on_map(zx_value p0);
 extern zx_value gtk_window_get_focus_visible(zx_value p0);
 extern double gtk_window_get_gravity(zx_value p0);
+extern zx_value gtk_window_get_group(zx_value p0);
 extern zx_value gtk_window_get_has_resize_grip(zx_value p0);
 extern zx_value gtk_window_get_hide_titlebar_when_maximized(zx_value p0);
 extern zx_value gtk_window_get_icon(zx_value p0);
@@ -2664,8 +3565,10 @@ extern double gtk_window_get_mnemonic_modifier(zx_value p0);
 extern zx_value gtk_window_get_mnemonics_visible(zx_value p0);
 extern zx_value gtk_window_get_modal(zx_value p0);
 extern double gtk_window_get_opacity(zx_value p0);
+extern zx_value gtk_window_get_position(zx_value p0);
 extern zx_value gtk_window_get_resizable(zx_value p0);
 extern zx_value gtk_window_get_role(zx_value p0);
+extern zx_value gtk_window_get_screen(zx_value p0);
 extern zx_value gtk_window_get_size(zx_value p0);
 extern zx_value gtk_window_get_skip_pager_hint(zx_value p0);
 extern zx_value gtk_window_get_skip_taskbar_hint(zx_value p0);
@@ -2674,17 +3577,31 @@ extern zx_value gtk_window_get_transient_for(zx_value p0);
 extern double gtk_window_get_type_hint(zx_value p0);
 extern zx_value gtk_window_get_urgency_hint(zx_value p0);
 extern void gtk_window_group_add_window(zx_value p0, zx_value p1);
+extern zx_value gtk_window_group_get_current_grab(zx_value p0);
 extern zx_value gtk_window_group_list_windows(zx_value p0);
 extern zx_value gtk_window_group_new(void);
 extern void gtk_window_group_remove_window(zx_value p0, zx_value p1);
+extern zx_value gtk_window_has_group(zx_value p0);
+extern zx_value gtk_window_has_toplevel_focus(zx_value p0);
+extern void gtk_window_iconify(zx_value p0);
+extern zx_value gtk_window_is_active(zx_value p0);
 extern zx_value gtk_window_is_maximized(zx_value p0);
+extern zx_value gtk_window_list_toplevels(void);
 extern void gtk_window_maximize(zx_value p0);
+extern void gtk_window_move(zx_value p0, double p1, double p2);
+extern void gtk_window_present(zx_value p0);
+extern void gtk_window_present_with_time(zx_value p0, double p1);
+extern void gtk_window_remove_accel_group(zx_value p0, zx_value p1);
+extern void gtk_window_remove_mnemonic(zx_value p0, double p1, zx_value p2);
 extern void gtk_window_resize(zx_value p0, double p1, double p2);
 extern void gtk_window_set_accept_focus(zx_value p0, zx_value p1);
 extern void gtk_window_set_application(zx_value p0, zx_value p1);
 extern void gtk_window_set_attached_to(zx_value p0, zx_value p1);
 extern void gtk_window_set_decorated(zx_value p0, zx_value p1);
 extern void gtk_window_set_default(zx_value p0, zx_value p1);
+extern void gtk_window_set_default_icon(zx_value p0);
+extern void gtk_window_set_default_icon_list(zx_value p0);
+extern void gtk_window_set_default_icon_name(zx_value p0);
 extern void gtk_window_set_deletable(zx_value p0, zx_value p1);
 extern void gtk_window_set_destroy_with_parent(zx_value p0, zx_value p1);
 extern void gtk_window_set_focus(zx_value p0, zx_value p1);
@@ -2692,23 +3609,33 @@ extern void gtk_window_set_focus_on_map(zx_value p0, zx_value p1);
 extern void gtk_window_set_focus_visible(zx_value p0, zx_value p1);
 extern void gtk_window_set_gravity(zx_value p0, double p1);
 extern void gtk_window_set_has_resize_grip(zx_value p0, zx_value p1);
+extern void gtk_window_set_has_user_ref_count(zx_value p0, zx_value p1);
 extern void gtk_window_set_hide_titlebar_when_maximized(zx_value p0, zx_value p1);
 extern void gtk_window_set_icon(zx_value p0, zx_value p1);
 extern void gtk_window_set_icon_list(zx_value p0, zx_value p1);
 extern void gtk_window_set_icon_name(zx_value p0, zx_value p1);
+extern void gtk_window_set_keep_above(zx_value p0, zx_value p1);
+extern void gtk_window_set_keep_below(zx_value p0, zx_value p1);
 extern void gtk_window_set_mnemonic_modifier(zx_value p0, double p1);
 extern void gtk_window_set_mnemonics_visible(zx_value p0, zx_value p1);
 extern void gtk_window_set_modal(zx_value p0, zx_value p1);
 extern void gtk_window_set_opacity(zx_value p0, double p1);
+extern void gtk_window_set_position(zx_value p0, zx_value p1);
 extern void gtk_window_set_resizable(zx_value p0, zx_value p1);
 extern void gtk_window_set_role(zx_value p0, zx_value p1);
+extern void gtk_window_set_screen(zx_value p0, zx_value p1);
 extern void gtk_window_set_skip_pager_hint(zx_value p0, zx_value p1);
 extern void gtk_window_set_skip_taskbar_hint(zx_value p0, zx_value p1);
+extern void gtk_window_set_startup_id(zx_value p0, zx_value p1);
 extern void gtk_window_set_titlebar(zx_value p0, zx_value p1);
 extern void gtk_window_set_transient_for(zx_value p0, zx_value p1);
 extern void gtk_window_set_type_hint(zx_value p0, double p1);
 extern void gtk_window_set_urgency_hint(zx_value p0, zx_value p1);
+extern void gtk_window_set_wmclass(zx_value p0, zx_value p1, zx_value p2);
+extern void gtk_window_stick(zx_value p0);
+extern void gtk_window_unfullscreen(zx_value p0);
 extern void gtk_window_unmaximize(zx_value p0);
+extern void gtk_window_unstick(zx_value p0);
 // End declarations
 extern double ATK_ROLE_DRAWING_AREA;
 extern double ATK_ROLE_FILLER;
@@ -2951,7 +3878,6 @@ extern zx_value gtk_tree_model_get_value(zx_value m, zx_value it, double col);
 extern zx_value gtk_tree_model_get_path(zx_value m, zx_value it);
 extern zx_value gtk_tree_model_get_string_from_iter(zx_value m, zx_value it);
 extern zx_value gtk_tree_model_get_column_type(zx_value m, double col);
-extern double gtk_tree_model_get_flags(zx_value m);
 extern double gtk_tree_model_get_n_columns(zx_value m);
 extern zx_value gtk_tree_model_iter_children(zx_value m, zx_value it);
 extern double gtk_tree_model_iter_n_children(zx_value m, zx_value it);
@@ -3092,7 +4018,6 @@ extern double GTK_SORT_ASCENDING;
 extern double GTK_SORT_DESCENDING;
 
 extern zx_value gtk_tree_sortable_get_sort_column_id(zx_value m);
-extern zx_value gtk_tree_sortable_has_default_sort_func(zx_value m);
 extern void gtk_tree_sortable_set_sort_column_id(zx_value m, double column,
                                                  double order);
 extern void gtk_tree_sortable_set_sort_func(zx_value m, double column, zx_value func,
@@ -3451,8 +4376,35 @@ static void zx_module_init(void) {
              zxv_callback(api_app_chooser_widget_set_show_other));
   zxv_export("gtk_app_chooser_widget_set_show_recommended",
              zxv_callback(api_app_chooser_widget_set_show_recommended));
+  zxv_export("gtk_application_add_window", zxv_callback(api_application_add_window));
+  zxv_export("gtk_application_get_accels_for_action",
+             zxv_callback(api_application_get_accels_for_action));
+  zxv_export("gtk_application_get_actions_for_accel",
+             zxv_callback(api_application_get_actions_for_accel));
+  zxv_export("gtk_application_get_active_window",
+             zxv_callback(api_application_get_active_window));
+  zxv_export("gtk_application_get_app_menu",
+             zxv_callback(api_application_get_app_menu));
+  zxv_export("gtk_application_get_menu_by_id",
+             zxv_callback(api_application_get_menu_by_id));
+  zxv_export("gtk_application_get_menubar", zxv_callback(api_application_get_menubar));
+  zxv_export("gtk_application_get_window_by_id",
+             zxv_callback(api_application_get_window_by_id));
+  zxv_export("gtk_application_get_windows", zxv_callback(api_application_get_windows));
+  zxv_export("gtk_application_list_action_descriptions",
+             zxv_callback(api_application_list_action_descriptions));
+  zxv_export("gtk_application_new", zxv_callback(api_application_new));
+  zxv_export("gtk_application_remove_window",
+             zxv_callback(api_application_remove_window));
+  zxv_export("gtk_application_set_accels_for_action",
+             zxv_callback(api_application_set_accels_for_action));
+  zxv_export("gtk_application_set_app_menu",
+             zxv_callback(api_application_set_app_menu));
+  zxv_export("gtk_application_set_menubar", zxv_callback(api_application_set_menubar));
   zxv_export("gtk_application_window_get_help_overlay",
              zxv_callback(api_application_window_get_help_overlay));
+  zxv_export("gtk_application_window_get_id",
+             zxv_callback(api_application_window_get_id));
   zxv_export("gtk_application_window_get_show_menubar",
              zxv_callback(api_application_window_get_show_menubar));
   zxv_export("gtk_application_window_new", zxv_callback(api_application_window_new));
@@ -3495,6 +4447,8 @@ static void zx_module_init(void) {
   zxv_export("gtk_assistant_set_page_title",
              zxv_callback(api_assistant_set_page_title));
   zxv_export("gtk_assistant_set_page_type", zxv_callback(api_assistant_set_page_type));
+  zxv_export("gtk_border_copy", zxv_callback(api_border_copy));
+  zxv_export("gtk_border_free", zxv_callback(api_border_free));
   zxv_export("gtk_border_new", zxv_callback(api_border_new));
   zxv_export("gtk_box_get_baseline_position",
              zxv_callback(api_box_get_baseline_position));
@@ -3504,6 +4458,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_box_set_center_widget", zxv_callback(api_box_set_center_widget));
   zxv_export("gtk_buildable_get_name", zxv_callback(api_buildable_get_name));
   zxv_export("gtk_buildable_set_name", zxv_callback(api_buildable_set_name));
+  zxv_export("gtk_builder_error_quark", zxv_callback(api_builder_error_quark));
   zxv_export("gtk_button_box_get_layout", zxv_callback(api_button_box_get_layout));
   zxv_export("gtk_button_box_new", zxv_callback(api_button_box_new));
   zxv_export("gtk_button_box_set_layout", zxv_callback(api_button_box_set_layout));
@@ -3607,6 +4562,51 @@ static void zx_module_init(void) {
              zxv_callback(api_check_menu_item_set_draw_as_radio));
   zxv_export("gtk_check_menu_item_set_inconsistent",
              zxv_callback(api_check_menu_item_set_inconsistent));
+  zxv_export("gtk_check_version", zxv_callback(api_check_version));
+  zxv_export("gtk_clipboard_clear", zxv_callback(api_clipboard_clear));
+  zxv_export("gtk_clipboard_get", zxv_callback(api_clipboard_get));
+  zxv_export("gtk_clipboard_get_default", zxv_callback(api_clipboard_get_default));
+  zxv_export("gtk_clipboard_get_display", zxv_callback(api_clipboard_get_display));
+  zxv_export("gtk_clipboard_get_for_display",
+             zxv_callback(api_clipboard_get_for_display));
+  zxv_export("gtk_clipboard_get_owner", zxv_callback(api_clipboard_get_owner));
+  zxv_export("gtk_clipboard_get_selection", zxv_callback(api_clipboard_get_selection));
+  zxv_export("gtk_clipboard_request_contents",
+             zxv_callback(api_clipboard_request_contents));
+  zxv_export("gtk_clipboard_request_image", zxv_callback(api_clipboard_request_image));
+  zxv_export("gtk_clipboard_request_rich_text",
+             zxv_callback(api_clipboard_request_rich_text));
+  zxv_export("gtk_clipboard_request_targets",
+             zxv_callback(api_clipboard_request_targets));
+  zxv_export("gtk_clipboard_request_text", zxv_callback(api_clipboard_request_text));
+  zxv_export("gtk_clipboard_request_uris", zxv_callback(api_clipboard_request_uris));
+  zxv_export("gtk_clipboard_set_can_store", zxv_callback(api_clipboard_set_can_store));
+  zxv_export("gtk_clipboard_set_image", zxv_callback(api_clipboard_set_image));
+  zxv_export("gtk_clipboard_set_text", zxv_callback(api_clipboard_set_text));
+  zxv_export("gtk_clipboard_set_with_data", zxv_callback(api_clipboard_set_with_data));
+  zxv_export("gtk_clipboard_set_with_owner",
+             zxv_callback(api_clipboard_set_with_owner));
+  zxv_export("gtk_clipboard_store", zxv_callback(api_clipboard_store));
+  zxv_export("gtk_clipboard_wait_for_contents",
+             zxv_callback(api_clipboard_wait_for_contents));
+  zxv_export("gtk_clipboard_wait_for_image",
+             zxv_callback(api_clipboard_wait_for_image));
+  zxv_export("gtk_clipboard_wait_for_rich_text",
+             zxv_callback(api_clipboard_wait_for_rich_text));
+  zxv_export("gtk_clipboard_wait_for_targets",
+             zxv_callback(api_clipboard_wait_for_targets));
+  zxv_export("gtk_clipboard_wait_for_text", zxv_callback(api_clipboard_wait_for_text));
+  zxv_export("gtk_clipboard_wait_for_uris", zxv_callback(api_clipboard_wait_for_uris));
+  zxv_export("gtk_clipboard_wait_is_image_available",
+             zxv_callback(api_clipboard_wait_is_image_available));
+  zxv_export("gtk_clipboard_wait_is_rich_text_available",
+             zxv_callback(api_clipboard_wait_is_rich_text_available));
+  zxv_export("gtk_clipboard_wait_is_target_available",
+             zxv_callback(api_clipboard_wait_is_target_available));
+  zxv_export("gtk_clipboard_wait_is_text_available",
+             zxv_callback(api_clipboard_wait_is_text_available));
+  zxv_export("gtk_clipboard_wait_is_uris_available",
+             zxv_callback(api_clipboard_wait_is_uris_available));
   zxv_export("gtk_color_button_get_alpha", zxv_callback(api_color_button_get_alpha));
   zxv_export("gtk_color_button_get_title", zxv_callback(api_color_button_get_title));
   zxv_export("gtk_color_button_get_use_alpha",
@@ -3730,6 +4730,8 @@ static void zx_module_init(void) {
              zxv_callback(api_container_get_focus_hadjustment));
   zxv_export("gtk_container_get_focus_vadjustment",
              zxv_callback(api_container_get_focus_vadjustment));
+  zxv_export("gtk_container_get_path_for_child",
+             zxv_callback(api_container_get_path_for_child));
   zxv_export("gtk_container_get_resize_mode",
              zxv_callback(api_container_get_resize_mode));
   zxv_export("gtk_container_set_focus_chain",
@@ -3744,7 +4746,66 @@ static void zx_module_init(void) {
              zxv_callback(api_container_set_resize_mode));
   zxv_export("gtk_container_unset_focus_chain",
              zxv_callback(api_container_unset_focus_chain));
+  zxv_export("gtk_css_provider_error_quark",
+             zxv_callback(api_css_provider_error_quark));
+  zxv_export("gtk_css_section_ref", zxv_callback(api_css_section_ref));
+  zxv_export("gtk_css_section_unref", zxv_callback(api_css_section_unref));
   zxv_export("gtk_dialog_new", zxv_callback(api_dialog_new));
+  zxv_export("gtk_drag_begin", zxv_callback(api_drag_begin));
+  zxv_export("gtk_drag_begin_with_coordinates",
+             zxv_callback(api_drag_begin_with_coordinates));
+  zxv_export("gtk_drag_cancel", zxv_callback(api_drag_cancel));
+  zxv_export("gtk_drag_check_threshold", zxv_callback(api_drag_check_threshold));
+  zxv_export("gtk_drag_dest_add_image_targets",
+             zxv_callback(api_drag_dest_add_image_targets));
+  zxv_export("gtk_drag_dest_add_text_targets",
+             zxv_callback(api_drag_dest_add_text_targets));
+  zxv_export("gtk_drag_dest_add_uri_targets",
+             zxv_callback(api_drag_dest_add_uri_targets));
+  zxv_export("gtk_drag_dest_find_target", zxv_callback(api_drag_dest_find_target));
+  zxv_export("gtk_drag_dest_get_target_list",
+             zxv_callback(api_drag_dest_get_target_list));
+  zxv_export("gtk_drag_dest_get_track_motion",
+             zxv_callback(api_drag_dest_get_track_motion));
+  zxv_export("gtk_drag_dest_set", zxv_callback(api_drag_dest_set));
+  zxv_export("gtk_drag_dest_set_proxy", zxv_callback(api_drag_dest_set_proxy));
+  zxv_export("gtk_drag_dest_set_target_list",
+             zxv_callback(api_drag_dest_set_target_list));
+  zxv_export("gtk_drag_dest_set_track_motion",
+             zxv_callback(api_drag_dest_set_track_motion));
+  zxv_export("gtk_drag_dest_unset", zxv_callback(api_drag_dest_unset));
+  zxv_export("gtk_drag_finish", zxv_callback(api_drag_finish));
+  zxv_export("gtk_drag_get_data", zxv_callback(api_drag_get_data));
+  zxv_export("gtk_drag_get_source_widget", zxv_callback(api_drag_get_source_widget));
+  zxv_export("gtk_drag_highlight", zxv_callback(api_drag_highlight));
+  zxv_export("gtk_drag_set_icon_default", zxv_callback(api_drag_set_icon_default));
+  zxv_export("gtk_drag_set_icon_gicon", zxv_callback(api_drag_set_icon_gicon));
+  zxv_export("gtk_drag_set_icon_name", zxv_callback(api_drag_set_icon_name));
+  zxv_export("gtk_drag_set_icon_pixbuf", zxv_callback(api_drag_set_icon_pixbuf));
+  zxv_export("gtk_drag_set_icon_stock", zxv_callback(api_drag_set_icon_stock));
+  zxv_export("gtk_drag_set_icon_surface", zxv_callback(api_drag_set_icon_surface));
+  zxv_export("gtk_drag_set_icon_widget", zxv_callback(api_drag_set_icon_widget));
+  zxv_export("gtk_drag_source_add_image_targets",
+             zxv_callback(api_drag_source_add_image_targets));
+  zxv_export("gtk_drag_source_add_text_targets",
+             zxv_callback(api_drag_source_add_text_targets));
+  zxv_export("gtk_drag_source_add_uri_targets",
+             zxv_callback(api_drag_source_add_uri_targets));
+  zxv_export("gtk_drag_source_get_target_list",
+             zxv_callback(api_drag_source_get_target_list));
+  zxv_export("gtk_drag_source_set", zxv_callback(api_drag_source_set));
+  zxv_export("gtk_drag_source_set_icon_gicon",
+             zxv_callback(api_drag_source_set_icon_gicon));
+  zxv_export("gtk_drag_source_set_icon_name",
+             zxv_callback(api_drag_source_set_icon_name));
+  zxv_export("gtk_drag_source_set_icon_pixbuf",
+             zxv_callback(api_drag_source_set_icon_pixbuf));
+  zxv_export("gtk_drag_source_set_icon_stock",
+             zxv_callback(api_drag_source_set_icon_stock));
+  zxv_export("gtk_drag_source_set_target_list",
+             zxv_callback(api_drag_source_set_target_list));
+  zxv_export("gtk_drag_source_unset", zxv_callback(api_drag_source_unset));
+  zxv_export("gtk_drag_unhighlight", zxv_callback(api_drag_unhighlight));
   zxv_export("gtk_editable_delete_selection",
              zxv_callback(api_editable_delete_selection));
   zxv_export("gtk_editable_delete_text", zxv_callback(api_editable_delete_text));
@@ -3907,6 +4968,33 @@ static void zx_module_init(void) {
              zxv_callback(api_event_box_set_above_child));
   zxv_export("gtk_event_box_set_visible_window",
              zxv_callback(api_event_box_set_visible_window));
+  zxv_export("gtk_event_controller_get_propagation_phase",
+             zxv_callback(api_event_controller_get_propagation_phase));
+  zxv_export("gtk_event_controller_get_widget",
+             zxv_callback(api_event_controller_get_widget));
+  zxv_export("gtk_event_controller_handle_event",
+             zxv_callback(api_event_controller_handle_event));
+  zxv_export("gtk_event_controller_key_forward",
+             zxv_callback(api_event_controller_key_forward));
+  zxv_export("gtk_event_controller_key_get_group",
+             zxv_callback(api_event_controller_key_get_group));
+  zxv_export("gtk_event_controller_key_get_im_context",
+             zxv_callback(api_event_controller_key_get_im_context));
+  zxv_export("gtk_event_controller_key_new",
+             zxv_callback(api_event_controller_key_new));
+  zxv_export("gtk_event_controller_key_set_im_context",
+             zxv_callback(api_event_controller_key_set_im_context));
+  zxv_export("gtk_event_controller_motion_new",
+             zxv_callback(api_event_controller_motion_new));
+  zxv_export("gtk_event_controller_reset", zxv_callback(api_event_controller_reset));
+  zxv_export("gtk_event_controller_scroll_get_flags",
+             zxv_callback(api_event_controller_scroll_get_flags));
+  zxv_export("gtk_event_controller_scroll_new",
+             zxv_callback(api_event_controller_scroll_new));
+  zxv_export("gtk_event_controller_scroll_set_flags",
+             zxv_callback(api_event_controller_scroll_set_flags));
+  zxv_export("gtk_event_controller_set_propagation_phase",
+             zxv_callback(api_event_controller_set_propagation_phase));
   zxv_export("gtk_expander_get_expanded", zxv_callback(api_expander_get_expanded));
   zxv_export("gtk_expander_get_label", zxv_callback(api_expander_get_label));
   zxv_export("gtk_expander_get_label_fill", zxv_callback(api_expander_get_label_fill));
@@ -3932,7 +5020,13 @@ static void zx_module_init(void) {
   zxv_export("gtk_expander_set_use_markup", zxv_callback(api_expander_set_use_markup));
   zxv_export("gtk_expander_set_use_underline",
              zxv_callback(api_expander_set_use_underline));
+  zxv_export("gtk_false", zxv_callback(api_false));
+  zxv_export("gtk_file_chooser_add_choice", zxv_callback(api_file_chooser_add_choice));
   zxv_export("gtk_file_chooser_add_filter", zxv_callback(api_file_chooser_add_filter));
+  zxv_export("gtk_file_chooser_add_shortcut_folder",
+             zxv_callback(api_file_chooser_add_shortcut_folder));
+  zxv_export("gtk_file_chooser_add_shortcut_folder_uri",
+             zxv_callback(api_file_chooser_add_shortcut_folder_uri));
   zxv_export("gtk_file_chooser_button_get_focus_on_click",
              zxv_callback(api_file_chooser_button_get_focus_on_click));
   zxv_export("gtk_file_chooser_button_get_title",
@@ -3948,18 +5042,39 @@ static void zx_module_init(void) {
              zxv_callback(api_file_chooser_button_set_title));
   zxv_export("gtk_file_chooser_button_set_width_chars",
              zxv_callback(api_file_chooser_button_set_width_chars));
+  zxv_export("gtk_file_chooser_error_quark",
+             zxv_callback(api_file_chooser_error_quark));
   zxv_export("gtk_file_chooser_get_action", zxv_callback(api_file_chooser_get_action));
+  zxv_export("gtk_file_chooser_get_choice", zxv_callback(api_file_chooser_get_choice));
   zxv_export("gtk_file_chooser_get_create_folders",
              zxv_callback(api_file_chooser_get_create_folders));
+  zxv_export("gtk_file_chooser_get_current_folder",
+             zxv_callback(api_file_chooser_get_current_folder));
+  zxv_export("gtk_file_chooser_get_current_folder_file",
+             zxv_callback(api_file_chooser_get_current_folder_file));
+  zxv_export("gtk_file_chooser_get_current_folder_uri",
+             zxv_callback(api_file_chooser_get_current_folder_uri));
   zxv_export("gtk_file_chooser_get_current_name",
              zxv_callback(api_file_chooser_get_current_name));
   zxv_export("gtk_file_chooser_get_do_overwrite_confirmation",
              zxv_callback(api_file_chooser_get_do_overwrite_confirmation));
   zxv_export("gtk_file_chooser_get_extra_widget",
              zxv_callback(api_file_chooser_get_extra_widget));
+  zxv_export("gtk_file_chooser_get_file", zxv_callback(api_file_chooser_get_file));
+  zxv_export("gtk_file_chooser_get_filename",
+             zxv_callback(api_file_chooser_get_filename));
+  zxv_export("gtk_file_chooser_get_filenames",
+             zxv_callback(api_file_chooser_get_filenames));
+  zxv_export("gtk_file_chooser_get_files", zxv_callback(api_file_chooser_get_files));
   zxv_export("gtk_file_chooser_get_filter", zxv_callback(api_file_chooser_get_filter));
   zxv_export("gtk_file_chooser_get_local_only",
              zxv_callback(api_file_chooser_get_local_only));
+  zxv_export("gtk_file_chooser_get_preview_file",
+             zxv_callback(api_file_chooser_get_preview_file));
+  zxv_export("gtk_file_chooser_get_preview_filename",
+             zxv_callback(api_file_chooser_get_preview_filename));
+  zxv_export("gtk_file_chooser_get_preview_uri",
+             zxv_callback(api_file_chooser_get_preview_uri));
   zxv_export("gtk_file_chooser_get_preview_widget",
              zxv_callback(api_file_chooser_get_preview_widget));
   zxv_export("gtk_file_chooser_get_preview_widget_active",
@@ -3968,10 +5083,16 @@ static void zx_module_init(void) {
              zxv_callback(api_file_chooser_get_select_multiple));
   zxv_export("gtk_file_chooser_get_show_hidden",
              zxv_callback(api_file_chooser_get_show_hidden));
+  zxv_export("gtk_file_chooser_get_uri", zxv_callback(api_file_chooser_get_uri));
+  zxv_export("gtk_file_chooser_get_uris", zxv_callback(api_file_chooser_get_uris));
   zxv_export("gtk_file_chooser_get_use_preview_label",
              zxv_callback(api_file_chooser_get_use_preview_label));
   zxv_export("gtk_file_chooser_list_filters",
              zxv_callback(api_file_chooser_list_filters));
+  zxv_export("gtk_file_chooser_list_shortcut_folder_uris",
+             zxv_callback(api_file_chooser_list_shortcut_folder_uris));
+  zxv_export("gtk_file_chooser_list_shortcut_folders",
+             zxv_callback(api_file_chooser_list_shortcut_folders));
   zxv_export("gtk_file_chooser_native_get_accept_label",
              zxv_callback(api_file_chooser_native_get_accept_label));
   zxv_export("gtk_file_chooser_native_get_cancel_label",
@@ -3981,17 +5102,39 @@ static void zx_module_init(void) {
              zxv_callback(api_file_chooser_native_set_accept_label));
   zxv_export("gtk_file_chooser_native_set_cancel_label",
              zxv_callback(api_file_chooser_native_set_cancel_label));
+  zxv_export("gtk_file_chooser_remove_choice",
+             zxv_callback(api_file_chooser_remove_choice));
   zxv_export("gtk_file_chooser_remove_filter",
              zxv_callback(api_file_chooser_remove_filter));
+  zxv_export("gtk_file_chooser_remove_shortcut_folder",
+             zxv_callback(api_file_chooser_remove_shortcut_folder));
+  zxv_export("gtk_file_chooser_remove_shortcut_folder_uri",
+             zxv_callback(api_file_chooser_remove_shortcut_folder_uri));
+  zxv_export("gtk_file_chooser_select_all", zxv_callback(api_file_chooser_select_all));
+  zxv_export("gtk_file_chooser_select_file",
+             zxv_callback(api_file_chooser_select_file));
+  zxv_export("gtk_file_chooser_select_filename",
+             zxv_callback(api_file_chooser_select_filename));
+  zxv_export("gtk_file_chooser_select_uri", zxv_callback(api_file_chooser_select_uri));
   zxv_export("gtk_file_chooser_set_action", zxv_callback(api_file_chooser_set_action));
+  zxv_export("gtk_file_chooser_set_choice", zxv_callback(api_file_chooser_set_choice));
   zxv_export("gtk_file_chooser_set_create_folders",
              zxv_callback(api_file_chooser_set_create_folders));
+  zxv_export("gtk_file_chooser_set_current_folder",
+             zxv_callback(api_file_chooser_set_current_folder));
+  zxv_export("gtk_file_chooser_set_current_folder_file",
+             zxv_callback(api_file_chooser_set_current_folder_file));
+  zxv_export("gtk_file_chooser_set_current_folder_uri",
+             zxv_callback(api_file_chooser_set_current_folder_uri));
   zxv_export("gtk_file_chooser_set_current_name",
              zxv_callback(api_file_chooser_set_current_name));
   zxv_export("gtk_file_chooser_set_do_overwrite_confirmation",
              zxv_callback(api_file_chooser_set_do_overwrite_confirmation));
   zxv_export("gtk_file_chooser_set_extra_widget",
              zxv_callback(api_file_chooser_set_extra_widget));
+  zxv_export("gtk_file_chooser_set_file", zxv_callback(api_file_chooser_set_file));
+  zxv_export("gtk_file_chooser_set_filename",
+             zxv_callback(api_file_chooser_set_filename));
   zxv_export("gtk_file_chooser_set_filter", zxv_callback(api_file_chooser_set_filter));
   zxv_export("gtk_file_chooser_set_local_only",
              zxv_callback(api_file_chooser_set_local_only));
@@ -4003,12 +5146,32 @@ static void zx_module_init(void) {
              zxv_callback(api_file_chooser_set_select_multiple));
   zxv_export("gtk_file_chooser_set_show_hidden",
              zxv_callback(api_file_chooser_set_show_hidden));
+  zxv_export("gtk_file_chooser_set_uri", zxv_callback(api_file_chooser_set_uri));
   zxv_export("gtk_file_chooser_set_use_preview_label",
              zxv_callback(api_file_chooser_set_use_preview_label));
+  zxv_export("gtk_file_chooser_unselect_all",
+             zxv_callback(api_file_chooser_unselect_all));
+  zxv_export("gtk_file_chooser_unselect_file",
+             zxv_callback(api_file_chooser_unselect_file));
+  zxv_export("gtk_file_chooser_unselect_filename",
+             zxv_callback(api_file_chooser_unselect_filename));
+  zxv_export("gtk_file_chooser_unselect_uri",
+             zxv_callback(api_file_chooser_unselect_uri));
   zxv_export("gtk_file_chooser_widget_new", zxv_callback(api_file_chooser_widget_new));
+  zxv_export("gtk_file_filter_add_custom", zxv_callback(api_file_filter_add_custom));
+  zxv_export("gtk_file_filter_add_mime_type",
+             zxv_callback(api_file_filter_add_mime_type));
+  zxv_export("gtk_file_filter_add_pattern", zxv_callback(api_file_filter_add_pattern));
+  zxv_export("gtk_file_filter_add_pixbuf_formats",
+             zxv_callback(api_file_filter_add_pixbuf_formats));
+  zxv_export("gtk_file_filter_filter", zxv_callback(api_file_filter_filter));
   zxv_export("gtk_file_filter_get_name", zxv_callback(api_file_filter_get_name));
+  zxv_export("gtk_file_filter_get_needed", zxv_callback(api_file_filter_get_needed));
   zxv_export("gtk_file_filter_new", zxv_callback(api_file_filter_new));
+  zxv_export("gtk_file_filter_new_from_gvariant",
+             zxv_callback(api_file_filter_new_from_gvariant));
   zxv_export("gtk_file_filter_set_name", zxv_callback(api_file_filter_set_name));
+  zxv_export("gtk_file_filter_to_gvariant", zxv_callback(api_file_filter_to_gvariant));
   zxv_export("gtk_fixed_new", zxv_callback(api_fixed_new));
   zxv_export("gtk_flow_box_child_get_index", zxv_callback(list_child_index));
   zxv_export("gtk_flow_box_child_is_selected", zxv_callback(list_child_selected));
@@ -4128,6 +5291,87 @@ static void zx_module_init(void) {
   zxv_export("gtk_frame_set_label", zxv_callback(api_frame_set_label));
   zxv_export("gtk_frame_set_label_widget", zxv_callback(api_frame_set_label_widget));
   zxv_export("gtk_frame_set_shadow_type", zxv_callback(api_frame_set_shadow_type));
+  zxv_export("gtk_gesture_drag_get_offset", zxv_callback(api_gesture_drag_get_offset));
+  zxv_export("gtk_gesture_drag_get_start_point",
+             zxv_callback(api_gesture_drag_get_start_point));
+  zxv_export("gtk_gesture_drag_new", zxv_callback(api_gesture_drag_new));
+  zxv_export("gtk_gesture_get_bounding_box",
+             zxv_callback(api_gesture_get_bounding_box));
+  zxv_export("gtk_gesture_get_bounding_box_center",
+             zxv_callback(api_gesture_get_bounding_box_center));
+  zxv_export("gtk_gesture_get_device", zxv_callback(api_gesture_get_device));
+  zxv_export("gtk_gesture_get_group", zxv_callback(api_gesture_get_group));
+  zxv_export("gtk_gesture_get_last_event", zxv_callback(api_gesture_get_last_event));
+  zxv_export("gtk_gesture_get_last_updated_sequence",
+             zxv_callback(api_gesture_get_last_updated_sequence));
+  zxv_export("gtk_gesture_get_point", zxv_callback(api_gesture_get_point));
+  zxv_export("gtk_gesture_get_sequence_state",
+             zxv_callback(api_gesture_get_sequence_state));
+  zxv_export("gtk_gesture_get_sequences", zxv_callback(api_gesture_get_sequences));
+  zxv_export("gtk_gesture_get_window", zxv_callback(api_gesture_get_window));
+  zxv_export("gtk_gesture_group", zxv_callback(api_gesture_group));
+  zxv_export("gtk_gesture_handles_sequence",
+             zxv_callback(api_gesture_handles_sequence));
+  zxv_export("gtk_gesture_is_active", zxv_callback(api_gesture_is_active));
+  zxv_export("gtk_gesture_is_grouped_with", zxv_callback(api_gesture_is_grouped_with));
+  zxv_export("gtk_gesture_is_recognized", zxv_callback(api_gesture_is_recognized));
+  zxv_export("gtk_gesture_long_press_new", zxv_callback(api_gesture_long_press_new));
+  zxv_export("gtk_gesture_multi_press_get_area",
+             zxv_callback(api_gesture_multi_press_get_area));
+  zxv_export("gtk_gesture_multi_press_new", zxv_callback(api_gesture_multi_press_new));
+  zxv_export("gtk_gesture_multi_press_set_area",
+             zxv_callback(api_gesture_multi_press_set_area));
+  zxv_export("gtk_gesture_pan_get_orientation",
+             zxv_callback(api_gesture_pan_get_orientation));
+  zxv_export("gtk_gesture_pan_new", zxv_callback(api_gesture_pan_new));
+  zxv_export("gtk_gesture_pan_set_orientation",
+             zxv_callback(api_gesture_pan_set_orientation));
+  zxv_export("gtk_gesture_rotate_get_angle_delta",
+             zxv_callback(api_gesture_rotate_get_angle_delta));
+  zxv_export("gtk_gesture_rotate_new", zxv_callback(api_gesture_rotate_new));
+  zxv_export("gtk_gesture_set_sequence_state",
+             zxv_callback(api_gesture_set_sequence_state));
+  zxv_export("gtk_gesture_set_state", zxv_callback(api_gesture_set_state));
+  zxv_export("gtk_gesture_set_window", zxv_callback(api_gesture_set_window));
+  zxv_export("gtk_gesture_single_get_button",
+             zxv_callback(api_gesture_single_get_button));
+  zxv_export("gtk_gesture_single_get_current_button",
+             zxv_callback(api_gesture_single_get_current_button));
+  zxv_export("gtk_gesture_single_get_current_sequence",
+             zxv_callback(api_gesture_single_get_current_sequence));
+  zxv_export("gtk_gesture_single_get_exclusive",
+             zxv_callback(api_gesture_single_get_exclusive));
+  zxv_export("gtk_gesture_single_get_touch_only",
+             zxv_callback(api_gesture_single_get_touch_only));
+  zxv_export("gtk_gesture_single_set_button",
+             zxv_callback(api_gesture_single_set_button));
+  zxv_export("gtk_gesture_single_set_exclusive",
+             zxv_callback(api_gesture_single_set_exclusive));
+  zxv_export("gtk_gesture_single_set_touch_only",
+             zxv_callback(api_gesture_single_set_touch_only));
+  zxv_export("gtk_gesture_stylus_get_axes", zxv_callback(api_gesture_stylus_get_axes));
+  zxv_export("gtk_gesture_stylus_get_axis", zxv_callback(api_gesture_stylus_get_axis));
+  zxv_export("gtk_gesture_stylus_get_device_tool",
+             zxv_callback(api_gesture_stylus_get_device_tool));
+  zxv_export("gtk_gesture_stylus_new", zxv_callback(api_gesture_stylus_new));
+  zxv_export("gtk_gesture_swipe_get_velocity",
+             zxv_callback(api_gesture_swipe_get_velocity));
+  zxv_export("gtk_gesture_swipe_new", zxv_callback(api_gesture_swipe_new));
+  zxv_export("gtk_gesture_ungroup", zxv_callback(api_gesture_ungroup));
+  zxv_export("gtk_gesture_zoom_get_scale_delta",
+             zxv_callback(api_gesture_zoom_get_scale_delta));
+  zxv_export("gtk_gesture_zoom_new", zxv_callback(api_gesture_zoom_new));
+  zxv_export("gtk_get_binary_age", zxv_callback(api_get_binary_age));
+  zxv_export("gtk_get_debug_flags", zxv_callback(api_get_debug_flags));
+  zxv_export("gtk_get_interface_age", zxv_callback(api_get_interface_age));
+  zxv_export("gtk_get_major_version", zxv_callback(api_get_major_version));
+  zxv_export("gtk_get_micro_version", zxv_callback(api_get_micro_version));
+  zxv_export("gtk_get_minor_version", zxv_callback(api_get_minor_version));
+  zxv_export("gtk_grab_add", zxv_callback(api_grab_add));
+  zxv_export("gtk_grab_get_current", zxv_callback(api_grab_get_current));
+  zxv_export("gtk_grab_remove", zxv_callback(api_grab_remove));
+  zxv_export("gtk_gradient_ref", zxv_callback(api_gradient_ref));
+  zxv_export("gtk_gradient_unref", zxv_callback(api_gradient_unref));
   zxv_export("gtk_grid_attach", zxv_callback(api_grid_attach));
   zxv_export("gtk_grid_attach_next_to", zxv_callback(api_grid_attach_next_to));
   zxv_export("gtk_grid_get_baseline_row", zxv_callback(api_grid_get_baseline_row));
@@ -4198,6 +5442,76 @@ static void zx_module_init(void) {
   zxv_export("gtk_hscale_new_with_range", zxv_callback(api_hscale_new_with_range));
   zxv_export("gtk_hscrollbar_new", zxv_callback(api_hscrollbar_new));
   zxv_export("gtk_hseparator_new", zxv_callback(api_hseparator_new));
+  zxv_export("gtk_icon_factory_add", zxv_callback(api_icon_factory_add));
+  zxv_export("gtk_icon_factory_add_default",
+             zxv_callback(api_icon_factory_add_default));
+  zxv_export("gtk_icon_factory_lookup", zxv_callback(api_icon_factory_lookup));
+  zxv_export("gtk_icon_factory_lookup_default",
+             zxv_callback(api_icon_factory_lookup_default));
+  zxv_export("gtk_icon_factory_new", zxv_callback(api_icon_factory_new));
+  zxv_export("gtk_icon_factory_remove_default",
+             zxv_callback(api_icon_factory_remove_default));
+  zxv_export("gtk_icon_info_copy", zxv_callback(api_icon_info_copy));
+  zxv_export("gtk_icon_info_free", zxv_callback(api_icon_info_free));
+  zxv_export("gtk_icon_info_get_attach_points",
+             zxv_callback(api_icon_info_get_attach_points));
+  zxv_export("gtk_icon_info_get_base_scale",
+             zxv_callback(api_icon_info_get_base_scale));
+  zxv_export("gtk_icon_info_get_base_size", zxv_callback(api_icon_info_get_base_size));
+  zxv_export("gtk_icon_info_get_builtin_pixbuf",
+             zxv_callback(api_icon_info_get_builtin_pixbuf));
+  zxv_export("gtk_icon_info_get_display_name",
+             zxv_callback(api_icon_info_get_display_name));
+  zxv_export("gtk_icon_info_get_embedded_rect",
+             zxv_callback(api_icon_info_get_embedded_rect));
+  zxv_export("gtk_icon_info_get_filename", zxv_callback(api_icon_info_get_filename));
+  zxv_export("gtk_icon_info_is_symbolic", zxv_callback(api_icon_info_is_symbolic));
+  zxv_export("gtk_icon_info_load_icon", zxv_callback(api_icon_info_load_icon));
+  zxv_export("gtk_icon_info_load_icon_async",
+             zxv_callback(api_icon_info_load_icon_async));
+  zxv_export("gtk_icon_info_load_icon_finish",
+             zxv_callback(api_icon_info_load_icon_finish));
+  zxv_export("gtk_icon_info_load_surface", zxv_callback(api_icon_info_load_surface));
+  zxv_export("gtk_icon_info_load_symbolic", zxv_callback(api_icon_info_load_symbolic));
+  zxv_export("gtk_icon_info_load_symbolic_async",
+             zxv_callback(api_icon_info_load_symbolic_async));
+  zxv_export("gtk_icon_info_load_symbolic_finish",
+             zxv_callback(api_icon_info_load_symbolic_finish));
+  zxv_export("gtk_icon_info_load_symbolic_for_context",
+             zxv_callback(api_icon_info_load_symbolic_for_context));
+  zxv_export("gtk_icon_info_load_symbolic_for_context_async",
+             zxv_callback(api_icon_info_load_symbolic_for_context_async));
+  zxv_export("gtk_icon_info_load_symbolic_for_context_finish",
+             zxv_callback(api_icon_info_load_symbolic_for_context_finish));
+  zxv_export("gtk_icon_info_load_symbolic_for_style",
+             zxv_callback(api_icon_info_load_symbolic_for_style));
+  zxv_export("gtk_icon_info_new_for_pixbuf",
+             zxv_callback(api_icon_info_new_for_pixbuf));
+  zxv_export("gtk_icon_info_set_raw_coordinates",
+             zxv_callback(api_icon_info_set_raw_coordinates));
+  zxv_export("gtk_icon_set_add_source", zxv_callback(api_icon_set_add_source));
+  zxv_export("gtk_icon_set_copy", zxv_callback(api_icon_set_copy));
+  zxv_export("gtk_icon_set_get_sizes", zxv_callback(api_icon_set_get_sizes));
+  zxv_export("gtk_icon_set_new", zxv_callback(api_icon_set_new));
+  zxv_export("gtk_icon_set_new_from_pixbuf",
+             zxv_callback(api_icon_set_new_from_pixbuf));
+  zxv_export("gtk_icon_set_ref", zxv_callback(api_icon_set_ref));
+  zxv_export("gtk_icon_set_render_icon", zxv_callback(api_icon_set_render_icon));
+  zxv_export("gtk_icon_set_render_icon_pixbuf",
+             zxv_callback(api_icon_set_render_icon_pixbuf));
+  zxv_export("gtk_icon_set_render_icon_surface",
+             zxv_callback(api_icon_set_render_icon_surface));
+  zxv_export("gtk_icon_set_unref", zxv_callback(api_icon_set_unref));
+  zxv_export("gtk_icon_size_from_name", zxv_callback(api_icon_size_from_name));
+  zxv_export("gtk_icon_size_get_name", zxv_callback(api_icon_size_get_name));
+  zxv_export("gtk_icon_size_lookup", zxv_callback(api_icon_size_lookup));
+  zxv_export("gtk_icon_size_lookup_for_settings",
+             zxv_callback(api_icon_size_lookup_for_settings));
+  zxv_export("gtk_icon_size_register", zxv_callback(api_icon_size_register));
+  zxv_export("gtk_icon_size_register_alias",
+             zxv_callback(api_icon_size_register_alias));
+  zxv_export("gtk_icon_source_copy", zxv_callback(api_icon_source_copy));
+  zxv_export("gtk_icon_source_free", zxv_callback(api_icon_source_free));
   zxv_export("gtk_icon_source_get_direction",
              zxv_callback(api_icon_source_get_direction));
   zxv_export("gtk_icon_source_get_direction_wildcarded",
@@ -4229,6 +5543,50 @@ static void zx_module_init(void) {
   zxv_export("gtk_icon_source_set_state", zxv_callback(api_icon_source_set_state));
   zxv_export("gtk_icon_source_set_state_wildcarded",
              zxv_callback(api_icon_source_set_state_wildcarded));
+  zxv_export("gtk_icon_theme_add_builtin_icon",
+             zxv_callback(api_icon_theme_add_builtin_icon));
+  zxv_export("gtk_icon_theme_add_resource_path",
+             zxv_callback(api_icon_theme_add_resource_path));
+  zxv_export("gtk_icon_theme_append_search_path",
+             zxv_callback(api_icon_theme_append_search_path));
+  zxv_export("gtk_icon_theme_choose_icon", zxv_callback(api_icon_theme_choose_icon));
+  zxv_export("gtk_icon_theme_choose_icon_for_scale",
+             zxv_callback(api_icon_theme_choose_icon_for_scale));
+  zxv_export("gtk_icon_theme_error_quark", zxv_callback(api_icon_theme_error_quark));
+  zxv_export("gtk_icon_theme_get_default", zxv_callback(api_icon_theme_get_default));
+  zxv_export("gtk_icon_theme_get_example_icon_name",
+             zxv_callback(api_icon_theme_get_example_icon_name));
+  zxv_export("gtk_icon_theme_get_for_screen",
+             zxv_callback(api_icon_theme_get_for_screen));
+  zxv_export("gtk_icon_theme_get_icon_sizes",
+             zxv_callback(api_icon_theme_get_icon_sizes));
+  zxv_export("gtk_icon_theme_get_search_path",
+             zxv_callback(api_icon_theme_get_search_path));
+  zxv_export("gtk_icon_theme_has_icon", zxv_callback(api_icon_theme_has_icon));
+  zxv_export("gtk_icon_theme_list_contexts",
+             zxv_callback(api_icon_theme_list_contexts));
+  zxv_export("gtk_icon_theme_list_icons", zxv_callback(api_icon_theme_list_icons));
+  zxv_export("gtk_icon_theme_load_icon", zxv_callback(api_icon_theme_load_icon));
+  zxv_export("gtk_icon_theme_load_icon_for_scale",
+             zxv_callback(api_icon_theme_load_icon_for_scale));
+  zxv_export("gtk_icon_theme_load_surface", zxv_callback(api_icon_theme_load_surface));
+  zxv_export("gtk_icon_theme_lookup_by_gicon",
+             zxv_callback(api_icon_theme_lookup_by_gicon));
+  zxv_export("gtk_icon_theme_lookup_by_gicon_for_scale",
+             zxv_callback(api_icon_theme_lookup_by_gicon_for_scale));
+  zxv_export("gtk_icon_theme_lookup_icon", zxv_callback(api_icon_theme_lookup_icon));
+  zxv_export("gtk_icon_theme_lookup_icon_for_scale",
+             zxv_callback(api_icon_theme_lookup_icon_for_scale));
+  zxv_export("gtk_icon_theme_new", zxv_callback(api_icon_theme_new));
+  zxv_export("gtk_icon_theme_prepend_search_path",
+             zxv_callback(api_icon_theme_prepend_search_path));
+  zxv_export("gtk_icon_theme_rescan_if_needed",
+             zxv_callback(api_icon_theme_rescan_if_needed));
+  zxv_export("gtk_icon_theme_set_custom_theme",
+             zxv_callback(api_icon_theme_set_custom_theme));
+  zxv_export("gtk_icon_theme_set_screen", zxv_callback(api_icon_theme_set_screen));
+  zxv_export("gtk_icon_theme_set_search_path",
+             zxv_callback(api_icon_theme_set_search_path));
   zxv_export("gtk_icon_view_get_item_orientation",
              zxv_callback(api_icon_view_get_item_orientation));
   zxv_export("gtk_icon_view_get_markup_column",
@@ -4598,15 +5956,59 @@ static void zx_module_init(void) {
              zxv_callback(api_notebook_set_tab_reorderable));
   zxv_export("gtk_offscreen_window_new", zxv_callback(api_offscreen_window_new));
   zxv_export("gtk_overlay_new", zxv_callback(api_overlay_new));
+  zxv_export("gtk_pad_controller_new", zxv_callback(api_pad_controller_new));
+  zxv_export("gtk_pad_controller_set_action",
+             zxv_callback(api_pad_controller_set_action));
+  zxv_export("gtk_pad_controller_set_action_entries",
+             zxv_callback(api_pad_controller_set_action_entries));
+  zxv_export("gtk_page_setup_copy", zxv_callback(api_page_setup_copy));
+  zxv_export("gtk_page_setup_get_bottom_margin",
+             zxv_callback(api_page_setup_get_bottom_margin));
+  zxv_export("gtk_page_setup_get_left_margin",
+             zxv_callback(api_page_setup_get_left_margin));
   zxv_export("gtk_page_setup_get_orientation",
              zxv_callback(api_page_setup_get_orientation));
+  zxv_export("gtk_page_setup_get_page_height",
+             zxv_callback(api_page_setup_get_page_height));
+  zxv_export("gtk_page_setup_get_page_width",
+             zxv_callback(api_page_setup_get_page_width));
+  zxv_export("gtk_page_setup_get_paper_height",
+             zxv_callback(api_page_setup_get_paper_height));
   zxv_export("gtk_page_setup_get_paper_size",
              zxv_callback(api_page_setup_get_paper_size));
+  zxv_export("gtk_page_setup_get_paper_width",
+             zxv_callback(api_page_setup_get_paper_width));
+  zxv_export("gtk_page_setup_get_right_margin",
+             zxv_callback(api_page_setup_get_right_margin));
+  zxv_export("gtk_page_setup_get_top_margin",
+             zxv_callback(api_page_setup_get_top_margin));
+  zxv_export("gtk_page_setup_load_file", zxv_callback(api_page_setup_load_file));
+  zxv_export("gtk_page_setup_load_key_file",
+             zxv_callback(api_page_setup_load_key_file));
   zxv_export("gtk_page_setup_new", zxv_callback(api_page_setup_new));
+  zxv_export("gtk_page_setup_new_from_file",
+             zxv_callback(api_page_setup_new_from_file));
+  zxv_export("gtk_page_setup_new_from_gvariant",
+             zxv_callback(api_page_setup_new_from_gvariant));
+  zxv_export("gtk_page_setup_new_from_key_file",
+             zxv_callback(api_page_setup_new_from_key_file));
+  zxv_export("gtk_page_setup_set_bottom_margin",
+             zxv_callback(api_page_setup_set_bottom_margin));
+  zxv_export("gtk_page_setup_set_left_margin",
+             zxv_callback(api_page_setup_set_left_margin));
   zxv_export("gtk_page_setup_set_orientation",
              zxv_callback(api_page_setup_set_orientation));
   zxv_export("gtk_page_setup_set_paper_size",
              zxv_callback(api_page_setup_set_paper_size));
+  zxv_export("gtk_page_setup_set_paper_size_and_default_margins",
+             zxv_callback(api_page_setup_set_paper_size_and_default_margins));
+  zxv_export("gtk_page_setup_set_right_margin",
+             zxv_callback(api_page_setup_set_right_margin));
+  zxv_export("gtk_page_setup_set_top_margin",
+             zxv_callback(api_page_setup_set_top_margin));
+  zxv_export("gtk_page_setup_to_file", zxv_callback(api_page_setup_to_file));
+  zxv_export("gtk_page_setup_to_gvariant", zxv_callback(api_page_setup_to_gvariant));
+  zxv_export("gtk_page_setup_to_key_file", zxv_callback(api_page_setup_to_key_file));
   zxv_export("gtk_paned_add1", zxv_callback(api_paned_add1));
   zxv_export("gtk_paned_add2", zxv_callback(api_paned_add2));
   zxv_export("gtk_paned_get_child1", zxv_callback(api_paned_get_child1));
@@ -4618,6 +6020,38 @@ static void zx_module_init(void) {
   zxv_export("gtk_paned_pack2", zxv_callback(api_paned_pack2));
   zxv_export("gtk_paned_set_position", zxv_callback(api_paned_set_position));
   zxv_export("gtk_paned_set_wide_handle", zxv_callback(api_paned_set_wide_handle));
+  zxv_export("gtk_paper_size_copy", zxv_callback(api_paper_size_copy));
+  zxv_export("gtk_paper_size_get_default", zxv_callback(api_paper_size_get_default));
+  zxv_export("gtk_paper_size_get_default_bottom_margin",
+             zxv_callback(api_paper_size_get_default_bottom_margin));
+  zxv_export("gtk_paper_size_get_default_left_margin",
+             zxv_callback(api_paper_size_get_default_left_margin));
+  zxv_export("gtk_paper_size_get_default_right_margin",
+             zxv_callback(api_paper_size_get_default_right_margin));
+  zxv_export("gtk_paper_size_get_default_top_margin",
+             zxv_callback(api_paper_size_get_default_top_margin));
+  zxv_export("gtk_paper_size_get_display_name",
+             zxv_callback(api_paper_size_get_display_name));
+  zxv_export("gtk_paper_size_get_height", zxv_callback(api_paper_size_get_height));
+  zxv_export("gtk_paper_size_get_name", zxv_callback(api_paper_size_get_name));
+  zxv_export("gtk_paper_size_get_paper_sizes",
+             zxv_callback(api_paper_size_get_paper_sizes));
+  zxv_export("gtk_paper_size_get_ppd_name", zxv_callback(api_paper_size_get_ppd_name));
+  zxv_export("gtk_paper_size_get_width", zxv_callback(api_paper_size_get_width));
+  zxv_export("gtk_paper_size_is_custom", zxv_callback(api_paper_size_is_custom));
+  zxv_export("gtk_paper_size_is_equal", zxv_callback(api_paper_size_is_equal));
+  zxv_export("gtk_paper_size_is_ipp", zxv_callback(api_paper_size_is_ipp));
+  zxv_export("gtk_paper_size_new", zxv_callback(api_paper_size_new));
+  zxv_export("gtk_paper_size_new_custom", zxv_callback(api_paper_size_new_custom));
+  zxv_export("gtk_paper_size_new_from_gvariant",
+             zxv_callback(api_paper_size_new_from_gvariant));
+  zxv_export("gtk_paper_size_new_from_ipp", zxv_callback(api_paper_size_new_from_ipp));
+  zxv_export("gtk_paper_size_new_from_key_file",
+             zxv_callback(api_paper_size_new_from_key_file));
+  zxv_export("gtk_paper_size_new_from_ppd", zxv_callback(api_paper_size_new_from_ppd));
+  zxv_export("gtk_paper_size_set_size", zxv_callback(api_paper_size_set_size));
+  zxv_export("gtk_paper_size_to_gvariant", zxv_callback(api_paper_size_to_gvariant));
+  zxv_export("gtk_paper_size_to_key_file", zxv_callback(api_paper_size_to_key_file));
   zxv_export("gtk_places_sidebar_get_local_only",
              zxv_callback(api_places_sidebar_get_local_only));
   zxv_export("gtk_places_sidebar_get_location",
@@ -4679,6 +6113,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_popover_set_relative_to", zxv_callback(api_popover_set_relative_to));
   zxv_export("gtk_popover_set_transitions_enabled",
              zxv_callback(api_popover_set_transitions_enabled));
+  zxv_export("gtk_print_error_quark", zxv_callback(api_print_error_quark));
   zxv_export("gtk_print_operation_get_default_page_setup",
              zxv_callback(api_print_operation_get_default_page_setup));
   zxv_export("gtk_print_operation_get_embed_page_setup",
@@ -4700,16 +6135,29 @@ static void zx_module_init(void) {
              zxv_callback(api_print_operation_set_print_settings));
   zxv_export("gtk_print_operation_set_support_selection",
              zxv_callback(api_print_operation_set_support_selection));
+  zxv_export("gtk_print_settings_copy", zxv_callback(api_print_settings_copy));
+  zxv_export("gtk_print_settings_foreach", zxv_callback(api_print_settings_foreach));
+  zxv_export("gtk_print_settings_get", zxv_callback(api_print_settings_get));
+  zxv_export("gtk_print_settings_get_bool", zxv_callback(api_print_settings_get_bool));
   zxv_export("gtk_print_settings_get_collate",
              zxv_callback(api_print_settings_get_collate));
   zxv_export("gtk_print_settings_get_default_source",
              zxv_callback(api_print_settings_get_default_source));
   zxv_export("gtk_print_settings_get_dither",
              zxv_callback(api_print_settings_get_dither));
+  zxv_export("gtk_print_settings_get_double",
+             zxv_callback(api_print_settings_get_double));
+  zxv_export("gtk_print_settings_get_double_with_default",
+             zxv_callback(api_print_settings_get_double_with_default));
   zxv_export("gtk_print_settings_get_duplex",
              zxv_callback(api_print_settings_get_duplex));
   zxv_export("gtk_print_settings_get_finishings",
              zxv_callback(api_print_settings_get_finishings));
+  zxv_export("gtk_print_settings_get_int", zxv_callback(api_print_settings_get_int));
+  zxv_export("gtk_print_settings_get_int_with_default",
+             zxv_callback(api_print_settings_get_int_with_default));
+  zxv_export("gtk_print_settings_get_length",
+             zxv_callback(api_print_settings_get_length));
   zxv_export("gtk_print_settings_get_media_type",
              zxv_callback(api_print_settings_get_media_type));
   zxv_export("gtk_print_settings_get_n_copies",
@@ -4722,10 +6170,16 @@ static void zx_module_init(void) {
              zxv_callback(api_print_settings_get_orientation));
   zxv_export("gtk_print_settings_get_output_bin",
              zxv_callback(api_print_settings_get_output_bin));
+  zxv_export("gtk_print_settings_get_page_ranges",
+             zxv_callback(api_print_settings_get_page_ranges));
   zxv_export("gtk_print_settings_get_page_set",
              zxv_callback(api_print_settings_get_page_set));
+  zxv_export("gtk_print_settings_get_paper_height",
+             zxv_callback(api_print_settings_get_paper_height));
   zxv_export("gtk_print_settings_get_paper_size",
              zxv_callback(api_print_settings_get_paper_size));
+  zxv_export("gtk_print_settings_get_paper_width",
+             zxv_callback(api_print_settings_get_paper_width));
   zxv_export("gtk_print_settings_get_print_pages",
              zxv_callback(api_print_settings_get_print_pages));
   zxv_export("gtk_print_settings_get_printer",
@@ -4736,23 +6190,45 @@ static void zx_module_init(void) {
              zxv_callback(api_print_settings_get_quality));
   zxv_export("gtk_print_settings_get_resolution",
              zxv_callback(api_print_settings_get_resolution));
+  zxv_export("gtk_print_settings_get_resolution_x",
+             zxv_callback(api_print_settings_get_resolution_x));
+  zxv_export("gtk_print_settings_get_resolution_y",
+             zxv_callback(api_print_settings_get_resolution_y));
   zxv_export("gtk_print_settings_get_reverse",
              zxv_callback(api_print_settings_get_reverse));
   zxv_export("gtk_print_settings_get_scale",
              zxv_callback(api_print_settings_get_scale));
   zxv_export("gtk_print_settings_get_use_color",
              zxv_callback(api_print_settings_get_use_color));
+  zxv_export("gtk_print_settings_has_key", zxv_callback(api_print_settings_has_key));
+  zxv_export("gtk_print_settings_load_file",
+             zxv_callback(api_print_settings_load_file));
+  zxv_export("gtk_print_settings_load_key_file",
+             zxv_callback(api_print_settings_load_key_file));
   zxv_export("gtk_print_settings_new", zxv_callback(api_print_settings_new));
+  zxv_export("gtk_print_settings_new_from_file",
+             zxv_callback(api_print_settings_new_from_file));
+  zxv_export("gtk_print_settings_new_from_gvariant",
+             zxv_callback(api_print_settings_new_from_gvariant));
+  zxv_export("gtk_print_settings_new_from_key_file",
+             zxv_callback(api_print_settings_new_from_key_file));
+  zxv_export("gtk_print_settings_set", zxv_callback(api_print_settings_set));
+  zxv_export("gtk_print_settings_set_bool", zxv_callback(api_print_settings_set_bool));
   zxv_export("gtk_print_settings_set_collate",
              zxv_callback(api_print_settings_set_collate));
   zxv_export("gtk_print_settings_set_default_source",
              zxv_callback(api_print_settings_set_default_source));
   zxv_export("gtk_print_settings_set_dither",
              zxv_callback(api_print_settings_set_dither));
+  zxv_export("gtk_print_settings_set_double",
+             zxv_callback(api_print_settings_set_double));
   zxv_export("gtk_print_settings_set_duplex",
              zxv_callback(api_print_settings_set_duplex));
   zxv_export("gtk_print_settings_set_finishings",
              zxv_callback(api_print_settings_set_finishings));
+  zxv_export("gtk_print_settings_set_int", zxv_callback(api_print_settings_set_int));
+  zxv_export("gtk_print_settings_set_length",
+             zxv_callback(api_print_settings_set_length));
   zxv_export("gtk_print_settings_set_media_type",
              zxv_callback(api_print_settings_set_media_type));
   zxv_export("gtk_print_settings_set_n_copies",
@@ -4765,10 +6241,16 @@ static void zx_module_init(void) {
              zxv_callback(api_print_settings_set_orientation));
   zxv_export("gtk_print_settings_set_output_bin",
              zxv_callback(api_print_settings_set_output_bin));
+  zxv_export("gtk_print_settings_set_page_ranges",
+             zxv_callback(api_print_settings_set_page_ranges));
   zxv_export("gtk_print_settings_set_page_set",
              zxv_callback(api_print_settings_set_page_set));
+  zxv_export("gtk_print_settings_set_paper_height",
+             zxv_callback(api_print_settings_set_paper_height));
   zxv_export("gtk_print_settings_set_paper_size",
              zxv_callback(api_print_settings_set_paper_size));
+  zxv_export("gtk_print_settings_set_paper_width",
+             zxv_callback(api_print_settings_set_paper_width));
   zxv_export("gtk_print_settings_set_print_pages",
              zxv_callback(api_print_settings_set_print_pages));
   zxv_export("gtk_print_settings_set_printer",
@@ -4779,12 +6261,20 @@ static void zx_module_init(void) {
              zxv_callback(api_print_settings_set_quality));
   zxv_export("gtk_print_settings_set_resolution",
              zxv_callback(api_print_settings_set_resolution));
+  zxv_export("gtk_print_settings_set_resolution_xy",
+             zxv_callback(api_print_settings_set_resolution_xy));
   zxv_export("gtk_print_settings_set_reverse",
              zxv_callback(api_print_settings_set_reverse));
   zxv_export("gtk_print_settings_set_scale",
              zxv_callback(api_print_settings_set_scale));
   zxv_export("gtk_print_settings_set_use_color",
              zxv_callback(api_print_settings_set_use_color));
+  zxv_export("gtk_print_settings_to_file", zxv_callback(api_print_settings_to_file));
+  zxv_export("gtk_print_settings_to_gvariant",
+             zxv_callback(api_print_settings_to_gvariant));
+  zxv_export("gtk_print_settings_to_key_file",
+             zxv_callback(api_print_settings_to_key_file));
+  zxv_export("gtk_print_settings_unset", zxv_callback(api_print_settings_unset));
   zxv_export("gtk_progress_bar_get_ellipsize",
              zxv_callback(api_progress_bar_get_ellipsize));
   zxv_export("gtk_progress_bar_get_fraction",
@@ -4895,6 +6385,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_range_set_upper_stepper_sensitivity",
              zxv_callback(api_range_set_upper_stepper_sensitivity));
   zxv_export("gtk_range_set_value", zxv_callback(range_write));
+  zxv_export("gtk_rc_style_copy", zxv_callback(api_rc_style_copy));
   zxv_export("gtk_recent_action_get_show_numbers",
              zxv_callback(api_recent_action_get_show_numbers));
   zxv_export("gtk_recent_action_new", zxv_callback(api_recent_action_new));
@@ -4904,8 +6395,16 @@ static void zx_module_init(void) {
              zxv_callback(api_recent_action_set_show_numbers));
   zxv_export("gtk_recent_chooser_add_filter",
              zxv_callback(api_recent_chooser_add_filter));
+  zxv_export("gtk_recent_chooser_error_quark",
+             zxv_callback(api_recent_chooser_error_quark));
+  zxv_export("gtk_recent_chooser_get_current_item",
+             zxv_callback(api_recent_chooser_get_current_item));
+  zxv_export("gtk_recent_chooser_get_current_uri",
+             zxv_callback(api_recent_chooser_get_current_uri));
   zxv_export("gtk_recent_chooser_get_filter",
              zxv_callback(api_recent_chooser_get_filter));
+  zxv_export("gtk_recent_chooser_get_items",
+             zxv_callback(api_recent_chooser_get_items));
   zxv_export("gtk_recent_chooser_get_limit",
              zxv_callback(api_recent_chooser_get_limit));
   zxv_export("gtk_recent_chooser_get_local_only",
@@ -4922,6 +6421,7 @@ static void zx_module_init(void) {
              zxv_callback(api_recent_chooser_get_show_tips));
   zxv_export("gtk_recent_chooser_get_sort_type",
              zxv_callback(api_recent_chooser_get_sort_type));
+  zxv_export("gtk_recent_chooser_get_uris", zxv_callback(api_recent_chooser_get_uris));
   zxv_export("gtk_recent_chooser_list_filters",
              zxv_callback(api_recent_chooser_list_filters));
   zxv_export("gtk_recent_chooser_menu_get_show_numbers",
@@ -4933,6 +6433,12 @@ static void zx_module_init(void) {
              zxv_callback(api_recent_chooser_menu_set_show_numbers));
   zxv_export("gtk_recent_chooser_remove_filter",
              zxv_callback(api_recent_chooser_remove_filter));
+  zxv_export("gtk_recent_chooser_select_all",
+             zxv_callback(api_recent_chooser_select_all));
+  zxv_export("gtk_recent_chooser_select_uri",
+             zxv_callback(api_recent_chooser_select_uri));
+  zxv_export("gtk_recent_chooser_set_current_uri",
+             zxv_callback(api_recent_chooser_set_current_uri));
   zxv_export("gtk_recent_chooser_set_filter",
              zxv_callback(api_recent_chooser_set_filter));
   zxv_export("gtk_recent_chooser_set_limit",
@@ -4949,15 +6455,86 @@ static void zx_module_init(void) {
              zxv_callback(api_recent_chooser_set_show_private));
   zxv_export("gtk_recent_chooser_set_show_tips",
              zxv_callback(api_recent_chooser_set_show_tips));
+  zxv_export("gtk_recent_chooser_set_sort_func",
+             zxv_callback(api_recent_chooser_set_sort_func));
   zxv_export("gtk_recent_chooser_set_sort_type",
              zxv_callback(api_recent_chooser_set_sort_type));
+  zxv_export("gtk_recent_chooser_unselect_all",
+             zxv_callback(api_recent_chooser_unselect_all));
+  zxv_export("gtk_recent_chooser_unselect_uri",
+             zxv_callback(api_recent_chooser_unselect_uri));
   zxv_export("gtk_recent_chooser_widget_new",
              zxv_callback(api_recent_chooser_widget_new));
   zxv_export("gtk_recent_chooser_widget_new_for_manager",
              zxv_callback(api_recent_chooser_widget_new_for_manager));
+  zxv_export("gtk_recent_filter_add_age", zxv_callback(api_recent_filter_add_age));
+  zxv_export("gtk_recent_filter_add_application",
+             zxv_callback(api_recent_filter_add_application));
+  zxv_export("gtk_recent_filter_add_custom",
+             zxv_callback(api_recent_filter_add_custom));
+  zxv_export("gtk_recent_filter_add_group", zxv_callback(api_recent_filter_add_group));
+  zxv_export("gtk_recent_filter_add_mime_type",
+             zxv_callback(api_recent_filter_add_mime_type));
+  zxv_export("gtk_recent_filter_add_pattern",
+             zxv_callback(api_recent_filter_add_pattern));
+  zxv_export("gtk_recent_filter_add_pixbuf_formats",
+             zxv_callback(api_recent_filter_add_pixbuf_formats));
+  zxv_export("gtk_recent_filter_filter", zxv_callback(api_recent_filter_filter));
   zxv_export("gtk_recent_filter_get_name", zxv_callback(api_recent_filter_get_name));
+  zxv_export("gtk_recent_filter_get_needed",
+             zxv_callback(api_recent_filter_get_needed));
   zxv_export("gtk_recent_filter_new", zxv_callback(api_recent_filter_new));
   zxv_export("gtk_recent_filter_set_name", zxv_callback(api_recent_filter_set_name));
+  zxv_export("gtk_recent_info_exists", zxv_callback(api_recent_info_exists));
+  zxv_export("gtk_recent_info_get_added", zxv_callback(api_recent_info_get_added));
+  zxv_export("gtk_recent_info_get_age", zxv_callback(api_recent_info_get_age));
+  zxv_export("gtk_recent_info_get_application_info",
+             zxv_callback(api_recent_info_get_application_info));
+  zxv_export("gtk_recent_info_get_applications",
+             zxv_callback(api_recent_info_get_applications));
+  zxv_export("gtk_recent_info_get_description",
+             zxv_callback(api_recent_info_get_description));
+  zxv_export("gtk_recent_info_get_display_name",
+             zxv_callback(api_recent_info_get_display_name));
+  zxv_export("gtk_recent_info_get_groups", zxv_callback(api_recent_info_get_groups));
+  zxv_export("gtk_recent_info_get_mime_type",
+             zxv_callback(api_recent_info_get_mime_type));
+  zxv_export("gtk_recent_info_get_modified",
+             zxv_callback(api_recent_info_get_modified));
+  zxv_export("gtk_recent_info_get_private_hint",
+             zxv_callback(api_recent_info_get_private_hint));
+  zxv_export("gtk_recent_info_get_short_name",
+             zxv_callback(api_recent_info_get_short_name));
+  zxv_export("gtk_recent_info_get_uri", zxv_callback(api_recent_info_get_uri));
+  zxv_export("gtk_recent_info_get_uri_display",
+             zxv_callback(api_recent_info_get_uri_display));
+  zxv_export("gtk_recent_info_get_visited", zxv_callback(api_recent_info_get_visited));
+  zxv_export("gtk_recent_info_has_application",
+             zxv_callback(api_recent_info_has_application));
+  zxv_export("gtk_recent_info_has_group", zxv_callback(api_recent_info_has_group));
+  zxv_export("gtk_recent_info_is_local", zxv_callback(api_recent_info_is_local));
+  zxv_export("gtk_recent_info_last_application",
+             zxv_callback(api_recent_info_last_application));
+  zxv_export("gtk_recent_info_match", zxv_callback(api_recent_info_match));
+  zxv_export("gtk_recent_manager_add_full", zxv_callback(api_recent_manager_add_full));
+  zxv_export("gtk_recent_manager_error_quark",
+             zxv_callback(api_recent_manager_error_quark));
+  zxv_export("gtk_recent_manager_get_default",
+             zxv_callback(api_recent_manager_get_default));
+  zxv_export("gtk_recent_manager_get_items",
+             zxv_callback(api_recent_manager_get_items));
+  zxv_export("gtk_recent_manager_has_item", zxv_callback(api_recent_manager_has_item));
+  zxv_export("gtk_recent_manager_lookup_item",
+             zxv_callback(api_recent_manager_lookup_item));
+  zxv_export("gtk_recent_manager_move_item",
+             zxv_callback(api_recent_manager_move_item));
+  zxv_export("gtk_recent_manager_new", zxv_callback(api_recent_manager_new));
+  zxv_export("gtk_recent_manager_purge_items",
+             zxv_callback(api_recent_manager_purge_items));
+  zxv_export("gtk_recent_manager_remove_item",
+             zxv_callback(api_recent_manager_remove_item));
+  zxv_export("gtk_requisition_copy", zxv_callback(api_requisition_copy));
+  zxv_export("gtk_requisition_free", zxv_callback(api_requisition_free));
   zxv_export("gtk_requisition_new", zxv_callback(api_requisition_new));
   zxv_export("gtk_revealer_get_child_revealed",
              zxv_callback(api_revealer_get_child_revealed));
@@ -5072,6 +6649,42 @@ static void zx_module_init(void) {
   zxv_export("gtk_search_bar_set_show_close_button",
              zxv_callback(api_search_bar_set_show_close_button));
   zxv_export("gtk_search_entry_new", zxv_callback(api_search_entry_new));
+  zxv_export("gtk_selection_data_copy", zxv_callback(api_selection_data_copy));
+  zxv_export("gtk_selection_data_free", zxv_callback(api_selection_data_free));
+  zxv_export("gtk_selection_data_get_data", zxv_callback(api_selection_data_get_data));
+  zxv_export("gtk_selection_data_get_data_type",
+             zxv_callback(api_selection_data_get_data_type));
+  zxv_export("gtk_selection_data_get_data_with_length",
+             zxv_callback(api_selection_data_get_data_with_length));
+  zxv_export("gtk_selection_data_get_display",
+             zxv_callback(api_selection_data_get_display));
+  zxv_export("gtk_selection_data_get_format",
+             zxv_callback(api_selection_data_get_format));
+  zxv_export("gtk_selection_data_get_length",
+             zxv_callback(api_selection_data_get_length));
+  zxv_export("gtk_selection_data_get_pixbuf",
+             zxv_callback(api_selection_data_get_pixbuf));
+  zxv_export("gtk_selection_data_get_selection",
+             zxv_callback(api_selection_data_get_selection));
+  zxv_export("gtk_selection_data_get_target",
+             zxv_callback(api_selection_data_get_target));
+  zxv_export("gtk_selection_data_get_targets",
+             zxv_callback(api_selection_data_get_targets));
+  zxv_export("gtk_selection_data_get_text", zxv_callback(api_selection_data_get_text));
+  zxv_export("gtk_selection_data_get_uris", zxv_callback(api_selection_data_get_uris));
+  zxv_export("gtk_selection_data_set", zxv_callback(api_selection_data_set));
+  zxv_export("gtk_selection_data_set_pixbuf",
+             zxv_callback(api_selection_data_set_pixbuf));
+  zxv_export("gtk_selection_data_set_text", zxv_callback(api_selection_data_set_text));
+  zxv_export("gtk_selection_data_set_uris", zxv_callback(api_selection_data_set_uris));
+  zxv_export("gtk_selection_data_targets_include_image",
+             zxv_callback(api_selection_data_targets_include_image));
+  zxv_export("gtk_selection_data_targets_include_rich_text",
+             zxv_callback(api_selection_data_targets_include_rich_text));
+  zxv_export("gtk_selection_data_targets_include_text",
+             zxv_callback(api_selection_data_targets_include_text));
+  zxv_export("gtk_selection_data_targets_include_uri",
+             zxv_callback(api_selection_data_targets_include_uri));
   zxv_export("gtk_separator_menu_item_new", zxv_callback(api_separator_menu_item_new));
   zxv_export("gtk_separator_new", zxv_callback(api_separator_new));
   zxv_export("gtk_separator_tool_item_get_draw",
@@ -5079,6 +6692,18 @@ static void zx_module_init(void) {
   zxv_export("gtk_separator_tool_item_new", zxv_callback(api_separator_tool_item_new));
   zxv_export("gtk_separator_tool_item_set_draw",
              zxv_callback(api_separator_tool_item_set_draw));
+  zxv_export("gtk_set_debug_flags", zxv_callback(api_set_debug_flags));
+  zxv_export("gtk_settings_get_default", zxv_callback(api_settings_get_default));
+  zxv_export("gtk_settings_get_for_screen", zxv_callback(api_settings_get_for_screen));
+  zxv_export("gtk_settings_reset_property", zxv_callback(api_settings_reset_property));
+  zxv_export("gtk_settings_set_double_property",
+             zxv_callback(api_settings_set_double_property));
+  zxv_export("gtk_settings_set_long_property",
+             zxv_callback(api_settings_set_long_property));
+  zxv_export("gtk_settings_set_property_value",
+             zxv_callback(api_settings_set_property_value));
+  zxv_export("gtk_settings_set_string_property",
+             zxv_callback(api_settings_set_string_property));
   zxv_export("gtk_shortcut_label_get_accelerator",
              zxv_callback(api_shortcut_label_get_accelerator));
   zxv_export("gtk_shortcut_label_get_disabled_text",
@@ -5212,7 +6837,17 @@ static void zx_module_init(void) {
              zxv_callback(api_status_icon_set_tooltip_text));
   zxv_export("gtk_status_icon_set_visible", zxv_callback(api_status_icon_set_visible));
   zxv_export("gtk_statusbar_new", zxv_callback(api_statusbar_new));
+  zxv_export("gtk_stock_add", zxv_callback(api_stock_add));
+  zxv_export("gtk_stock_add_static", zxv_callback(api_stock_add_static));
+  zxv_export("gtk_stock_item_copy", zxv_callback(api_stock_item_copy));
+  zxv_export("gtk_stock_item_free", zxv_callback(api_stock_item_free));
+  zxv_export("gtk_stock_list_ids", zxv_callback(api_stock_list_ids));
+  zxv_export("gtk_stock_lookup", zxv_callback(api_stock_lookup));
+  zxv_export("gtk_stock_set_translate_func",
+             zxv_callback(api_stock_set_translate_func));
   zxv_export("gtk_style_context_add_class", zxv_callback(api_style_context_add_class));
+  zxv_export("gtk_style_context_add_region",
+             zxv_callback(api_style_context_add_region));
   zxv_export("gtk_style_context_get_direction",
              zxv_callback(api_style_context_get_direction));
   zxv_export("gtk_style_context_get_frame_clock",
@@ -5225,11 +6860,17 @@ static void zx_module_init(void) {
   zxv_export("gtk_style_context_get_scale", zxv_callback(api_style_context_get_scale));
   zxv_export("gtk_style_context_get_state", zxv_callback(api_style_context_get_state));
   zxv_export("gtk_style_context_has_class", zxv_callback(api_style_context_has_class));
+  zxv_export("gtk_style_context_has_region",
+             zxv_callback(api_style_context_has_region));
   zxv_export("gtk_style_context_list_classes",
              zxv_callback(api_style_context_list_classes));
+  zxv_export("gtk_style_context_list_regions",
+             zxv_callback(api_style_context_list_regions));
   zxv_export("gtk_style_context_new", zxv_callback(api_style_context_new));
   zxv_export("gtk_style_context_remove_class",
              zxv_callback(api_style_context_remove_class));
+  zxv_export("gtk_style_context_remove_region",
+             zxv_callback(api_style_context_remove_region));
   zxv_export("gtk_style_context_restore", zxv_callback(api_style_context_restore));
   zxv_export("gtk_style_context_save", zxv_callback(api_style_context_save));
   zxv_export("gtk_style_context_set_direction",
@@ -5248,58 +6889,334 @@ static void zx_module_init(void) {
   zxv_export("gtk_switch_new", zxv_callback(api_switch_new));
   zxv_export("gtk_switch_set_active", zxv_callback(api_switch_set_active));
   zxv_export("gtk_switch_set_state", zxv_callback(api_switch_set_state));
+  zxv_export("gtk_symbolic_color_ref", zxv_callback(api_symbolic_color_ref));
+  zxv_export("gtk_symbolic_color_unref", zxv_callback(api_symbolic_color_unref));
   zxv_export("gtk_table_get_homogeneous", zxv_callback(api_table_get_homogeneous));
   zxv_export("gtk_table_new", zxv_callback(api_table_new));
   zxv_export("gtk_table_set_homogeneous", zxv_callback(api_table_set_homogeneous));
+  zxv_export("gtk_target_entry_copy", zxv_callback(api_target_entry_copy));
+  zxv_export("gtk_target_entry_free", zxv_callback(api_target_entry_free));
+  zxv_export("gtk_target_entry_new", zxv_callback(api_target_entry_new));
+  zxv_export("gtk_target_list_add", zxv_callback(api_target_list_add));
+  zxv_export("gtk_target_list_add_image_targets",
+             zxv_callback(api_target_list_add_image_targets));
+  zxv_export("gtk_target_list_add_rich_text_targets",
+             zxv_callback(api_target_list_add_rich_text_targets));
+  zxv_export("gtk_target_list_add_table", zxv_callback(api_target_list_add_table));
+  zxv_export("gtk_target_list_add_text_targets",
+             zxv_callback(api_target_list_add_text_targets));
+  zxv_export("gtk_target_list_add_uri_targets",
+             zxv_callback(api_target_list_add_uri_targets));
+  zxv_export("gtk_target_list_find", zxv_callback(api_target_list_find));
+  zxv_export("gtk_target_list_new", zxv_callback(api_target_list_new));
+  zxv_export("gtk_target_list_ref", zxv_callback(api_target_list_ref));
+  zxv_export("gtk_target_list_remove", zxv_callback(api_target_list_remove));
+  zxv_export("gtk_target_list_unref", zxv_callback(api_target_list_unref));
+  zxv_export("gtk_target_table_free", zxv_callback(api_target_table_free));
+  zxv_export("gtk_target_table_new_from_list",
+             zxv_callback(api_target_table_new_from_list));
+  zxv_export("gtk_targets_include_image", zxv_callback(api_targets_include_image));
+  zxv_export("gtk_targets_include_rich_text",
+             zxv_callback(api_targets_include_rich_text));
+  zxv_export("gtk_targets_include_text", zxv_callback(api_targets_include_text));
+  zxv_export("gtk_targets_include_uri", zxv_callback(api_targets_include_uri));
+  zxv_export("gtk_text_buffer_add_mark", zxv_callback(api_text_buffer_add_mark));
+  zxv_export("gtk_text_buffer_add_selection_clipboard",
+             zxv_callback(api_text_buffer_add_selection_clipboard));
+  zxv_export("gtk_text_buffer_apply_tag", zxv_callback(api_text_buffer_apply_tag));
+  zxv_export("gtk_text_buffer_apply_tag_by_name",
+             zxv_callback(api_text_buffer_apply_tag_by_name));
+  zxv_export("gtk_text_buffer_backspace", zxv_callback(api_text_buffer_backspace));
+  zxv_export("gtk_text_buffer_begin_user_action",
+             zxv_callback(api_text_buffer_begin_user_action));
+  zxv_export("gtk_text_buffer_copy_clipboard",
+             zxv_callback(api_text_buffer_copy_clipboard));
+  zxv_export("gtk_text_buffer_create_child_anchor",
+             zxv_callback(api_text_buffer_create_child_anchor));
+  zxv_export("gtk_text_buffer_create_mark", zxv_callback(api_text_buffer_create_mark));
+  zxv_export("gtk_text_buffer_create_tag", zxv_callback(api_text_buffer_create_tag));
+  zxv_export("gtk_text_buffer_cut_clipboard",
+             zxv_callback(api_text_buffer_cut_clipboard));
   zxv_export("gtk_text_buffer_delete", zxv_callback(api_text_buffer_delete));
+  zxv_export("gtk_text_buffer_delete_interactive",
+             zxv_callback(api_text_buffer_delete_interactive));
+  zxv_export("gtk_text_buffer_delete_mark", zxv_callback(api_text_buffer_delete_mark));
+  zxv_export("gtk_text_buffer_delete_mark_by_name",
+             zxv_callback(api_text_buffer_delete_mark_by_name));
+  zxv_export("gtk_text_buffer_delete_selection",
+             zxv_callback(api_text_buffer_delete_selection));
+  zxv_export("gtk_text_buffer_deserialize", zxv_callback(api_text_buffer_deserialize));
+  zxv_export("gtk_text_buffer_deserialize_get_can_create_tags",
+             zxv_callback(api_text_buffer_deserialize_get_can_create_tags));
+  zxv_export("gtk_text_buffer_deserialize_set_can_create_tags",
+             zxv_callback(api_text_buffer_deserialize_set_can_create_tags));
+  zxv_export("gtk_text_buffer_end_user_action",
+             zxv_callback(api_text_buffer_end_user_action));
   zxv_export("gtk_text_buffer_get_bounds", zxv_callback(api_text_buffer_get_bounds));
   zxv_export("gtk_text_buffer_get_char_count",
              zxv_callback(api_text_buffer_get_char_count));
+  zxv_export("gtk_text_buffer_get_copy_target_list",
+             zxv_callback(api_text_buffer_get_copy_target_list));
+  zxv_export("gtk_text_buffer_get_deserialize_formats",
+             zxv_callback(api_text_buffer_get_deserialize_formats));
   zxv_export("gtk_text_buffer_get_end_iter",
              zxv_callback(api_text_buffer_get_end_iter));
+  zxv_export("gtk_text_buffer_get_has_selection",
+             zxv_callback(api_text_buffer_get_has_selection));
+  zxv_export("gtk_text_buffer_get_insert", zxv_callback(api_text_buffer_get_insert));
+  zxv_export("gtk_text_buffer_get_iter_at_child_anchor",
+             zxv_callback(api_text_buffer_get_iter_at_child_anchor));
+  zxv_export("gtk_text_buffer_get_iter_at_line",
+             zxv_callback(api_text_buffer_get_iter_at_line));
+  zxv_export("gtk_text_buffer_get_iter_at_line_index",
+             zxv_callback(api_text_buffer_get_iter_at_line_index));
+  zxv_export("gtk_text_buffer_get_iter_at_line_offset",
+             zxv_callback(api_text_buffer_get_iter_at_line_offset));
+  zxv_export("gtk_text_buffer_get_iter_at_mark",
+             zxv_callback(api_text_buffer_get_iter_at_mark));
   zxv_export("gtk_text_buffer_get_iter_at_offset",
              zxv_callback(api_text_buffer_get_iter_at_offset));
   zxv_export("gtk_text_buffer_get_line_count",
              zxv_callback(api_text_buffer_get_line_count));
+  zxv_export("gtk_text_buffer_get_mark", zxv_callback(api_text_buffer_get_mark));
   zxv_export("gtk_text_buffer_get_modified",
              zxv_callback(api_text_buffer_get_modified));
+  zxv_export("gtk_text_buffer_get_paste_target_list",
+             zxv_callback(api_text_buffer_get_paste_target_list));
+  zxv_export("gtk_text_buffer_get_selection_bound",
+             zxv_callback(api_text_buffer_get_selection_bound));
+  zxv_export("gtk_text_buffer_get_selection_bounds",
+             zxv_callback(api_text_buffer_get_selection_bounds));
+  zxv_export("gtk_text_buffer_get_serialize_formats",
+             zxv_callback(api_text_buffer_get_serialize_formats));
+  zxv_export("gtk_text_buffer_get_slice", zxv_callback(api_text_buffer_get_slice));
   zxv_export("gtk_text_buffer_get_start_iter",
              zxv_callback(api_text_buffer_get_start_iter));
   zxv_export("gtk_text_buffer_get_tag_table",
              zxv_callback(api_text_buffer_get_tag_table));
   zxv_export("gtk_text_buffer_get_text", zxv_callback(api_text_buffer_get_text));
   zxv_export("gtk_text_buffer_insert", zxv_callback(api_text_buffer_insert));
+  zxv_export("gtk_text_buffer_insert_at_cursor",
+             zxv_callback(api_text_buffer_insert_at_cursor));
+  zxv_export("gtk_text_buffer_insert_child_anchor",
+             zxv_callback(api_text_buffer_insert_child_anchor));
+  zxv_export("gtk_text_buffer_insert_interactive",
+             zxv_callback(api_text_buffer_insert_interactive));
+  zxv_export("gtk_text_buffer_insert_interactive_at_cursor",
+             zxv_callback(api_text_buffer_insert_interactive_at_cursor));
+  zxv_export("gtk_text_buffer_insert_markup",
+             zxv_callback(api_text_buffer_insert_markup));
+  zxv_export("gtk_text_buffer_insert_pixbuf",
+             zxv_callback(api_text_buffer_insert_pixbuf));
+  zxv_export("gtk_text_buffer_insert_range",
+             zxv_callback(api_text_buffer_insert_range));
+  zxv_export("gtk_text_buffer_insert_range_interactive",
+             zxv_callback(api_text_buffer_insert_range_interactive));
+  zxv_export("gtk_text_buffer_insert_with_tags",
+             zxv_callback(api_text_buffer_insert_with_tags));
+  zxv_export("gtk_text_buffer_insert_with_tags_by_name",
+             zxv_callback(api_text_buffer_insert_with_tags_by_name));
+  zxv_export("gtk_text_buffer_move_mark", zxv_callback(api_text_buffer_move_mark));
+  zxv_export("gtk_text_buffer_move_mark_by_name",
+             zxv_callback(api_text_buffer_move_mark_by_name));
   zxv_export("gtk_text_buffer_new", zxv_callback(api_text_buffer_new));
+  zxv_export("gtk_text_buffer_paste_clipboard",
+             zxv_callback(api_text_buffer_paste_clipboard));
+  zxv_export("gtk_text_buffer_place_cursor",
+             zxv_callback(api_text_buffer_place_cursor));
+  zxv_export("gtk_text_buffer_register_deserialize_format",
+             zxv_callback(api_text_buffer_register_deserialize_format));
+  zxv_export("gtk_text_buffer_register_deserialize_tagset",
+             zxv_callback(api_text_buffer_register_deserialize_tagset));
+  zxv_export("gtk_text_buffer_register_serialize_format",
+             zxv_callback(api_text_buffer_register_serialize_format));
+  zxv_export("gtk_text_buffer_register_serialize_tagset",
+             zxv_callback(api_text_buffer_register_serialize_tagset));
+  zxv_export("gtk_text_buffer_remove_all_tags",
+             zxv_callback(api_text_buffer_remove_all_tags));
+  zxv_export("gtk_text_buffer_remove_selection_clipboard",
+             zxv_callback(api_text_buffer_remove_selection_clipboard));
+  zxv_export("gtk_text_buffer_remove_tag", zxv_callback(api_text_buffer_remove_tag));
+  zxv_export("gtk_text_buffer_remove_tag_by_name",
+             zxv_callback(api_text_buffer_remove_tag_by_name));
+  zxv_export("gtk_text_buffer_select_range",
+             zxv_callback(api_text_buffer_select_range));
+  zxv_export("gtk_text_buffer_serialize", zxv_callback(api_text_buffer_serialize));
   zxv_export("gtk_text_buffer_set_modified",
              zxv_callback(api_text_buffer_set_modified));
   zxv_export("gtk_text_buffer_set_text", zxv_callback(api_text_buffer_set_text));
+  zxv_export("gtk_text_buffer_unregister_deserialize_format",
+             zxv_callback(api_text_buffer_unregister_deserialize_format));
+  zxv_export("gtk_text_buffer_unregister_serialize_format",
+             zxv_callback(api_text_buffer_unregister_serialize_format));
+  zxv_export("gtk_text_child_anchor_get_deleted",
+             zxv_callback(api_text_child_anchor_get_deleted));
+  zxv_export("gtk_text_child_anchor_get_widgets",
+             zxv_callback(api_text_child_anchor_get_widgets));
+  zxv_export("gtk_text_child_anchor_new", zxv_callback(api_text_child_anchor_new));
   zxv_export("gtk_text_iter_assign", zxv_callback(api_text_iter_assign));
   zxv_export("gtk_text_iter_backward_char", zxv_callback(api_text_iter_backward_char));
   zxv_export("gtk_text_iter_backward_chars",
              zxv_callback(api_text_iter_backward_chars));
+  zxv_export("gtk_text_iter_backward_cursor_position",
+             zxv_callback(api_text_iter_backward_cursor_position));
+  zxv_export("gtk_text_iter_backward_cursor_positions",
+             zxv_callback(api_text_iter_backward_cursor_positions));
+  zxv_export("gtk_text_iter_backward_find_char",
+             zxv_callback(api_text_iter_backward_find_char));
+  zxv_export("gtk_text_iter_backward_line", zxv_callback(api_text_iter_backward_line));
+  zxv_export("gtk_text_iter_backward_lines",
+             zxv_callback(api_text_iter_backward_lines));
+  zxv_export("gtk_text_iter_backward_search",
+             zxv_callback(api_text_iter_backward_search));
+  zxv_export("gtk_text_iter_backward_sentence_start",
+             zxv_callback(api_text_iter_backward_sentence_start));
+  zxv_export("gtk_text_iter_backward_sentence_starts",
+             zxv_callback(api_text_iter_backward_sentence_starts));
+  zxv_export("gtk_text_iter_backward_to_tag_toggle",
+             zxv_callback(api_text_iter_backward_to_tag_toggle));
+  zxv_export("gtk_text_iter_backward_visible_cursor_position",
+             zxv_callback(api_text_iter_backward_visible_cursor_position));
+  zxv_export("gtk_text_iter_backward_visible_cursor_positions",
+             zxv_callback(api_text_iter_backward_visible_cursor_positions));
+  zxv_export("gtk_text_iter_backward_visible_line",
+             zxv_callback(api_text_iter_backward_visible_line));
+  zxv_export("gtk_text_iter_backward_visible_lines",
+             zxv_callback(api_text_iter_backward_visible_lines));
+  zxv_export("gtk_text_iter_backward_visible_word_start",
+             zxv_callback(api_text_iter_backward_visible_word_start));
+  zxv_export("gtk_text_iter_backward_visible_word_starts",
+             zxv_callback(api_text_iter_backward_visible_word_starts));
+  zxv_export("gtk_text_iter_backward_word_start",
+             zxv_callback(api_text_iter_backward_word_start));
+  zxv_export("gtk_text_iter_backward_word_starts",
+             zxv_callback(api_text_iter_backward_word_starts));
+  zxv_export("gtk_text_iter_begins_tag", zxv_callback(api_text_iter_begins_tag));
+  zxv_export("gtk_text_iter_can_insert", zxv_callback(api_text_iter_can_insert));
   zxv_export("gtk_text_iter_compare", zxv_callback(api_text_iter_compare));
   zxv_export("gtk_text_iter_copy", zxv_callback(api_text_iter_copy));
+  zxv_export("gtk_text_iter_editable", zxv_callback(api_text_iter_editable));
+  zxv_export("gtk_text_iter_ends_line", zxv_callback(api_text_iter_ends_line));
+  zxv_export("gtk_text_iter_ends_sentence", zxv_callback(api_text_iter_ends_sentence));
+  zxv_export("gtk_text_iter_ends_tag", zxv_callback(api_text_iter_ends_tag));
+  zxv_export("gtk_text_iter_ends_word", zxv_callback(api_text_iter_ends_word));
   zxv_export("gtk_text_iter_equal", zxv_callback(api_text_iter_equal));
   zxv_export("gtk_text_iter_forward_char", zxv_callback(api_text_iter_forward_char));
   zxv_export("gtk_text_iter_forward_chars", zxv_callback(api_text_iter_forward_chars));
+  zxv_export("gtk_text_iter_forward_cursor_position",
+             zxv_callback(api_text_iter_forward_cursor_position));
+  zxv_export("gtk_text_iter_forward_cursor_positions",
+             zxv_callback(api_text_iter_forward_cursor_positions));
+  zxv_export("gtk_text_iter_forward_find_char",
+             zxv_callback(api_text_iter_forward_find_char));
+  zxv_export("gtk_text_iter_forward_line", zxv_callback(api_text_iter_forward_line));
+  zxv_export("gtk_text_iter_forward_lines", zxv_callback(api_text_iter_forward_lines));
+  zxv_export("gtk_text_iter_forward_search",
+             zxv_callback(api_text_iter_forward_search));
+  zxv_export("gtk_text_iter_forward_sentence_end",
+             zxv_callback(api_text_iter_forward_sentence_end));
+  zxv_export("gtk_text_iter_forward_sentence_ends",
+             zxv_callback(api_text_iter_forward_sentence_ends));
   zxv_export("gtk_text_iter_forward_to_end",
              zxv_callback(api_text_iter_forward_to_end));
+  zxv_export("gtk_text_iter_forward_to_line_end",
+             zxv_callback(api_text_iter_forward_to_line_end));
+  zxv_export("gtk_text_iter_forward_to_tag_toggle",
+             zxv_callback(api_text_iter_forward_to_tag_toggle));
+  zxv_export("gtk_text_iter_forward_visible_cursor_position",
+             zxv_callback(api_text_iter_forward_visible_cursor_position));
+  zxv_export("gtk_text_iter_forward_visible_cursor_positions",
+             zxv_callback(api_text_iter_forward_visible_cursor_positions));
+  zxv_export("gtk_text_iter_forward_visible_line",
+             zxv_callback(api_text_iter_forward_visible_line));
+  zxv_export("gtk_text_iter_forward_visible_lines",
+             zxv_callback(api_text_iter_forward_visible_lines));
+  zxv_export("gtk_text_iter_forward_visible_word_end",
+             zxv_callback(api_text_iter_forward_visible_word_end));
+  zxv_export("gtk_text_iter_forward_visible_word_ends",
+             zxv_callback(api_text_iter_forward_visible_word_ends));
+  zxv_export("gtk_text_iter_forward_word_end",
+             zxv_callback(api_text_iter_forward_word_end));
+  zxv_export("gtk_text_iter_forward_word_ends",
+             zxv_callback(api_text_iter_forward_word_ends));
+  zxv_export("gtk_text_iter_free", zxv_callback(api_text_iter_free));
+  zxv_export("gtk_text_iter_get_attributes",
+             zxv_callback(api_text_iter_get_attributes));
   zxv_export("gtk_text_iter_get_buffer", zxv_callback(api_text_iter_get_buffer));
+  zxv_export("gtk_text_iter_get_bytes_in_line",
+             zxv_callback(api_text_iter_get_bytes_in_line));
   zxv_export("gtk_text_iter_get_char", zxv_callback(api_text_iter_get_char));
+  zxv_export("gtk_text_iter_get_chars_in_line",
+             zxv_callback(api_text_iter_get_chars_in_line));
+  zxv_export("gtk_text_iter_get_child_anchor",
+             zxv_callback(api_text_iter_get_child_anchor));
+  zxv_export("gtk_text_iter_get_language", zxv_callback(api_text_iter_get_language));
+  zxv_export("gtk_text_iter_get_line", zxv_callback(api_text_iter_get_line));
+  zxv_export("gtk_text_iter_get_line_index",
+             zxv_callback(api_text_iter_get_line_index));
+  zxv_export("gtk_text_iter_get_line_offset",
+             zxv_callback(api_text_iter_get_line_offset));
+  zxv_export("gtk_text_iter_get_marks", zxv_callback(api_text_iter_get_marks));
   zxv_export("gtk_text_iter_get_offset", zxv_callback(api_text_iter_get_offset));
+  zxv_export("gtk_text_iter_get_pixbuf", zxv_callback(api_text_iter_get_pixbuf));
+  zxv_export("gtk_text_iter_get_slice", zxv_callback(api_text_iter_get_slice));
+  zxv_export("gtk_text_iter_get_tags", zxv_callback(api_text_iter_get_tags));
   zxv_export("gtk_text_iter_get_text", zxv_callback(api_text_iter_get_text));
+  zxv_export("gtk_text_iter_get_toggled_tags",
+             zxv_callback(api_text_iter_get_toggled_tags));
+  zxv_export("gtk_text_iter_get_visible_line_index",
+             zxv_callback(api_text_iter_get_visible_line_index));
+  zxv_export("gtk_text_iter_get_visible_line_offset",
+             zxv_callback(api_text_iter_get_visible_line_offset));
+  zxv_export("gtk_text_iter_get_visible_slice",
+             zxv_callback(api_text_iter_get_visible_slice));
+  zxv_export("gtk_text_iter_get_visible_text",
+             zxv_callback(api_text_iter_get_visible_text));
+  zxv_export("gtk_text_iter_has_tag", zxv_callback(api_text_iter_has_tag));
   zxv_export("gtk_text_iter_in_range", zxv_callback(api_text_iter_in_range));
+  zxv_export("gtk_text_iter_inside_sentence",
+             zxv_callback(api_text_iter_inside_sentence));
+  zxv_export("gtk_text_iter_inside_word", zxv_callback(api_text_iter_inside_word));
+  zxv_export("gtk_text_iter_is_cursor_position",
+             zxv_callback(api_text_iter_is_cursor_position));
   zxv_export("gtk_text_iter_is_end", zxv_callback(api_text_iter_is_end));
   zxv_export("gtk_text_iter_is_start", zxv_callback(api_text_iter_is_start));
   zxv_export("gtk_text_iter_order", zxv_callback(api_text_iter_order));
+  zxv_export("gtk_text_iter_set_line", zxv_callback(api_text_iter_set_line));
+  zxv_export("gtk_text_iter_set_line_index",
+             zxv_callback(api_text_iter_set_line_index));
+  zxv_export("gtk_text_iter_set_line_offset",
+             zxv_callback(api_text_iter_set_line_offset));
   zxv_export("gtk_text_iter_set_offset", zxv_callback(api_text_iter_set_offset));
+  zxv_export("gtk_text_iter_set_visible_line_index",
+             zxv_callback(api_text_iter_set_visible_line_index));
+  zxv_export("gtk_text_iter_set_visible_line_offset",
+             zxv_callback(api_text_iter_set_visible_line_offset));
+  zxv_export("gtk_text_iter_starts_line", zxv_callback(api_text_iter_starts_line));
+  zxv_export("gtk_text_iter_starts_sentence",
+             zxv_callback(api_text_iter_starts_sentence));
+  zxv_export("gtk_text_iter_starts_tag", zxv_callback(api_text_iter_starts_tag));
+  zxv_export("gtk_text_iter_starts_word", zxv_callback(api_text_iter_starts_word));
+  zxv_export("gtk_text_iter_toggles_tag", zxv_callback(api_text_iter_toggles_tag));
+  zxv_export("gtk_text_mark_get_buffer", zxv_callback(api_text_mark_get_buffer));
+  zxv_export("gtk_text_mark_get_deleted", zxv_callback(api_text_mark_get_deleted));
+  zxv_export("gtk_text_mark_get_left_gravity",
+             zxv_callback(api_text_mark_get_left_gravity));
+  zxv_export("gtk_text_mark_get_name", zxv_callback(api_text_mark_get_name));
   zxv_export("gtk_text_mark_get_visible", zxv_callback(api_text_mark_get_visible));
   zxv_export("gtk_text_mark_new", zxv_callback(api_text_mark_new));
   zxv_export("gtk_text_mark_set_visible", zxv_callback(api_text_mark_set_visible));
+  zxv_export("gtk_text_tag_changed", zxv_callback(api_text_tag_changed));
+  zxv_export("gtk_text_tag_event", zxv_callback(api_text_tag_event));
   zxv_export("gtk_text_tag_get_priority", zxv_callback(api_text_tag_get_priority));
   zxv_export("gtk_text_tag_new", zxv_callback(api_text_tag_new));
   zxv_export("gtk_text_tag_set_priority", zxv_callback(api_text_tag_set_priority));
+  zxv_export("gtk_text_tag_table_add", zxv_callback(api_text_tag_table_add));
+  zxv_export("gtk_text_tag_table_foreach", zxv_callback(api_text_tag_table_foreach));
+  zxv_export("gtk_text_tag_table_get_size", zxv_callback(api_text_tag_table_get_size));
+  zxv_export("gtk_text_tag_table_lookup", zxv_callback(api_text_tag_table_lookup));
   zxv_export("gtk_text_tag_table_new", zxv_callback(api_text_tag_table_new));
+  zxv_export("gtk_text_tag_table_remove", zxv_callback(api_text_tag_table_remove));
   zxv_export("gtk_text_view_get_accepts_tab",
              zxv_callback(api_text_view_get_accepts_tab));
   zxv_export("gtk_text_view_get_bottom_margin",
@@ -5484,12 +7401,59 @@ static void zx_module_init(void) {
   zxv_export("gtk_toolbar_set_style", zxv_callback(api_toolbar_set_style));
   zxv_export("gtk_toolbar_unset_icon_size", zxv_callback(api_toolbar_unset_icon_size));
   zxv_export("gtk_toolbar_unset_style", zxv_callback(api_toolbar_unset_style));
+  zxv_export("gtk_tree_model_filter_clear_cache",
+             zxv_callback(api_tree_model_filter_clear_cache));
+  zxv_export("gtk_tree_model_filter_convert_child_iter_to_iter",
+             zxv_callback(api_tree_model_filter_convert_child_iter_to_iter));
+  zxv_export("gtk_tree_model_filter_convert_child_path_to_path",
+             zxv_callback(api_tree_model_filter_convert_child_path_to_path));
+  zxv_export("gtk_tree_model_filter_convert_iter_to_child_iter",
+             zxv_callback(api_tree_model_filter_convert_iter_to_child_iter));
+  zxv_export("gtk_tree_model_filter_convert_path_to_child_path",
+             zxv_callback(api_tree_model_filter_convert_path_to_child_path));
+  zxv_export("gtk_tree_model_filter_get_model",
+             zxv_callback(api_tree_model_filter_get_model));
+  zxv_export("gtk_tree_model_filter_new", zxv_callback(api_tree_model_filter_new));
+  zxv_export("gtk_tree_model_filter_refilter",
+             zxv_callback(api_tree_model_filter_refilter));
+  zxv_export("gtk_tree_model_filter_set_modify_func",
+             zxv_callback(api_tree_model_filter_set_modify_func));
+  zxv_export("gtk_tree_model_filter_set_visible_column",
+             zxv_callback(api_tree_model_filter_set_visible_column));
+  zxv_export("gtk_tree_model_filter_set_visible_func",
+             zxv_callback(api_tree_model_filter_set_visible_func));
+  zxv_export("gtk_tree_model_get", zxv_callback(api_tree_model_get));
+  zxv_export("gtk_tree_model_get_flags", zxv_callback(api_tree_model_get_flags));
+  zxv_export("gtk_tree_model_ref_node", zxv_callback(api_tree_model_ref_node));
+  zxv_export("gtk_tree_model_rows_reordered_with_length",
+             zxv_callback(api_tree_model_rows_reordered_with_length));
+  zxv_export("gtk_tree_model_sort_clear_cache",
+             zxv_callback(api_tree_model_sort_clear_cache));
+  zxv_export("gtk_tree_model_sort_convert_child_iter_to_iter",
+             zxv_callback(api_tree_model_sort_convert_child_iter_to_iter));
+  zxv_export("gtk_tree_model_sort_convert_child_path_to_path",
+             zxv_callback(api_tree_model_sort_convert_child_path_to_path));
+  zxv_export("gtk_tree_model_sort_convert_iter_to_child_iter",
+             zxv_callback(api_tree_model_sort_convert_iter_to_child_iter));
+  zxv_export("gtk_tree_model_sort_convert_path_to_child_path",
+             zxv_callback(api_tree_model_sort_convert_path_to_child_path));
+  zxv_export("gtk_tree_model_sort_get_model",
+             zxv_callback(api_tree_model_sort_get_model));
+  zxv_export("gtk_tree_model_sort_iter_is_valid",
+             zxv_callback(api_tree_model_sort_iter_is_valid));
+  zxv_export("gtk_tree_model_sort_new_with_model",
+             zxv_callback(api_tree_model_sort_new_with_model));
+  zxv_export("gtk_tree_model_sort_reset_default_sort_func",
+             zxv_callback(api_tree_model_sort_reset_default_sort_func));
+  zxv_export("gtk_tree_model_unref_node", zxv_callback(api_tree_model_unref_node));
   zxv_export("gtk_tree_selection_get_select_function",
              zxv_callback(api_tree_selection_get_select_function));
   zxv_export("gtk_tree_selection_get_user_data",
              zxv_callback(api_tree_selection_get_user_data));
   zxv_export("gtk_tree_selection_set_select_function",
              zxv_callback(api_tree_selection_set_select_function));
+  zxv_export("gtk_tree_sortable_has_default_sort_func",
+             zxv_callback(api_tree_sortable_has_default_sort_func));
   zxv_export("gtk_tree_view_column_cell_get_position",
              zxv_callback(api_tree_view_column_cell_get_position));
   zxv_export("gtk_tree_view_column_cell_get_size",
@@ -5599,6 +7563,7 @@ static void zx_module_init(void) {
              zxv_callback(api_tree_view_set_tooltip_column));
   zxv_export("gtk_tree_view_set_vadjustment",
              zxv_callback(api_tree_view_set_vadjustment));
+  zxv_export("gtk_true", zxv_callback(api_true));
   zxv_export("gtk_vbox_new", zxv_callback(api_vbox_new));
   zxv_export("gtk_vbutton_box_new", zxv_callback(api_vbutton_box_new));
   zxv_export("gtk_viewport_get_hadjustment",
@@ -5620,35 +7585,81 @@ static void zx_module_init(void) {
   zxv_export("gtk_vscale_new_with_range", zxv_callback(api_vscale_new_with_range));
   zxv_export("gtk_vscrollbar_new", zxv_callback(api_vscrollbar_new));
   zxv_export("gtk_vseparator_new", zxv_callback(api_vseparator_new));
+  zxv_export("gtk_widget_add_device_events",
+             zxv_callback(api_widget_add_device_events));
   zxv_export("gtk_widget_add_events", zxv_callback(api_widget_add_events));
   zxv_export("gtk_widget_add_mnemonic_label",
              zxv_callback(api_widget_add_mnemonic_label));
+  zxv_export("gtk_widget_can_activate_accel",
+             zxv_callback(api_widget_can_activate_accel));
+  zxv_export("gtk_widget_child_focus", zxv_callback(api_widget_child_focus));
+  zxv_export("gtk_widget_child_notify", zxv_callback(api_widget_child_notify));
+  zxv_export("gtk_widget_class_path", zxv_callback(api_widget_class_path));
+  zxv_export("gtk_widget_destroy", zxv_callback(api_widget_destroy));
+  zxv_export("gtk_widget_freeze_child_notify",
+             zxv_callback(api_widget_freeze_child_notify));
+  zxv_export("gtk_widget_get_action_group", zxv_callback(api_widget_get_action_group));
   zxv_export("gtk_widget_get_allocated_baseline",
              zxv_callback(api_widget_get_allocated_baseline));
   zxv_export("gtk_widget_get_allocated_size",
              zxv_callback(api_widget_get_allocated_size));
+  zxv_export("gtk_widget_get_ancestor", zxv_callback(api_widget_get_ancestor));
   zxv_export("gtk_widget_get_app_paintable",
              zxv_callback(api_widget_get_app_paintable));
   zxv_export("gtk_widget_get_can_default", zxv_callback(api_widget_get_can_default));
   zxv_export("gtk_widget_get_can_focus", zxv_callback(api_widget_get_can_focus));
+  zxv_export("gtk_widget_get_child_requisition",
+             zxv_callback(api_widget_get_child_requisition));
   zxv_export("gtk_widget_get_child_visible",
              zxv_callback(api_widget_get_child_visible));
   zxv_export("gtk_widget_get_clip", zxv_callback(api_widget_get_clip));
+  zxv_export("gtk_widget_get_composite_name",
+             zxv_callback(api_widget_get_composite_name));
+  zxv_export("gtk_widget_get_default_direction",
+             zxv_callback(api_widget_get_default_direction));
+  zxv_export("gtk_widget_get_device_enabled",
+             zxv_callback(api_widget_get_device_enabled));
+  zxv_export("gtk_widget_get_device_events",
+             zxv_callback(api_widget_get_device_events));
   zxv_export("gtk_widget_get_direction", zxv_callback(api_widget_get_direction));
+  zxv_export("gtk_widget_get_display", zxv_callback(api_widget_get_display));
+  zxv_export("gtk_widget_get_double_buffered",
+             zxv_callback(api_widget_get_double_buffered));
   zxv_export("gtk_widget_get_events", zxv_callback(api_widget_get_events));
   zxv_export("gtk_widget_get_focus_on_click",
              zxv_callback(api_widget_get_focus_on_click));
   zxv_export("gtk_widget_get_font_map", zxv_callback(api_widget_get_font_map));
   zxv_export("gtk_widget_get_font_options", zxv_callback(api_widget_get_font_options));
   zxv_export("gtk_widget_get_has_tooltip", zxv_callback(api_widget_get_has_tooltip));
+  zxv_export("gtk_widget_get_has_window", zxv_callback(api_widget_get_has_window));
   zxv_export("gtk_widget_get_hexpand_set", zxv_callback(api_widget_get_hexpand_set));
+  zxv_export("gtk_widget_get_mapped", zxv_callback(api_widget_get_mapped));
   zxv_export("gtk_widget_get_margin_left", zxv_callback(api_widget_get_margin_left));
   zxv_export("gtk_widget_get_margin_right", zxv_callback(api_widget_get_margin_right));
   zxv_export("gtk_widget_get_name", zxv_callback(api_widget_get_name));
+  zxv_export("gtk_widget_get_parent_window",
+             zxv_callback(api_widget_get_parent_window));
+  zxv_export("gtk_widget_get_path", zxv_callback(api_widget_get_path));
+  zxv_export("gtk_widget_get_preferred_height_and_baseline_for_width",
+             zxv_callback(api_widget_get_preferred_height_and_baseline_for_width));
+  zxv_export("gtk_widget_get_preferred_height_for_width",
+             zxv_callback(api_widget_get_preferred_height_for_width));
+  zxv_export("gtk_widget_get_preferred_width_for_height",
+             zxv_callback(api_widget_get_preferred_width_for_height));
+  zxv_export("gtk_widget_get_realized", zxv_callback(api_widget_get_realized));
   zxv_export("gtk_widget_get_receives_default",
              zxv_callback(api_widget_get_receives_default));
+  zxv_export("gtk_widget_get_request_mode", zxv_callback(api_widget_get_request_mode));
+  zxv_export("gtk_widget_get_root_window", zxv_callback(api_widget_get_root_window));
+  zxv_export("gtk_widget_get_scale_factor", zxv_callback(api_widget_get_scale_factor));
+  zxv_export("gtk_widget_get_screen", zxv_callback(api_widget_get_screen));
+  zxv_export("gtk_widget_get_settings", zxv_callback(api_widget_get_settings));
+  zxv_export("gtk_widget_get_state", zxv_callback(api_widget_get_state));
+  zxv_export("gtk_widget_get_state_flags", zxv_callback(api_widget_get_state_flags));
   zxv_export("gtk_widget_get_style_context",
              zxv_callback(api_widget_get_style_context));
+  zxv_export("gtk_widget_get_support_multidevice",
+             zxv_callback(api_widget_get_support_multidevice));
   zxv_export("gtk_widget_get_tooltip_markup",
              zxv_callback(api_widget_get_tooltip_markup));
   zxv_export("gtk_widget_get_tooltip_text", zxv_callback(api_widget_get_tooltip_text));
@@ -5657,15 +7668,112 @@ static void zx_module_init(void) {
   zxv_export("gtk_widget_get_valign_with_baseline",
              zxv_callback(api_widget_get_valign_with_baseline));
   zxv_export("gtk_widget_get_vexpand_set", zxv_callback(api_widget_get_vexpand_set));
+  zxv_export("gtk_widget_get_visual", zxv_callback(api_widget_get_visual));
+  zxv_export("gtk_widget_get_window", zxv_callback(api_widget_get_window));
   zxv_export("gtk_widget_grab_default", zxv_callback(api_widget_grab_default));
   zxv_export("gtk_widget_grab_focus", zxv_callback(api_widget_grab_focus));
   zxv_export("gtk_widget_has_default", zxv_callback(api_widget_has_default));
+  zxv_export("gtk_widget_has_focus", zxv_callback(api_widget_has_focus));
+  zxv_export("gtk_widget_has_grab", zxv_callback(api_widget_has_grab));
+  zxv_export("gtk_widget_has_screen", zxv_callback(api_widget_has_screen));
+  zxv_export("gtk_widget_has_visible_focus",
+             zxv_callback(api_widget_has_visible_focus));
   zxv_export("gtk_widget_hide_on_delete", zxv_callback(api_widget_hide_on_delete));
+  zxv_export("gtk_widget_in_destruction", zxv_callback(api_widget_in_destruction));
+  zxv_export("gtk_widget_input_shape_combine_region",
+             zxv_callback(api_widget_input_shape_combine_region));
+  zxv_export("gtk_widget_insert_action_group",
+             zxv_callback(api_widget_insert_action_group));
   zxv_export("gtk_widget_intersect", zxv_callback(api_widget_intersect));
+  zxv_export("gtk_widget_is_composited", zxv_callback(api_widget_is_composited));
+  zxv_export("gtk_widget_is_drawable", zxv_callback(api_widget_is_drawable));
   zxv_export("gtk_widget_is_focus", zxv_callback(api_widget_is_focus));
   zxv_export("gtk_widget_is_toplevel", zxv_callback(api_widget_is_toplevel));
+  zxv_export("gtk_widget_list_action_prefixes",
+             zxv_callback(api_widget_list_action_prefixes));
   zxv_export("gtk_widget_list_mnemonic_labels",
              zxv_callback(api_widget_list_mnemonic_labels));
+  zxv_export("gtk_widget_map", zxv_callback(api_widget_map));
+  zxv_export("gtk_widget_mnemonic_activate",
+             zxv_callback(api_widget_mnemonic_activate));
+  zxv_export("gtk_widget_path", zxv_callback(api_widget_path));
+  zxv_export("gtk_widget_path_append_for_widget",
+             zxv_callback(api_widget_path_append_for_widget));
+  zxv_export("gtk_widget_path_append_type", zxv_callback(api_widget_path_append_type));
+  zxv_export("gtk_widget_path_append_with_siblings",
+             zxv_callback(api_widget_path_append_with_siblings));
+  zxv_export("gtk_widget_path_copy", zxv_callback(api_widget_path_copy));
+  zxv_export("gtk_widget_path_free", zxv_callback(api_widget_path_free));
+  zxv_export("gtk_widget_path_get_object_type",
+             zxv_callback(api_widget_path_get_object_type));
+  zxv_export("gtk_widget_path_has_parent", zxv_callback(api_widget_path_has_parent));
+  zxv_export("gtk_widget_path_is_type", zxv_callback(api_widget_path_is_type));
+  zxv_export("gtk_widget_path_iter_add_class",
+             zxv_callback(api_widget_path_iter_add_class));
+  zxv_export("gtk_widget_path_iter_add_region",
+             zxv_callback(api_widget_path_iter_add_region));
+  zxv_export("gtk_widget_path_iter_clear_classes",
+             zxv_callback(api_widget_path_iter_clear_classes));
+  zxv_export("gtk_widget_path_iter_clear_regions",
+             zxv_callback(api_widget_path_iter_clear_regions));
+  zxv_export("gtk_widget_path_iter_get_name",
+             zxv_callback(api_widget_path_iter_get_name));
+  zxv_export("gtk_widget_path_iter_get_object_name",
+             zxv_callback(api_widget_path_iter_get_object_name));
+  zxv_export("gtk_widget_path_iter_get_object_type",
+             zxv_callback(api_widget_path_iter_get_object_type));
+  zxv_export("gtk_widget_path_iter_get_sibling_index",
+             zxv_callback(api_widget_path_iter_get_sibling_index));
+  zxv_export("gtk_widget_path_iter_get_siblings",
+             zxv_callback(api_widget_path_iter_get_siblings));
+  zxv_export("gtk_widget_path_iter_get_state",
+             zxv_callback(api_widget_path_iter_get_state));
+  zxv_export("gtk_widget_path_iter_has_class",
+             zxv_callback(api_widget_path_iter_has_class));
+  zxv_export("gtk_widget_path_iter_has_name",
+             zxv_callback(api_widget_path_iter_has_name));
+  zxv_export("gtk_widget_path_iter_has_qclass",
+             zxv_callback(api_widget_path_iter_has_qclass));
+  zxv_export("gtk_widget_path_iter_has_qname",
+             zxv_callback(api_widget_path_iter_has_qname));
+  zxv_export("gtk_widget_path_iter_has_qregion",
+             zxv_callback(api_widget_path_iter_has_qregion));
+  zxv_export("gtk_widget_path_iter_has_region",
+             zxv_callback(api_widget_path_iter_has_region));
+  zxv_export("gtk_widget_path_iter_list_classes",
+             zxv_callback(api_widget_path_iter_list_classes));
+  zxv_export("gtk_widget_path_iter_list_regions",
+             zxv_callback(api_widget_path_iter_list_regions));
+  zxv_export("gtk_widget_path_iter_remove_class",
+             zxv_callback(api_widget_path_iter_remove_class));
+  zxv_export("gtk_widget_path_iter_remove_region",
+             zxv_callback(api_widget_path_iter_remove_region));
+  zxv_export("gtk_widget_path_iter_set_name",
+             zxv_callback(api_widget_path_iter_set_name));
+  zxv_export("gtk_widget_path_iter_set_object_name",
+             zxv_callback(api_widget_path_iter_set_object_name));
+  zxv_export("gtk_widget_path_iter_set_object_type",
+             zxv_callback(api_widget_path_iter_set_object_type));
+  zxv_export("gtk_widget_path_iter_set_state",
+             zxv_callback(api_widget_path_iter_set_state));
+  zxv_export("gtk_widget_path_length", zxv_callback(api_widget_path_length));
+  zxv_export("gtk_widget_path_new", zxv_callback(api_widget_path_new));
+  zxv_export("gtk_widget_path_prepend_type",
+             zxv_callback(api_widget_path_prepend_type));
+  zxv_export("gtk_widget_path_ref", zxv_callback(api_widget_path_ref));
+  zxv_export("gtk_widget_path_to_string", zxv_callback(api_widget_path_to_string));
+  zxv_export("gtk_widget_path_unref", zxv_callback(api_widget_path_unref));
+  zxv_export("gtk_widget_queue_allocate", zxv_callback(api_widget_queue_allocate));
+  zxv_export("gtk_widget_queue_compute_expand",
+             zxv_callback(api_widget_queue_compute_expand));
+  zxv_export("gtk_widget_queue_draw_area", zxv_callback(api_widget_queue_draw_area));
+  zxv_export("gtk_widget_queue_draw_region",
+             zxv_callback(api_widget_queue_draw_region));
+  zxv_export("gtk_widget_queue_resize", zxv_callback(api_widget_queue_resize));
+  zxv_export("gtk_widget_queue_resize_no_redraw",
+             zxv_callback(api_widget_queue_resize_no_redraw));
+  zxv_export("gtk_widget_realize", zxv_callback(api_widget_realize));
+  zxv_export("gtk_widget_register_window", zxv_callback(api_widget_register_window));
   zxv_export("gtk_widget_remove_mnemonic_label",
              zxv_callback(api_widget_remove_mnemonic_label));
   zxv_export("gtk_widget_reparent", zxv_callback(api_widget_reparent));
@@ -5677,33 +7785,83 @@ static void zx_module_init(void) {
   zxv_export("gtk_widget_set_child_visible",
              zxv_callback(api_widget_set_child_visible));
   zxv_export("gtk_widget_set_clip", zxv_callback(api_widget_set_clip));
+  zxv_export("gtk_widget_set_composite_name",
+             zxv_callback(api_widget_set_composite_name));
+  zxv_export("gtk_widget_set_default_direction",
+             zxv_callback(api_widget_set_default_direction));
+  zxv_export("gtk_widget_set_device_enabled",
+             zxv_callback(api_widget_set_device_enabled));
+  zxv_export("gtk_widget_set_device_events",
+             zxv_callback(api_widget_set_device_events));
   zxv_export("gtk_widget_set_direction", zxv_callback(api_widget_set_direction));
+  zxv_export("gtk_widget_set_double_buffered",
+             zxv_callback(api_widget_set_double_buffered));
   zxv_export("gtk_widget_set_events", zxv_callback(api_widget_set_events));
   zxv_export("gtk_widget_set_focus_on_click",
              zxv_callback(api_widget_set_focus_on_click));
   zxv_export("gtk_widget_set_font_map", zxv_callback(api_widget_set_font_map));
   zxv_export("gtk_widget_set_font_options", zxv_callback(api_widget_set_font_options));
   zxv_export("gtk_widget_set_has_tooltip", zxv_callback(api_widget_set_has_tooltip));
+  zxv_export("gtk_widget_set_has_window", zxv_callback(api_widget_set_has_window));
   zxv_export("gtk_widget_set_hexpand_set", zxv_callback(api_widget_set_hexpand_set));
+  zxv_export("gtk_widget_set_mapped", zxv_callback(api_widget_set_mapped));
   zxv_export("gtk_widget_set_margin_left", zxv_callback(api_widget_set_margin_left));
   zxv_export("gtk_widget_set_margin_right", zxv_callback(api_widget_set_margin_right));
   zxv_export("gtk_widget_set_name", zxv_callback(api_widget_set_name));
   zxv_export("gtk_widget_set_parent", zxv_callback(api_widget_set_parent));
+  zxv_export("gtk_widget_set_parent_window",
+             zxv_callback(api_widget_set_parent_window));
+  zxv_export("gtk_widget_set_realized", zxv_callback(api_widget_set_realized));
   zxv_export("gtk_widget_set_receives_default",
              zxv_callback(api_widget_set_receives_default));
+  zxv_export("gtk_widget_set_redraw_on_allocate",
+             zxv_callback(api_widget_set_redraw_on_allocate));
+  zxv_export("gtk_widget_set_state", zxv_callback(api_widget_set_state));
+  zxv_export("gtk_widget_set_state_flags", zxv_callback(api_widget_set_state_flags));
+  zxv_export("gtk_widget_set_support_multidevice",
+             zxv_callback(api_widget_set_support_multidevice));
   zxv_export("gtk_widget_set_tooltip_markup",
              zxv_callback(api_widget_set_tooltip_markup));
   zxv_export("gtk_widget_set_tooltip_text", zxv_callback(api_widget_set_tooltip_text));
   zxv_export("gtk_widget_set_tooltip_window",
              zxv_callback(api_widget_set_tooltip_window));
   zxv_export("gtk_widget_set_vexpand_set", zxv_callback(api_widget_set_vexpand_set));
+  zxv_export("gtk_widget_set_visual", zxv_callback(api_widget_set_visual));
+  zxv_export("gtk_widget_set_window", zxv_callback(api_widget_set_window));
+  zxv_export("gtk_widget_shape_combine_region",
+             zxv_callback(api_widget_shape_combine_region));
+  zxv_export("gtk_widget_show_now", zxv_callback(api_widget_show_now));
   zxv_export("gtk_widget_size_allocate_with_baseline",
              zxv_callback(api_widget_size_allocate_with_baseline));
+  zxv_export("gtk_widget_size_request", zxv_callback(api_widget_size_request));
+  zxv_export("gtk_widget_thaw_child_notify",
+             zxv_callback(api_widget_thaw_child_notify));
+  zxv_export("gtk_widget_translate_coordinates",
+             zxv_callback(api_widget_translate_coordinates));
+  zxv_export("gtk_widget_unmap", zxv_callback(api_widget_unmap));
   zxv_export("gtk_widget_unparent", zxv_callback(api_widget_unparent));
+  zxv_export("gtk_widget_unrealize", zxv_callback(api_widget_unrealize));
+  zxv_export("gtk_widget_unregister_window",
+             zxv_callback(api_widget_unregister_window));
+  zxv_export("gtk_widget_unset_state_flags",
+             zxv_callback(api_widget_unset_state_flags));
+  zxv_export("gtk_window_activate_default", zxv_callback(api_window_activate_default));
+  zxv_export("gtk_window_activate_focus", zxv_callback(api_window_activate_focus));
+  zxv_export("gtk_window_add_accel_group", zxv_callback(api_window_add_accel_group));
+  zxv_export("gtk_window_add_mnemonic", zxv_callback(api_window_add_mnemonic));
+  zxv_export("gtk_window_close", zxv_callback(api_window_close));
+  zxv_export("gtk_window_deiconify", zxv_callback(api_window_deiconify));
+  zxv_export("gtk_window_fullscreen", zxv_callback(api_window_fullscreen));
+  zxv_export("gtk_window_fullscreen_on_monitor",
+             zxv_callback(api_window_fullscreen_on_monitor));
   zxv_export("gtk_window_get_accept_focus", zxv_callback(api_window_get_accept_focus));
   zxv_export("gtk_window_get_application", zxv_callback(api_window_get_application));
   zxv_export("gtk_window_get_attached_to", zxv_callback(api_window_get_attached_to));
   zxv_export("gtk_window_get_decorated", zxv_callback(api_window_get_decorated));
+  zxv_export("gtk_window_get_default_icon_list",
+             zxv_callback(api_window_get_default_icon_list));
+  zxv_export("gtk_window_get_default_icon_name",
+             zxv_callback(api_window_get_default_icon_name));
   zxv_export("gtk_window_get_default_widget",
              zxv_callback(api_window_get_default_widget));
   zxv_export("gtk_window_get_deletable", zxv_callback(api_window_get_deletable));
@@ -5714,6 +7872,7 @@ static void zx_module_init(void) {
   zxv_export("gtk_window_get_focus_visible",
              zxv_callback(api_window_get_focus_visible));
   zxv_export("gtk_window_get_gravity", zxv_callback(api_window_get_gravity));
+  zxv_export("gtk_window_get_group", zxv_callback(api_window_get_group));
   zxv_export("gtk_window_get_has_resize_grip",
              zxv_callback(api_window_get_has_resize_grip));
   zxv_export("gtk_window_get_hide_titlebar_when_maximized",
@@ -5727,8 +7886,10 @@ static void zx_module_init(void) {
              zxv_callback(api_window_get_mnemonics_visible));
   zxv_export("gtk_window_get_modal", zxv_callback(api_window_get_modal));
   zxv_export("gtk_window_get_opacity", zxv_callback(api_window_get_opacity));
+  zxv_export("gtk_window_get_position", zxv_callback(api_window_get_position));
   zxv_export("gtk_window_get_resizable", zxv_callback(api_window_get_resizable));
   zxv_export("gtk_window_get_role", zxv_callback(api_window_get_role));
+  zxv_export("gtk_window_get_screen", zxv_callback(api_window_get_screen));
   zxv_export("gtk_window_get_size", zxv_callback(api_window_get_size));
   zxv_export("gtk_window_get_skip_pager_hint",
              zxv_callback(api_window_get_skip_pager_hint));
@@ -5740,19 +7901,39 @@ static void zx_module_init(void) {
   zxv_export("gtk_window_get_type_hint", zxv_callback(api_window_get_type_hint));
   zxv_export("gtk_window_get_urgency_hint", zxv_callback(api_window_get_urgency_hint));
   zxv_export("gtk_window_group_add_window", zxv_callback(api_window_group_add_window));
+  zxv_export("gtk_window_group_get_current_grab",
+             zxv_callback(api_window_group_get_current_grab));
   zxv_export("gtk_window_group_list_windows",
              zxv_callback(api_window_group_list_windows));
   zxv_export("gtk_window_group_new", zxv_callback(api_window_group_new));
   zxv_export("gtk_window_group_remove_window",
              zxv_callback(api_window_group_remove_window));
+  zxv_export("gtk_window_has_group", zxv_callback(api_window_has_group));
+  zxv_export("gtk_window_has_toplevel_focus",
+             zxv_callback(api_window_has_toplevel_focus));
+  zxv_export("gtk_window_iconify", zxv_callback(api_window_iconify));
+  zxv_export("gtk_window_is_active", zxv_callback(api_window_is_active));
   zxv_export("gtk_window_is_maximized", zxv_callback(api_window_is_maximized));
+  zxv_export("gtk_window_list_toplevels", zxv_callback(api_window_list_toplevels));
   zxv_export("gtk_window_maximize", zxv_callback(api_window_maximize));
+  zxv_export("gtk_window_move", zxv_callback(api_window_move));
+  zxv_export("gtk_window_present", zxv_callback(api_window_present));
+  zxv_export("gtk_window_present_with_time",
+             zxv_callback(api_window_present_with_time));
+  zxv_export("gtk_window_remove_accel_group",
+             zxv_callback(api_window_remove_accel_group));
+  zxv_export("gtk_window_remove_mnemonic", zxv_callback(api_window_remove_mnemonic));
   zxv_export("gtk_window_resize", zxv_callback(api_window_resize));
   zxv_export("gtk_window_set_accept_focus", zxv_callback(api_window_set_accept_focus));
   zxv_export("gtk_window_set_application", zxv_callback(api_window_set_application));
   zxv_export("gtk_window_set_attached_to", zxv_callback(api_window_set_attached_to));
   zxv_export("gtk_window_set_decorated", zxv_callback(api_window_set_decorated));
   zxv_export("gtk_window_set_default", zxv_callback(api_window_set_default));
+  zxv_export("gtk_window_set_default_icon", zxv_callback(api_window_set_default_icon));
+  zxv_export("gtk_window_set_default_icon_list",
+             zxv_callback(api_window_set_default_icon_list));
+  zxv_export("gtk_window_set_default_icon_name",
+             zxv_callback(api_window_set_default_icon_name));
   zxv_export("gtk_window_set_deletable", zxv_callback(api_window_set_deletable));
   zxv_export("gtk_window_set_destroy_with_parent",
              zxv_callback(api_window_set_destroy_with_parent));
@@ -5763,29 +7944,40 @@ static void zx_module_init(void) {
   zxv_export("gtk_window_set_gravity", zxv_callback(api_window_set_gravity));
   zxv_export("gtk_window_set_has_resize_grip",
              zxv_callback(api_window_set_has_resize_grip));
+  zxv_export("gtk_window_set_has_user_ref_count",
+             zxv_callback(api_window_set_has_user_ref_count));
   zxv_export("gtk_window_set_hide_titlebar_when_maximized",
              zxv_callback(api_window_set_hide_titlebar_when_maximized));
   zxv_export("gtk_window_set_icon", zxv_callback(api_window_set_icon));
   zxv_export("gtk_window_set_icon_list", zxv_callback(api_window_set_icon_list));
   zxv_export("gtk_window_set_icon_name", zxv_callback(api_window_set_icon_name));
+  zxv_export("gtk_window_set_keep_above", zxv_callback(api_window_set_keep_above));
+  zxv_export("gtk_window_set_keep_below", zxv_callback(api_window_set_keep_below));
   zxv_export("gtk_window_set_mnemonic_modifier",
              zxv_callback(api_window_set_mnemonic_modifier));
   zxv_export("gtk_window_set_mnemonics_visible",
              zxv_callback(api_window_set_mnemonics_visible));
   zxv_export("gtk_window_set_modal", zxv_callback(api_window_set_modal));
   zxv_export("gtk_window_set_opacity", zxv_callback(api_window_set_opacity));
+  zxv_export("gtk_window_set_position", zxv_callback(api_window_set_position));
   zxv_export("gtk_window_set_resizable", zxv_callback(api_window_set_resizable));
   zxv_export("gtk_window_set_role", zxv_callback(api_window_set_role));
+  zxv_export("gtk_window_set_screen", zxv_callback(api_window_set_screen));
   zxv_export("gtk_window_set_skip_pager_hint",
              zxv_callback(api_window_set_skip_pager_hint));
   zxv_export("gtk_window_set_skip_taskbar_hint",
              zxv_callback(api_window_set_skip_taskbar_hint));
+  zxv_export("gtk_window_set_startup_id", zxv_callback(api_window_set_startup_id));
   zxv_export("gtk_window_set_titlebar", zxv_callback(api_window_set_titlebar));
   zxv_export("gtk_window_set_transient_for",
              zxv_callback(api_window_set_transient_for));
   zxv_export("gtk_window_set_type_hint", zxv_callback(api_window_set_type_hint));
   zxv_export("gtk_window_set_urgency_hint", zxv_callback(api_window_set_urgency_hint));
+  zxv_export("gtk_window_set_wmclass", zxv_callback(api_window_set_wmclass));
+  zxv_export("gtk_window_stick", zxv_callback(api_window_stick));
+  zxv_export("gtk_window_unfullscreen", zxv_callback(api_window_unfullscreen));
   zxv_export("gtk_window_unmaximize", zxv_callback(api_window_unmaximize));
+  zxv_export("gtk_window_unstick", zxv_callback(api_window_unstick));
   // End registrations
   zxv_export("ATK_ROLE_DRAWING_AREA", zxv_number(18));
   zxv_export("ATK_ROLE_FILLER", zxv_number(20));
@@ -6027,7 +8219,6 @@ static void zx_module_init(void) {
   zxv_export("gtk_tree_model_get_path", zxv_callback(model_path));
   zxv_export("gtk_tree_model_get_string_from_iter", zxv_callback(iter_string));
   zxv_export("gtk_tree_model_get_column_type", zxv_callback(column_type));
-  zxv_export("gtk_tree_model_get_flags", zxv_callback(model_flags));
   zxv_export("gtk_tree_model_get_n_columns", zxv_callback(model_columns));
   zxv_export("gtk_tree_model_iter_children", zxv_callback(iter_children));
   zxv_export("gtk_tree_model_iter_n_children", zxv_callback(iter_count));
@@ -6156,7 +8347,6 @@ static void zx_module_init(void) {
   zxv_export("GTK_SORT_ASCENDING", zxv_number(0));
   zxv_export("GTK_SORT_DESCENDING", zxv_number(1));
   zxv_export("gtk_tree_sortable_get_sort_column_id", zxv_callback(sort_info));
-  zxv_export("gtk_tree_sortable_has_default_sort_func", zxv_callback(has_default_sort));
   zxv_export("gtk_tree_sortable_set_sort_column_id", zxv_callback(set_sort));
   zxv_export("gtk_tree_sortable_set_sort_func", zxv_callback(register_compare));
   zxv_export("gtk_tree_sortable_set_default_sort_func", zxv_callback(default_compare));

@@ -404,8 +404,6 @@ export declare function gtk_tree_sortable_set_sort_column_id(
   arg2: number
 ): void;
 
-export declare function gtk_tree_sortable_has_default_sort_func(arg0: any): any;
-
 export declare function gtk_tree_sortable_get_sort_column_id(arg0: any): any;
 
 export declare const GTK_SORT_DESCENDING: number;
@@ -777,8 +775,6 @@ export declare function gtk_tree_model_iter_n_children(arg0: any, arg1: any): nu
 export declare function gtk_tree_model_iter_children(arg0: any, arg1: any): any;
 
 export declare function gtk_tree_model_get_n_columns(arg0: any): number;
-
-export declare function gtk_tree_model_get_flags(arg0: any): number;
 
 export declare function gtk_tree_model_get_column_type(arg0: any, arg1: number): any;
 
@@ -1343,7 +1339,15 @@ export declare const ATK_ROLE_FRAME: number;
 export declare const ATK_ROLE_FILLER: number;
 export declare const ATK_ROLE_DRAWING_AREA: number;
 
+export declare function gtk_window_unstick(arg0: any): void;
+
 export declare function gtk_window_unmaximize(arg0: any): void;
+
+export declare function gtk_window_unfullscreen(arg0: any): void;
+
+export declare function gtk_window_stick(arg0: any): void;
+
+export declare function gtk_window_set_wmclass(arg0: any, arg1: any, arg2: any): void;
 
 export declare function gtk_window_set_urgency_hint(arg0: any, arg1: any): void;
 
@@ -1353,13 +1357,19 @@ export declare function gtk_window_set_transient_for(arg0: any, arg1: any): void
 
 export declare function gtk_window_set_titlebar(arg0: any, arg1: any): void;
 
+export declare function gtk_window_set_startup_id(arg0: any, arg1: any): void;
+
 export declare function gtk_window_set_skip_taskbar_hint(arg0: any, arg1: any): void;
 
 export declare function gtk_window_set_skip_pager_hint(arg0: any, arg1: any): void;
 
+export declare function gtk_window_set_screen(arg0: any, arg1: any): void;
+
 export declare function gtk_window_set_role(arg0: any, arg1: any): void;
 
 export declare function gtk_window_set_resizable(arg0: any, arg1: any): void;
+
+export declare function gtk_window_set_position(arg0: any, arg1: any): void;
 
 export declare function gtk_window_set_opacity(arg0: any, arg1: number): void;
 
@@ -1368,6 +1378,10 @@ export declare function gtk_window_set_modal(arg0: any, arg1: any): void;
 export declare function gtk_window_set_mnemonics_visible(arg0: any, arg1: any): void;
 
 export declare function gtk_window_set_mnemonic_modifier(arg0: any, arg1: number): void;
+
+export declare function gtk_window_set_keep_below(arg0: any, arg1: any): void;
+
+export declare function gtk_window_set_keep_above(arg0: any, arg1: any): void;
 
 export declare function gtk_window_set_icon_name(arg0: any, arg1: any): void;
 
@@ -1379,6 +1393,8 @@ export declare function gtk_window_set_hide_titlebar_when_maximized(
   arg0: any,
   arg1: any
 ): void;
+
+export declare function gtk_window_set_has_user_ref_count(arg0: any, arg1: any): void;
 
 export declare function gtk_window_set_has_resize_grip(arg0: any, arg1: any): void;
 
@@ -1394,6 +1410,12 @@ export declare function gtk_window_set_destroy_with_parent(arg0: any, arg1: any)
 
 export declare function gtk_window_set_deletable(arg0: any, arg1: any): void;
 
+export declare function gtk_window_set_default_icon_name(arg0: any): void;
+
+export declare function gtk_window_set_default_icon_list(arg0: any): void;
+
+export declare function gtk_window_set_default_icon(arg0: any): void;
+
 export declare function gtk_window_set_default(arg0: any, arg1: any): void;
 
 export declare function gtk_window_set_decorated(arg0: any, arg1: any): void;
@@ -1406,15 +1428,41 @@ export declare function gtk_window_set_accept_focus(arg0: any, arg1: any): void;
 
 export declare function gtk_window_resize(arg0: any, arg1: number, arg2: number): void;
 
+export declare function gtk_window_remove_mnemonic(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_window_remove_accel_group(arg0: any, arg1: any): void;
+
+export declare function gtk_window_present_with_time(arg0: any, arg1: number): void;
+
+export declare function gtk_window_present(arg0: any): void;
+
+export declare function gtk_window_move(arg0: any, arg1: number, arg2: number): void;
+
 export declare function gtk_window_maximize(arg0: any): void;
 
+export declare function gtk_window_list_toplevels(): any;
+
 export declare function gtk_window_is_maximized(arg0: any): any;
+
+export declare function gtk_window_is_active(arg0: any): any;
+
+export declare function gtk_window_iconify(arg0: any): void;
+
+export declare function gtk_window_has_toplevel_focus(arg0: any): any;
+
+export declare function gtk_window_has_group(arg0: any): any;
 
 export declare function gtk_window_group_remove_window(arg0: any, arg1: any): void;
 
 export declare function gtk_window_group_new(): any;
 
 export declare function gtk_window_group_list_windows(arg0: any): any;
+
+export declare function gtk_window_group_get_current_grab(arg0: any): any;
 
 export declare function gtk_window_group_add_window(arg0: any, arg1: any): void;
 
@@ -1432,9 +1480,13 @@ export declare function gtk_window_get_skip_pager_hint(arg0: any): any;
 
 export declare function gtk_window_get_size(arg0: any): any;
 
+export declare function gtk_window_get_screen(arg0: any): any;
+
 export declare function gtk_window_get_role(arg0: any): any;
 
 export declare function gtk_window_get_resizable(arg0: any): any;
+
+export declare function gtk_window_get_position(arg0: any): any;
 
 export declare function gtk_window_get_opacity(arg0: any): number;
 
@@ -1454,6 +1506,8 @@ export declare function gtk_window_get_hide_titlebar_when_maximized(arg0: any): 
 
 export declare function gtk_window_get_has_resize_grip(arg0: any): any;
 
+export declare function gtk_window_get_group(arg0: any): any;
+
 export declare function gtk_window_get_gravity(arg0: any): number;
 
 export declare function gtk_window_get_focus_visible(arg0: any): any;
@@ -1468,6 +1522,10 @@ export declare function gtk_window_get_deletable(arg0: any): any;
 
 export declare function gtk_window_get_default_widget(arg0: any): any;
 
+export declare function gtk_window_get_default_icon_name(): any;
+
+export declare function gtk_window_get_default_icon_list(): any;
+
 export declare function gtk_window_get_decorated(arg0: any): any;
 
 export declare function gtk_window_get_attached_to(arg0: any): any;
@@ -1476,13 +1534,60 @@ export declare function gtk_window_get_application(arg0: any): any;
 
 export declare function gtk_window_get_accept_focus(arg0: any): any;
 
+export declare function gtk_window_fullscreen_on_monitor(arg0: any, arg1: number): void;
+
+export declare function gtk_window_fullscreen(arg0: any): void;
+
+export declare function gtk_window_deiconify(arg0: any): void;
+
+export declare function gtk_window_close(arg0: any): void;
+
+export declare function gtk_window_add_mnemonic(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_window_add_accel_group(arg0: any, arg1: any): void;
+
+export declare function gtk_window_activate_focus(arg0: any): any;
+
+export declare function gtk_window_activate_default(arg0: any): any;
+
+export declare function gtk_widget_unset_state_flags(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_unregister_window(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_unrealize(arg0: any): void;
+
 export declare function gtk_widget_unparent(arg0: any): void;
+
+export declare function gtk_widget_unmap(arg0: any): void;
+
+export declare function gtk_widget_translate_coordinates(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): any;
+
+export declare function gtk_widget_thaw_child_notify(arg0: any): void;
+
+export declare function gtk_widget_size_request(arg0: any): any;
 
 export declare function gtk_widget_size_allocate_with_baseline(
   arg0: any,
   arg1: any,
   arg2: number
 ): void;
+
+export declare function gtk_widget_show_now(arg0: any): void;
+
+export declare function gtk_widget_shape_combine_region(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_set_window(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_set_visual(arg0: any, arg1: any): void;
 
 export declare function gtk_widget_set_vexpand_set(arg0: any, arg1: any): void;
 
@@ -1492,7 +1597,23 @@ export declare function gtk_widget_set_tooltip_text(arg0: any, arg1: any): void;
 
 export declare function gtk_widget_set_tooltip_markup(arg0: any, arg1: any): void;
 
+export declare function gtk_widget_set_support_multidevice(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_set_state_flags(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_widget_set_state(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_set_redraw_on_allocate(arg0: any, arg1: any): void;
+
 export declare function gtk_widget_set_receives_default(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_set_realized(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_set_parent_window(arg0: any, arg1: any): void;
 
 export declare function gtk_widget_set_parent(arg0: any, arg1: any): void;
 
@@ -1502,7 +1623,11 @@ export declare function gtk_widget_set_margin_right(arg0: any, arg1: number): vo
 
 export declare function gtk_widget_set_margin_left(arg0: any, arg1: number): void;
 
+export declare function gtk_widget_set_mapped(arg0: any, arg1: any): void;
+
 export declare function gtk_widget_set_hexpand_set(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_set_has_window(arg0: any, arg1: any): void;
 
 export declare function gtk_widget_set_has_tooltip(arg0: any, arg1: any): void;
 
@@ -1514,7 +1639,25 @@ export declare function gtk_widget_set_focus_on_click(arg0: any, arg1: any): voi
 
 export declare function gtk_widget_set_events(arg0: any, arg1: number): void;
 
+export declare function gtk_widget_set_double_buffered(arg0: any, arg1: any): void;
+
 export declare function gtk_widget_set_direction(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_set_device_events(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_widget_set_device_enabled(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_widget_set_default_direction(arg0: number): void;
+
+export declare function gtk_widget_set_composite_name(arg0: any, arg1: any): void;
 
 export declare function gtk_widget_set_clip(arg0: any, arg1: any): void;
 
@@ -1532,21 +1675,232 @@ export declare function gtk_widget_reparent(arg0: any, arg1: any): void;
 
 export declare function gtk_widget_remove_mnemonic_label(arg0: any, arg1: any): void;
 
+export declare function gtk_widget_register_window(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_realize(arg0: any): void;
+
+export declare function gtk_widget_queue_resize_no_redraw(arg0: any): void;
+
+export declare function gtk_widget_queue_resize(arg0: any): void;
+
+export declare function gtk_widget_queue_draw_region(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_queue_draw_area(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: number,
+  arg4: number
+): void;
+
+export declare function gtk_widget_queue_compute_expand(arg0: any): void;
+
+export declare function gtk_widget_queue_allocate(arg0: any): void;
+
+export declare function gtk_widget_path_unref(arg0: any): void;
+
+export declare function gtk_widget_path_to_string(arg0: any): any;
+
+export declare function gtk_widget_path_ref(arg0: any): any;
+
+export declare function gtk_widget_path_prepend_type(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_path_new(): any;
+
+export declare function gtk_widget_path_length(arg0: any): number;
+
+export declare function gtk_widget_path_iter_set_state(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_widget_path_iter_set_object_type(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_widget_path_iter_set_object_name(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_widget_path_iter_set_name(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_widget_path_iter_remove_region(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_widget_path_iter_remove_class(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_widget_path_iter_list_regions(arg0: any, arg1: number): any;
+
+export declare function gtk_widget_path_iter_list_classes(arg0: any, arg1: number): any;
+
+export declare function gtk_widget_path_iter_has_region(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
+export declare function gtk_widget_path_iter_has_qregion(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
+export declare function gtk_widget_path_iter_has_qname(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
+export declare function gtk_widget_path_iter_has_qclass(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
+export declare function gtk_widget_path_iter_has_name(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
+export declare function gtk_widget_path_iter_has_class(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
+export declare function gtk_widget_path_iter_get_state(arg0: any, arg1: number): any;
+
+export declare function gtk_widget_path_iter_get_siblings(arg0: any, arg1: number): any;
+
+export declare function gtk_widget_path_iter_get_sibling_index(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_widget_path_iter_get_object_type(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_widget_path_iter_get_object_name(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_widget_path_iter_get_name(arg0: any, arg1: number): any;
+
+export declare function gtk_widget_path_iter_clear_regions(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_widget_path_iter_clear_classes(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_widget_path_iter_add_region(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: number
+): void;
+
+export declare function gtk_widget_path_iter_add_class(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_widget_path_is_type(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_path_has_parent(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_path_get_object_type(arg0: any): any;
+
+export declare function gtk_widget_path_free(arg0: any): void;
+
+export declare function gtk_widget_path_copy(arg0: any): any;
+
+export declare function gtk_widget_path_append_with_siblings(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): number;
+
+export declare function gtk_widget_path_append_type(arg0: any, arg1: any): number;
+
+export declare function gtk_widget_path_append_for_widget(arg0: any, arg1: any): number;
+
+export declare function gtk_widget_path(arg0: any): any;
+
+export declare function gtk_widget_mnemonic_activate(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_map(arg0: any): void;
+
 export declare function gtk_widget_list_mnemonic_labels(arg0: any): any;
+
+export declare function gtk_widget_list_action_prefixes(arg0: any): any;
 
 export declare function gtk_widget_is_toplevel(arg0: any): any;
 
 export declare function gtk_widget_is_focus(arg0: any): any;
 
+export declare function gtk_widget_is_drawable(arg0: any): any;
+
+export declare function gtk_widget_is_composited(arg0: any): any;
+
 export declare function gtk_widget_intersect(arg0: any, arg1: any): any;
 
+export declare function gtk_widget_insert_action_group(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_widget_input_shape_combine_region(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_widget_in_destruction(arg0: any): any;
+
 export declare function gtk_widget_hide_on_delete(arg0: any): any;
+
+export declare function gtk_widget_has_visible_focus(arg0: any): any;
+
+export declare function gtk_widget_has_screen(arg0: any): any;
+
+export declare function gtk_widget_has_grab(arg0: any): any;
+
+export declare function gtk_widget_has_focus(arg0: any): any;
 
 export declare function gtk_widget_has_default(arg0: any): any;
 
 export declare function gtk_widget_grab_focus(arg0: any): void;
 
 export declare function gtk_widget_grab_default(arg0: any): void;
+
+export declare function gtk_widget_get_window(arg0: any): any;
+
+export declare function gtk_widget_get_visual(arg0: any): any;
 
 export declare function gtk_widget_get_vexpand_set(arg0: any): any;
 
@@ -1558,9 +1912,46 @@ export declare function gtk_widget_get_tooltip_text(arg0: any): any;
 
 export declare function gtk_widget_get_tooltip_markup(arg0: any): any;
 
+export declare function gtk_widget_get_support_multidevice(arg0: any): any;
+
 export declare function gtk_widget_get_style_context(arg0: any): any;
 
+export declare function gtk_widget_get_state_flags(arg0: any): number;
+
+export declare function gtk_widget_get_state(arg0: any): number;
+
+export declare function gtk_widget_get_settings(arg0: any): any;
+
+export declare function gtk_widget_get_screen(arg0: any): any;
+
+export declare function gtk_widget_get_scale_factor(arg0: any): number;
+
+export declare function gtk_widget_get_root_window(arg0: any): any;
+
+export declare function gtk_widget_get_request_mode(arg0: any): number;
+
 export declare function gtk_widget_get_receives_default(arg0: any): any;
+
+export declare function gtk_widget_get_realized(arg0: any): any;
+
+export declare function gtk_widget_get_preferred_width_for_height(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_widget_get_preferred_height_for_width(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_widget_get_preferred_height_and_baseline_for_width(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_widget_get_path(arg0: any): any;
+
+export declare function gtk_widget_get_parent_window(arg0: any): any;
 
 export declare function gtk_widget_get_name(arg0: any): any;
 
@@ -1568,7 +1959,11 @@ export declare function gtk_widget_get_margin_right(arg0: any): number;
 
 export declare function gtk_widget_get_margin_left(arg0: any): number;
 
+export declare function gtk_widget_get_mapped(arg0: any): any;
+
 export declare function gtk_widget_get_hexpand_set(arg0: any): any;
+
+export declare function gtk_widget_get_has_window(arg0: any): any;
 
 export declare function gtk_widget_get_has_tooltip(arg0: any): any;
 
@@ -1580,11 +1975,25 @@ export declare function gtk_widget_get_focus_on_click(arg0: any): any;
 
 export declare function gtk_widget_get_events(arg0: any): number;
 
+export declare function gtk_widget_get_double_buffered(arg0: any): any;
+
+export declare function gtk_widget_get_display(arg0: any): any;
+
 export declare function gtk_widget_get_direction(arg0: any): number;
+
+export declare function gtk_widget_get_device_events(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_get_device_enabled(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_get_default_direction(): number;
+
+export declare function gtk_widget_get_composite_name(arg0: any): any;
 
 export declare function gtk_widget_get_clip(arg0: any): any;
 
 export declare function gtk_widget_get_child_visible(arg0: any): any;
+
+export declare function gtk_widget_get_child_requisition(arg0: any): any;
 
 export declare function gtk_widget_get_can_focus(arg0: any): any;
 
@@ -1592,13 +2001,35 @@ export declare function gtk_widget_get_can_default(arg0: any): any;
 
 export declare function gtk_widget_get_app_paintable(arg0: any): any;
 
+export declare function gtk_widget_get_ancestor(arg0: any, arg1: any): any;
+
 export declare function gtk_widget_get_allocated_size(arg0: any): any;
 
 export declare function gtk_widget_get_allocated_baseline(arg0: any): number;
 
+export declare function gtk_widget_get_action_group(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_freeze_child_notify(arg0: any): void;
+
+export declare function gtk_widget_destroy(arg0: any): void;
+
+export declare function gtk_widget_class_path(arg0: any): any;
+
+export declare function gtk_widget_child_notify(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_child_focus(arg0: any, arg1: number): any;
+
+export declare function gtk_widget_can_activate_accel(arg0: any, arg1: number): any;
+
 export declare function gtk_widget_add_mnemonic_label(arg0: any, arg1: any): void;
 
 export declare function gtk_widget_add_events(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_add_device_events(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
 
 export declare function gtk_vseparator_new(): any;
 
@@ -1629,6 +2060,8 @@ export declare function gtk_viewport_get_hadjustment(arg0: any): any;
 export declare function gtk_vbutton_box_new(): any;
 
 export declare function gtk_vbox_new(arg0: any, arg1: any): any;
+
+export declare function gtk_true(): any;
 
 export declare function gtk_tree_view_set_vadjustment(arg0: any, arg1: any): void;
 
@@ -1808,6 +2241,8 @@ export declare function gtk_tree_view_column_cell_get_position(
   arg1: any
 ): any;
 
+export declare function gtk_tree_sortable_has_default_sort_func(arg0: any): any;
+
 export declare function gtk_tree_selection_set_select_function(
   arg0: any,
   arg1: any,
@@ -1818,6 +2253,101 @@ export declare function gtk_tree_selection_set_select_function(
 export declare function gtk_tree_selection_get_user_data(arg0: any): any;
 
 export declare function gtk_tree_selection_get_select_function(arg0: any): any;
+
+export declare function gtk_tree_model_unref_node(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_model_sort_reset_default_sort_func(arg0: any): void;
+
+export declare function gtk_tree_model_sort_new_with_model(arg0: any): any;
+
+export declare function gtk_tree_model_sort_iter_is_valid(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_sort_get_model(arg0: any): any;
+
+export declare function gtk_tree_model_sort_convert_path_to_child_path(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_tree_model_sort_convert_iter_to_child_iter(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_tree_model_sort_convert_child_path_to_path(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_tree_model_sort_convert_child_iter_to_iter(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_tree_model_sort_clear_cache(arg0: any): void;
+
+export declare function gtk_tree_model_rows_reordered_with_length(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: number
+): void;
+
+export declare function gtk_tree_model_ref_node(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_model_get_flags(arg0: any): number;
+
+export declare function gtk_tree_model_get(arg0: any, arg1: any, arg2: any): any;
+
+export declare function gtk_tree_model_filter_set_visible_func(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_tree_model_filter_set_visible_column(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_tree_model_filter_set_modify_func(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: any,
+  arg4: any,
+  arg5: any
+): void;
+
+export declare function gtk_tree_model_filter_refilter(arg0: any): void;
+
+export declare function gtk_tree_model_filter_new(arg0: any, arg1: any): any;
+
+export declare function gtk_tree_model_filter_get_model(arg0: any): any;
+
+export declare function gtk_tree_model_filter_convert_path_to_child_path(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_tree_model_filter_convert_iter_to_child_iter(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_tree_model_filter_convert_child_path_to_path(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_tree_model_filter_convert_child_iter_to_iter(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_tree_model_filter_clear_cache(arg0: any): void;
 
 export declare function gtk_toolbar_unset_style(arg0: any): void;
 
@@ -2086,7 +2616,21 @@ export declare function gtk_text_view_get_bottom_margin(arg0: any): number;
 
 export declare function gtk_text_view_get_accepts_tab(arg0: any): any;
 
+export declare function gtk_text_tag_table_remove(arg0: any, arg1: any): void;
+
 export declare function gtk_text_tag_table_new(): any;
+
+export declare function gtk_text_tag_table_lookup(arg0: any, arg1: any): any;
+
+export declare function gtk_text_tag_table_get_size(arg0: any): number;
+
+export declare function gtk_text_tag_table_foreach(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_tag_table_add(arg0: any, arg1: any): any;
 
 export declare function gtk_text_tag_set_priority(arg0: any, arg1: number): void;
 
@@ -2094,13 +2638,56 @@ export declare function gtk_text_tag_new(arg0: any): any;
 
 export declare function gtk_text_tag_get_priority(arg0: any): number;
 
+export declare function gtk_text_tag_event(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): any;
+
+export declare function gtk_text_tag_changed(arg0: any, arg1: any): void;
+
 export declare function gtk_text_mark_set_visible(arg0: any, arg1: any): void;
 
 export declare function gtk_text_mark_new(arg0: any, arg1: any): any;
 
 export declare function gtk_text_mark_get_visible(arg0: any): any;
 
+export declare function gtk_text_mark_get_name(arg0: any): any;
+
+export declare function gtk_text_mark_get_left_gravity(arg0: any): any;
+
+export declare function gtk_text_mark_get_deleted(arg0: any): any;
+
+export declare function gtk_text_mark_get_buffer(arg0: any): any;
+
+export declare function gtk_text_iter_toggles_tag(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_starts_word(arg0: any): any;
+
+export declare function gtk_text_iter_starts_tag(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_starts_sentence(arg0: any): any;
+
+export declare function gtk_text_iter_starts_line(arg0: any): any;
+
+export declare function gtk_text_iter_set_visible_line_offset(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_text_iter_set_visible_line_index(
+  arg0: any,
+  arg1: number
+): void;
+
 export declare function gtk_text_iter_set_offset(arg0: any, arg1: number): void;
+
+export declare function gtk_text_iter_set_line_offset(arg0: any, arg1: number): void;
+
+export declare function gtk_text_iter_set_line_index(arg0: any, arg1: number): void;
+
+export declare function gtk_text_iter_set_line(arg0: any, arg1: number): void;
 
 export declare function gtk_text_iter_order(arg0: any, arg1: any): void;
 
@@ -2108,17 +2695,122 @@ export declare function gtk_text_iter_is_start(arg0: any): any;
 
 export declare function gtk_text_iter_is_end(arg0: any): any;
 
+export declare function gtk_text_iter_is_cursor_position(arg0: any): any;
+
+export declare function gtk_text_iter_inside_word(arg0: any): any;
+
+export declare function gtk_text_iter_inside_sentence(arg0: any): any;
+
 export declare function gtk_text_iter_in_range(arg0: any, arg1: any, arg2: any): any;
+
+export declare function gtk_text_iter_has_tag(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_get_visible_text(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_get_visible_slice(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_get_visible_line_offset(arg0: any): number;
+
+export declare function gtk_text_iter_get_visible_line_index(arg0: any): number;
+
+export declare function gtk_text_iter_get_toggled_tags(arg0: any, arg1: any): any;
 
 export declare function gtk_text_iter_get_text(arg0: any, arg1: any): any;
 
+export declare function gtk_text_iter_get_tags(arg0: any): any;
+
+export declare function gtk_text_iter_get_slice(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_get_pixbuf(arg0: any): any;
+
 export declare function gtk_text_iter_get_offset(arg0: any): number;
+
+export declare function gtk_text_iter_get_marks(arg0: any): any;
+
+export declare function gtk_text_iter_get_line_offset(arg0: any): number;
+
+export declare function gtk_text_iter_get_line_index(arg0: any): number;
+
+export declare function gtk_text_iter_get_line(arg0: any): number;
+
+export declare function gtk_text_iter_get_language(arg0: any): any;
+
+export declare function gtk_text_iter_get_child_anchor(arg0: any): any;
+
+export declare function gtk_text_iter_get_chars_in_line(arg0: any): number;
 
 export declare function gtk_text_iter_get_char(arg0: any): number;
 
+export declare function gtk_text_iter_get_bytes_in_line(arg0: any): number;
+
 export declare function gtk_text_iter_get_buffer(arg0: any): any;
 
+export declare function gtk_text_iter_get_attributes(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_free(arg0: any): void;
+
+export declare function gtk_text_iter_forward_word_ends(arg0: any, arg1: number): any;
+
+export declare function gtk_text_iter_forward_word_end(arg0: any): any;
+
+export declare function gtk_text_iter_forward_visible_word_ends(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_forward_visible_word_end(arg0: any): any;
+
+export declare function gtk_text_iter_forward_visible_lines(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_forward_visible_line(arg0: any): any;
+
+export declare function gtk_text_iter_forward_visible_cursor_positions(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_forward_visible_cursor_position(arg0: any): any;
+
+export declare function gtk_text_iter_forward_to_tag_toggle(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_forward_to_line_end(arg0: any): any;
+
 export declare function gtk_text_iter_forward_to_end(arg0: any): void;
+
+export declare function gtk_text_iter_forward_sentence_ends(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_forward_sentence_end(arg0: any): any;
+
+export declare function gtk_text_iter_forward_search(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any
+): any;
+
+export declare function gtk_text_iter_forward_lines(arg0: any, arg1: number): any;
+
+export declare function gtk_text_iter_forward_line(arg0: any): any;
+
+export declare function gtk_text_iter_forward_find_char(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): any;
+
+export declare function gtk_text_iter_forward_cursor_positions(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_forward_cursor_position(arg0: any): any;
 
 export declare function gtk_text_iter_forward_chars(arg0: any, arg1: number): any;
 
@@ -2126,15 +2818,107 @@ export declare function gtk_text_iter_forward_char(arg0: any): any;
 
 export declare function gtk_text_iter_equal(arg0: any, arg1: any): any;
 
+export declare function gtk_text_iter_ends_word(arg0: any): any;
+
+export declare function gtk_text_iter_ends_tag(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_ends_sentence(arg0: any): any;
+
+export declare function gtk_text_iter_ends_line(arg0: any): any;
+
+export declare function gtk_text_iter_editable(arg0: any, arg1: any): any;
+
 export declare function gtk_text_iter_copy(arg0: any): any;
 
 export declare function gtk_text_iter_compare(arg0: any, arg1: any): number;
+
+export declare function gtk_text_iter_can_insert(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_begins_tag(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_backward_word_starts(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_backward_word_start(arg0: any): any;
+
+export declare function gtk_text_iter_backward_visible_word_starts(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_backward_visible_word_start(arg0: any): any;
+
+export declare function gtk_text_iter_backward_visible_lines(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_backward_visible_line(arg0: any): any;
+
+export declare function gtk_text_iter_backward_visible_cursor_positions(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_backward_visible_cursor_position(arg0: any): any;
+
+export declare function gtk_text_iter_backward_to_tag_toggle(arg0: any, arg1: any): any;
+
+export declare function gtk_text_iter_backward_sentence_starts(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_backward_sentence_start(arg0: any): any;
+
+export declare function gtk_text_iter_backward_search(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any
+): any;
+
+export declare function gtk_text_iter_backward_lines(arg0: any, arg1: number): any;
+
+export declare function gtk_text_iter_backward_line(arg0: any): any;
+
+export declare function gtk_text_iter_backward_find_char(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): any;
+
+export declare function gtk_text_iter_backward_cursor_positions(
+  arg0: any,
+  arg1: number
+): any;
+
+export declare function gtk_text_iter_backward_cursor_position(arg0: any): any;
 
 export declare function gtk_text_iter_backward_chars(arg0: any, arg1: number): any;
 
 export declare function gtk_text_iter_backward_char(arg0: any): any;
 
 export declare function gtk_text_iter_assign(arg0: any, arg1: any): void;
+
+export declare function gtk_text_child_anchor_new(): any;
+
+export declare function gtk_text_child_anchor_get_widgets(arg0: any): any;
+
+export declare function gtk_text_child_anchor_get_deleted(arg0: any): any;
+
+export declare function gtk_text_buffer_unregister_serialize_format(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_text_buffer_unregister_deserialize_format(
+  arg0: any,
+  arg1: any
+): void;
 
 export declare function gtk_text_buffer_set_text(
   arg0: any,
@@ -2144,7 +2928,164 @@ export declare function gtk_text_buffer_set_text(
 
 export declare function gtk_text_buffer_set_modified(arg0: any, arg1: any): void;
 
+export declare function gtk_text_buffer_serialize(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): any;
+
+export declare function gtk_text_buffer_select_range(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_buffer_remove_tag_by_name(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_text_buffer_remove_tag(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_text_buffer_remove_selection_clipboard(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_text_buffer_remove_all_tags(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_buffer_register_serialize_tagset(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_text_buffer_register_serialize_format(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): any;
+
+export declare function gtk_text_buffer_register_deserialize_tagset(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_text_buffer_register_deserialize_format(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): any;
+
+export declare function gtk_text_buffer_place_cursor(arg0: any, arg1: any): void;
+
+export declare function gtk_text_buffer_paste_clipboard(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
 export declare function gtk_text_buffer_new(arg0: any): any;
+
+export declare function gtk_text_buffer_move_mark_by_name(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_buffer_move_mark(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_buffer_insert_with_tags_by_name(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number,
+  arg4: any
+): void;
+
+export declare function gtk_text_buffer_insert_with_tags(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number,
+  arg4: any
+): void;
+
+export declare function gtk_text_buffer_insert_range_interactive(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): any;
+
+export declare function gtk_text_buffer_insert_range(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_text_buffer_insert_pixbuf(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_buffer_insert_markup(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number
+): void;
+
+export declare function gtk_text_buffer_insert_interactive_at_cursor(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any
+): any;
+
+export declare function gtk_text_buffer_insert_interactive(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number,
+  arg4: any
+): any;
+
+export declare function gtk_text_buffer_insert_child_anchor(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_buffer_insert_at_cursor(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
 
 export declare function gtk_text_buffer_insert(
   arg0: any,
@@ -2164,7 +3105,24 @@ export declare function gtk_text_buffer_get_tag_table(arg0: any): any;
 
 export declare function gtk_text_buffer_get_start_iter(arg0: any): any;
 
+export declare function gtk_text_buffer_get_slice(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): any;
+
+export declare function gtk_text_buffer_get_serialize_formats(arg0: any): any;
+
+export declare function gtk_text_buffer_get_selection_bounds(arg0: any): any;
+
+export declare function gtk_text_buffer_get_selection_bound(arg0: any): any;
+
+export declare function gtk_text_buffer_get_paste_target_list(arg0: any): any;
+
 export declare function gtk_text_buffer_get_modified(arg0: any): any;
+
+export declare function gtk_text_buffer_get_mark(arg0: any, arg1: any): any;
 
 export declare function gtk_text_buffer_get_line_count(arg0: any): number;
 
@@ -2173,19 +3131,214 @@ export declare function gtk_text_buffer_get_iter_at_offset(
   arg1: number
 ): any;
 
+export declare function gtk_text_buffer_get_iter_at_mark(arg0: any, arg1: any): any;
+
+export declare function gtk_text_buffer_get_iter_at_line_offset(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_text_buffer_get_iter_at_line_index(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_text_buffer_get_iter_at_line(arg0: any, arg1: number): any;
+
+export declare function gtk_text_buffer_get_iter_at_child_anchor(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_text_buffer_get_insert(arg0: any): any;
+
+export declare function gtk_text_buffer_get_has_selection(arg0: any): any;
+
 export declare function gtk_text_buffer_get_end_iter(arg0: any): any;
+
+export declare function gtk_text_buffer_get_deserialize_formats(arg0: any): any;
+
+export declare function gtk_text_buffer_get_copy_target_list(arg0: any): any;
 
 export declare function gtk_text_buffer_get_char_count(arg0: any): number;
 
 export declare function gtk_text_buffer_get_bounds(arg0: any): any;
 
+export declare function gtk_text_buffer_end_user_action(arg0: any): void;
+
+export declare function gtk_text_buffer_deserialize_set_can_create_tags(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_buffer_deserialize_get_can_create_tags(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_text_buffer_deserialize(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any,
+  arg5: number
+): any;
+
+export declare function gtk_text_buffer_delete_selection(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): any;
+
+export declare function gtk_text_buffer_delete_mark_by_name(arg0: any, arg1: any): void;
+
+export declare function gtk_text_buffer_delete_mark(arg0: any, arg1: any): void;
+
+export declare function gtk_text_buffer_delete_interactive(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): any;
+
 export declare function gtk_text_buffer_delete(arg0: any, arg1: any, arg2: any): void;
+
+export declare function gtk_text_buffer_cut_clipboard(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_text_buffer_create_tag(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): any;
+
+export declare function gtk_text_buffer_create_mark(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): any;
+
+export declare function gtk_text_buffer_create_child_anchor(arg0: any, arg1: any): any;
+
+export declare function gtk_text_buffer_copy_clipboard(arg0: any, arg1: any): void;
+
+export declare function gtk_text_buffer_begin_user_action(arg0: any): void;
+
+export declare function gtk_text_buffer_backspace(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): any;
+
+export declare function gtk_text_buffer_apply_tag_by_name(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_text_buffer_apply_tag(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_text_buffer_add_selection_clipboard(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_text_buffer_add_mark(arg0: any, arg1: any, arg2: any): void;
+
+export declare function gtk_targets_include_uri(arg0: any, arg1: number): number;
+
+export declare function gtk_targets_include_text(arg0: any, arg1: number): number;
+
+export declare function gtk_targets_include_rich_text(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): number;
+
+export declare function gtk_targets_include_image(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): number;
+
+export declare function gtk_target_table_new_from_list(arg0: any): any;
+
+export declare function gtk_target_table_free(arg0: any, arg1: number): void;
+
+export declare function gtk_target_list_unref(arg0: any): void;
+
+export declare function gtk_target_list_remove(arg0: any, arg1: any): void;
+
+export declare function gtk_target_list_ref(arg0: any): any;
+
+export declare function gtk_target_list_new(arg0: any, arg1: number): any;
+
+export declare function gtk_target_list_find(arg0: any, arg1: any): any;
+
+export declare function gtk_target_list_add_uri_targets(arg0: any, arg1: number): void;
+
+export declare function gtk_target_list_add_text_targets(arg0: any, arg1: number): void;
+
+export declare function gtk_target_list_add_table(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
+export declare function gtk_target_list_add_rich_text_targets(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: any
+): void;
+
+export declare function gtk_target_list_add_image_targets(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_target_list_add(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_target_entry_new(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_target_entry_free(arg0: any): void;
+
+export declare function gtk_target_entry_copy(arg0: any): any;
 
 export declare function gtk_table_set_homogeneous(arg0: any, arg1: any): void;
 
 export declare function gtk_table_new(arg0: any, arg1: any, arg2: any): any;
 
 export declare function gtk_table_get_homogeneous(arg0: any): any;
+
+export declare function gtk_symbolic_color_unref(arg0: any): void;
+
+export declare function gtk_symbolic_color_ref(arg0: any): any;
 
 export declare function gtk_switch_set_state(arg0: any, arg1: any): void;
 
@@ -2218,11 +3371,17 @@ export declare function gtk_style_context_save(arg0: any): void;
 
 export declare function gtk_style_context_restore(arg0: any): void;
 
+export declare function gtk_style_context_remove_region(arg0: any, arg1: any): void;
+
 export declare function gtk_style_context_remove_class(arg0: any, arg1: any): void;
 
 export declare function gtk_style_context_new(): any;
 
+export declare function gtk_style_context_list_regions(arg0: any): any;
+
 export declare function gtk_style_context_list_classes(arg0: any): any;
+
+export declare function gtk_style_context_has_region(arg0: any, arg1: any): any;
 
 export declare function gtk_style_context_has_class(arg0: any, arg1: any): any;
 
@@ -2240,7 +3399,32 @@ export declare function gtk_style_context_get_frame_clock(arg0: any): any;
 
 export declare function gtk_style_context_get_direction(arg0: any): number;
 
+export declare function gtk_style_context_add_region(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
 export declare function gtk_style_context_add_class(arg0: any, arg1: any): void;
+
+export declare function gtk_stock_set_translate_func(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_stock_lookup(arg0: any): any;
+
+export declare function gtk_stock_list_ids(): any;
+
+export declare function gtk_stock_item_free(arg0: any): void;
+
+export declare function gtk_stock_item_copy(arg0: any): any;
+
+export declare function gtk_stock_add_static(arg0: any, arg1: number): void;
+
+export declare function gtk_stock_add(arg0: any, arg1: number): void;
 
 export declare function gtk_statusbar_new(): any;
 
@@ -2463,6 +3647,41 @@ export declare function gtk_shortcut_label_get_disabled_text(arg0: any): any;
 
 export declare function gtk_shortcut_label_get_accelerator(arg0: any): any;
 
+export declare function gtk_settings_set_string_property(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_settings_set_property_value(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_settings_set_long_property(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_settings_set_double_property(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_settings_reset_property(arg0: any, arg1: any): void;
+
+export declare function gtk_settings_get_for_screen(arg0: any): any;
+
+export declare function gtk_settings_get_default(): any;
+
+export declare function gtk_set_debug_flags(arg0: number): void;
+
 export declare function gtk_separator_tool_item_set_draw(arg0: any, arg1: any): void;
 
 export declare function gtk_separator_tool_item_new(): any;
@@ -2472,6 +3691,66 @@ export declare function gtk_separator_tool_item_get_draw(arg0: any): any;
 export declare function gtk_separator_new(arg0: any): any;
 
 export declare function gtk_separator_menu_item_new(): any;
+
+export declare function gtk_selection_data_targets_include_uri(arg0: any): number;
+
+export declare function gtk_selection_data_targets_include_text(arg0: any): number;
+
+export declare function gtk_selection_data_targets_include_rich_text(
+  arg0: any,
+  arg1: any
+): number;
+
+export declare function gtk_selection_data_targets_include_image(
+  arg0: any,
+  arg1: number
+): number;
+
+export declare function gtk_selection_data_set_uris(arg0: any, arg1: any): number;
+
+export declare function gtk_selection_data_set_text(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): number;
+
+export declare function gtk_selection_data_set_pixbuf(arg0: any, arg1: any): number;
+
+export declare function gtk_selection_data_set(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any,
+  arg4: number
+): void;
+
+export declare function gtk_selection_data_get_uris(arg0: any): any;
+
+export declare function gtk_selection_data_get_text(arg0: any): any;
+
+export declare function gtk_selection_data_get_targets(arg0: any): any;
+
+export declare function gtk_selection_data_get_target(arg0: any): any;
+
+export declare function gtk_selection_data_get_selection(arg0: any): any;
+
+export declare function gtk_selection_data_get_pixbuf(arg0: any): any;
+
+export declare function gtk_selection_data_get_length(arg0: any): number;
+
+export declare function gtk_selection_data_get_format(arg0: any): number;
+
+export declare function gtk_selection_data_get_display(arg0: any): any;
+
+export declare function gtk_selection_data_get_data_with_length(arg0: any): any;
+
+export declare function gtk_selection_data_get_data_type(arg0: any): any;
+
+export declare function gtk_selection_data_get_data(arg0: any): any;
+
+export declare function gtk_selection_data_free(arg0: any): void;
+
+export declare function gtk_selection_data_copy(arg0: any): any;
 
 export declare function gtk_search_entry_new(): any;
 
@@ -2672,17 +3951,124 @@ export declare function gtk_revealer_get_child_revealed(arg0: any): any;
 
 export declare function gtk_requisition_new(): any;
 
+export declare function gtk_requisition_free(arg0: any): void;
+
+export declare function gtk_requisition_copy(arg0: any): any;
+
+export declare function gtk_recent_manager_remove_item(arg0: any, arg1: any): number;
+
+export declare function gtk_recent_manager_purge_items(arg0: any): number;
+
+export declare function gtk_recent_manager_new(): any;
+
+export declare function gtk_recent_manager_move_item(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): number;
+
+export declare function gtk_recent_manager_lookup_item(arg0: any, arg1: any): any;
+
+export declare function gtk_recent_manager_has_item(arg0: any, arg1: any): number;
+
+export declare function gtk_recent_manager_get_items(arg0: any): any;
+
+export declare function gtk_recent_manager_get_default(): any;
+
+export declare function gtk_recent_manager_error_quark(): any;
+
+export declare function gtk_recent_manager_add_full(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): number;
+
+export declare function gtk_recent_info_match(arg0: any, arg1: any): number;
+
+export declare function gtk_recent_info_last_application(arg0: any): any;
+
+export declare function gtk_recent_info_is_local(arg0: any): number;
+
+export declare function gtk_recent_info_has_group(arg0: any, arg1: any): number;
+
+export declare function gtk_recent_info_has_application(arg0: any, arg1: any): number;
+
+export declare function gtk_recent_info_get_visited(arg0: any): number;
+
+export declare function gtk_recent_info_get_uri_display(arg0: any): any;
+
+export declare function gtk_recent_info_get_uri(arg0: any): any;
+
+export declare function gtk_recent_info_get_short_name(arg0: any): any;
+
+export declare function gtk_recent_info_get_private_hint(arg0: any): number;
+
+export declare function gtk_recent_info_get_modified(arg0: any): number;
+
+export declare function gtk_recent_info_get_mime_type(arg0: any): any;
+
+export declare function gtk_recent_info_get_groups(arg0: any): any;
+
+export declare function gtk_recent_info_get_display_name(arg0: any): any;
+
+export declare function gtk_recent_info_get_description(arg0: any): any;
+
+export declare function gtk_recent_info_get_applications(arg0: any): any;
+
+export declare function gtk_recent_info_get_application_info(arg0: any, arg1: any): any;
+
+export declare function gtk_recent_info_get_age(arg0: any): number;
+
+export declare function gtk_recent_info_get_added(arg0: any): number;
+
+export declare function gtk_recent_info_exists(arg0: any): number;
+
 export declare function gtk_recent_filter_set_name(arg0: any, arg1: any): void;
 
 export declare function gtk_recent_filter_new(): any;
 
+export declare function gtk_recent_filter_get_needed(arg0: any): number;
+
 export declare function gtk_recent_filter_get_name(arg0: any): any;
+
+export declare function gtk_recent_filter_filter(arg0: any, arg1: any): number;
+
+export declare function gtk_recent_filter_add_pixbuf_formats(arg0: any): void;
+
+export declare function gtk_recent_filter_add_pattern(arg0: any, arg1: any): void;
+
+export declare function gtk_recent_filter_add_mime_type(arg0: any, arg1: any): void;
+
+export declare function gtk_recent_filter_add_group(arg0: any, arg1: any): void;
+
+export declare function gtk_recent_filter_add_custom(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): void;
+
+export declare function gtk_recent_filter_add_application(arg0: any, arg1: any): void;
+
+export declare function gtk_recent_filter_add_age(arg0: any, arg1: number): void;
 
 export declare function gtk_recent_chooser_widget_new_for_manager(arg0: any): any;
 
 export declare function gtk_recent_chooser_widget_new(): any;
 
+export declare function gtk_recent_chooser_unselect_uri(arg0: any, arg1: any): void;
+
+export declare function gtk_recent_chooser_unselect_all(arg0: any): void;
+
 export declare function gtk_recent_chooser_set_sort_type(arg0: any, arg1: number): void;
+
+export declare function gtk_recent_chooser_set_sort_func(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
 
 export declare function gtk_recent_chooser_set_show_tips(arg0: any, arg1: any): void;
 
@@ -2706,6 +4092,15 @@ export declare function gtk_recent_chooser_set_limit(arg0: any, arg1: number): v
 
 export declare function gtk_recent_chooser_set_filter(arg0: any, arg1: any): void;
 
+export declare function gtk_recent_chooser_set_current_uri(
+  arg0: any,
+  arg1: any
+): number;
+
+export declare function gtk_recent_chooser_select_uri(arg0: any, arg1: any): number;
+
+export declare function gtk_recent_chooser_select_all(arg0: any): void;
+
 export declare function gtk_recent_chooser_remove_filter(arg0: any, arg1: any): void;
 
 export declare function gtk_recent_chooser_menu_set_show_numbers(
@@ -2720,6 +4115,8 @@ export declare function gtk_recent_chooser_menu_new(): any;
 export declare function gtk_recent_chooser_menu_get_show_numbers(arg0: any): any;
 
 export declare function gtk_recent_chooser_list_filters(arg0: any): any;
+
+export declare function gtk_recent_chooser_get_uris(arg0: any): any;
 
 export declare function gtk_recent_chooser_get_sort_type(arg0: any): number;
 
@@ -2737,7 +4134,15 @@ export declare function gtk_recent_chooser_get_local_only(arg0: any): any;
 
 export declare function gtk_recent_chooser_get_limit(arg0: any): number;
 
+export declare function gtk_recent_chooser_get_items(arg0: any): any;
+
 export declare function gtk_recent_chooser_get_filter(arg0: any): any;
+
+export declare function gtk_recent_chooser_get_current_uri(arg0: any): any;
+
+export declare function gtk_recent_chooser_get_current_item(arg0: any): any;
+
+export declare function gtk_recent_chooser_error_quark(): any;
 
 export declare function gtk_recent_chooser_add_filter(arg0: any, arg1: any): void;
 
@@ -2759,6 +4164,8 @@ export declare function gtk_recent_action_new(
 ): any;
 
 export declare function gtk_recent_action_get_show_numbers(arg0: any): any;
+
+export declare function gtk_rc_style_copy(arg0: any): any;
 
 export declare function gtk_range_set_value(arg0: any, arg1: number): void;
 
@@ -2942,11 +4349,29 @@ export declare function gtk_progress_bar_get_fraction(arg0: any): number;
 
 export declare function gtk_progress_bar_get_ellipsize(arg0: any): number;
 
-export declare function gtk_print_settings_set_use_color(arg0: any, arg1: any): void;
+export declare function gtk_print_settings_unset(arg0: any, arg1: any): void;
+
+export declare function gtk_print_settings_to_key_file(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_print_settings_to_gvariant(arg0: any): any;
+
+export declare function gtk_print_settings_to_file(arg0: any, arg1: any): number;
+
+export declare function gtk_print_settings_set_use_color(arg0: any, arg1: number): void;
 
 export declare function gtk_print_settings_set_scale(arg0: any, arg1: number): void;
 
-export declare function gtk_print_settings_set_reverse(arg0: any, arg1: any): void;
+export declare function gtk_print_settings_set_reverse(arg0: any, arg1: number): void;
+
+export declare function gtk_print_settings_set_resolution_xy(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
 
 export declare function gtk_print_settings_set_resolution(
   arg0: any,
@@ -2967,9 +4392,27 @@ export declare function gtk_print_settings_set_print_pages(
   arg1: number
 ): void;
 
+export declare function gtk_print_settings_set_paper_width(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
 export declare function gtk_print_settings_set_paper_size(arg0: any, arg1: any): void;
 
+export declare function gtk_print_settings_set_paper_height(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
 export declare function gtk_print_settings_set_page_set(arg0: any, arg1: number): void;
+
+export declare function gtk_print_settings_set_page_ranges(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
 
 export declare function gtk_print_settings_set_output_bin(arg0: any, arg1: any): void;
 
@@ -2989,9 +4432,28 @@ export declare function gtk_print_settings_set_n_copies(arg0: any, arg1: number)
 
 export declare function gtk_print_settings_set_media_type(arg0: any, arg1: any): void;
 
+export declare function gtk_print_settings_set_length(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_print_settings_set_int(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
 export declare function gtk_print_settings_set_finishings(arg0: any, arg1: any): void;
 
 export declare function gtk_print_settings_set_duplex(arg0: any, arg1: number): void;
+
+export declare function gtk_print_settings_set_double(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
 
 export declare function gtk_print_settings_set_dither(arg0: any, arg1: any): void;
 
@@ -3000,15 +4462,43 @@ export declare function gtk_print_settings_set_default_source(
   arg1: any
 ): void;
 
-export declare function gtk_print_settings_set_collate(arg0: any, arg1: any): void;
+export declare function gtk_print_settings_set_collate(arg0: any, arg1: number): void;
+
+export declare function gtk_print_settings_set_bool(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
+export declare function gtk_print_settings_set(arg0: any, arg1: any, arg2: any): void;
+
+export declare function gtk_print_settings_new_from_key_file(arg0: any, arg1: any): any;
+
+export declare function gtk_print_settings_new_from_gvariant(arg0: any): any;
+
+export declare function gtk_print_settings_new_from_file(arg0: any): any;
 
 export declare function gtk_print_settings_new(): any;
 
-export declare function gtk_print_settings_get_use_color(arg0: any): any;
+export declare function gtk_print_settings_load_key_file(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): number;
+
+export declare function gtk_print_settings_load_file(arg0: any, arg1: any): number;
+
+export declare function gtk_print_settings_has_key(arg0: any, arg1: any): number;
+
+export declare function gtk_print_settings_get_use_color(arg0: any): number;
 
 export declare function gtk_print_settings_get_scale(arg0: any): number;
 
-export declare function gtk_print_settings_get_reverse(arg0: any): any;
+export declare function gtk_print_settings_get_reverse(arg0: any): number;
+
+export declare function gtk_print_settings_get_resolution_y(arg0: any): number;
+
+export declare function gtk_print_settings_get_resolution_x(arg0: any): number;
 
 export declare function gtk_print_settings_get_resolution(arg0: any): number;
 
@@ -3020,9 +4510,21 @@ export declare function gtk_print_settings_get_printer(arg0: any): any;
 
 export declare function gtk_print_settings_get_print_pages(arg0: any): number;
 
+export declare function gtk_print_settings_get_paper_width(
+  arg0: any,
+  arg1: number
+): number;
+
 export declare function gtk_print_settings_get_paper_size(arg0: any): any;
 
+export declare function gtk_print_settings_get_paper_height(
+  arg0: any,
+  arg1: number
+): number;
+
 export declare function gtk_print_settings_get_page_set(arg0: any): number;
+
+export declare function gtk_print_settings_get_page_ranges(arg0: any): any;
 
 export declare function gtk_print_settings_get_output_bin(arg0: any): any;
 
@@ -3036,15 +4538,49 @@ export declare function gtk_print_settings_get_n_copies(arg0: any): number;
 
 export declare function gtk_print_settings_get_media_type(arg0: any): any;
 
+export declare function gtk_print_settings_get_length(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): number;
+
+export declare function gtk_print_settings_get_int_with_default(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): number;
+
+export declare function gtk_print_settings_get_int(arg0: any, arg1: any): number;
+
 export declare function gtk_print_settings_get_finishings(arg0: any): any;
 
 export declare function gtk_print_settings_get_duplex(arg0: any): number;
+
+export declare function gtk_print_settings_get_double_with_default(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): number;
+
+export declare function gtk_print_settings_get_double(arg0: any, arg1: any): number;
 
 export declare function gtk_print_settings_get_dither(arg0: any): any;
 
 export declare function gtk_print_settings_get_default_source(arg0: any): any;
 
-export declare function gtk_print_settings_get_collate(arg0: any): any;
+export declare function gtk_print_settings_get_collate(arg0: any): number;
+
+export declare function gtk_print_settings_get_bool(arg0: any, arg1: any): number;
+
+export declare function gtk_print_settings_get(arg0: any, arg1: any): any;
+
+export declare function gtk_print_settings_foreach(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_print_settings_copy(arg0: any): any;
 
 export declare function gtk_print_operation_set_support_selection(
   arg0: any,
@@ -3082,6 +4618,8 @@ export declare function gtk_print_operation_get_has_selection(arg0: any): any;
 export declare function gtk_print_operation_get_embed_page_setup(arg0: any): any;
 
 export declare function gtk_print_operation_get_default_page_setup(arg0: any): any;
+
+export declare function gtk_print_error_quark(): any;
 
 export declare function gtk_popover_set_transitions_enabled(arg0: any, arg1: any): void;
 
@@ -3168,6 +4706,90 @@ export declare function gtk_places_sidebar_get_location(arg0: any): any;
 
 export declare function gtk_places_sidebar_get_local_only(arg0: any): any;
 
+export declare function gtk_paper_size_to_key_file(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_paper_size_to_gvariant(arg0: any): any;
+
+export declare function gtk_paper_size_set_size(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_paper_size_new_from_ppd(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): any;
+
+export declare function gtk_paper_size_new_from_key_file(arg0: any, arg1: any): any;
+
+export declare function gtk_paper_size_new_from_ipp(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_paper_size_new_from_gvariant(arg0: any): any;
+
+export declare function gtk_paper_size_new_custom(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: number
+): any;
+
+export declare function gtk_paper_size_new(arg0: any): any;
+
+export declare function gtk_paper_size_is_ipp(arg0: any): number;
+
+export declare function gtk_paper_size_is_equal(arg0: any, arg1: any): number;
+
+export declare function gtk_paper_size_is_custom(arg0: any): number;
+
+export declare function gtk_paper_size_get_width(arg0: any, arg1: number): number;
+
+export declare function gtk_paper_size_get_ppd_name(arg0: any): any;
+
+export declare function gtk_paper_size_get_paper_sizes(arg0: number): any;
+
+export declare function gtk_paper_size_get_name(arg0: any): any;
+
+export declare function gtk_paper_size_get_height(arg0: any, arg1: number): number;
+
+export declare function gtk_paper_size_get_display_name(arg0: any): any;
+
+export declare function gtk_paper_size_get_default_top_margin(
+  arg0: any,
+  arg1: number
+): number;
+
+export declare function gtk_paper_size_get_default_right_margin(
+  arg0: any,
+  arg1: number
+): number;
+
+export declare function gtk_paper_size_get_default_left_margin(
+  arg0: any,
+  arg1: number
+): number;
+
+export declare function gtk_paper_size_get_default_bottom_margin(
+  arg0: any,
+  arg1: number
+): number;
+
+export declare function gtk_paper_size_get_default(): any;
+
+export declare function gtk_paper_size_copy(arg0: any): any;
+
 export declare function gtk_paned_set_wide_handle(arg0: any, arg1: any): void;
 
 export declare function gtk_paned_set_position(arg0: any, arg1: number): void;
@@ -3200,15 +4822,111 @@ export declare function gtk_paned_add2(arg0: any, arg1: any): void;
 
 export declare function gtk_paned_add1(arg0: any, arg1: any): void;
 
+export declare function gtk_page_setup_to_key_file(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_page_setup_to_gvariant(arg0: any): any;
+
+export declare function gtk_page_setup_to_file(arg0: any, arg1: any): number;
+
+export declare function gtk_page_setup_set_top_margin(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_page_setup_set_right_margin(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_page_setup_set_paper_size_and_default_margins(
+  arg0: any,
+  arg1: any
+): void;
+
 export declare function gtk_page_setup_set_paper_size(arg0: any, arg1: any): void;
 
 export declare function gtk_page_setup_set_orientation(arg0: any, arg1: number): void;
 
+export declare function gtk_page_setup_set_left_margin(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_page_setup_set_bottom_margin(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_page_setup_new_from_key_file(arg0: any, arg1: any): any;
+
+export declare function gtk_page_setup_new_from_gvariant(arg0: any): any;
+
+export declare function gtk_page_setup_new_from_file(arg0: any): any;
+
 export declare function gtk_page_setup_new(): any;
+
+export declare function gtk_page_setup_load_key_file(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): number;
+
+export declare function gtk_page_setup_load_file(arg0: any, arg1: any): number;
+
+export declare function gtk_page_setup_get_top_margin(arg0: any, arg1: number): number;
+
+export declare function gtk_page_setup_get_right_margin(
+  arg0: any,
+  arg1: number
+): number;
+
+export declare function gtk_page_setup_get_paper_width(arg0: any, arg1: number): number;
 
 export declare function gtk_page_setup_get_paper_size(arg0: any): any;
 
+export declare function gtk_page_setup_get_paper_height(
+  arg0: any,
+  arg1: number
+): number;
+
+export declare function gtk_page_setup_get_page_width(arg0: any, arg1: number): number;
+
+export declare function gtk_page_setup_get_page_height(arg0: any, arg1: number): number;
+
 export declare function gtk_page_setup_get_orientation(arg0: any): number;
+
+export declare function gtk_page_setup_get_left_margin(arg0: any, arg1: number): number;
+
+export declare function gtk_page_setup_get_bottom_margin(
+  arg0: any,
+  arg1: number
+): number;
+
+export declare function gtk_page_setup_copy(arg0: any): any;
+
+export declare function gtk_pad_controller_set_action_entries(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_pad_controller_set_action(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: number,
+  arg4: any,
+  arg5: any
+): void;
+
+export declare function gtk_pad_controller_new(arg0: any, arg1: any, arg2: any): any;
 
 export declare function gtk_overlay_new(): any;
 
@@ -3853,14 +5571,130 @@ export declare function gtk_icon_view_get_markup_column(arg0: any): number;
 
 export declare function gtk_icon_view_get_item_orientation(arg0: any): number;
 
+export declare function gtk_icon_theme_set_search_path(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
+export declare function gtk_icon_theme_set_screen(arg0: any, arg1: any): void;
+
+export declare function gtk_icon_theme_set_custom_theme(arg0: any, arg1: any): void;
+
+export declare function gtk_icon_theme_rescan_if_needed(arg0: any): number;
+
+export declare function gtk_icon_theme_prepend_search_path(arg0: any, arg1: any): void;
+
+export declare function gtk_icon_theme_new(): any;
+
+export declare function gtk_icon_theme_lookup_icon_for_scale(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: number
+): any;
+
+export declare function gtk_icon_theme_lookup_icon(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): any;
+
+export declare function gtk_icon_theme_lookup_by_gicon_for_scale(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: number
+): any;
+
+export declare function gtk_icon_theme_lookup_by_gicon(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): any;
+
+export declare function gtk_icon_theme_load_surface(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: any,
+  arg5: number
+): any;
+
+export declare function gtk_icon_theme_load_icon_for_scale(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: number
+): any;
+
+export declare function gtk_icon_theme_load_icon(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): any;
+
+export declare function gtk_icon_theme_list_icons(arg0: any, arg1: any): any;
+
+export declare function gtk_icon_theme_list_contexts(arg0: any): any;
+
+export declare function gtk_icon_theme_has_icon(arg0: any, arg1: any): number;
+
+export declare function gtk_icon_theme_get_search_path(arg0: any): any;
+
+export declare function gtk_icon_theme_get_icon_sizes(arg0: any, arg1: any): any;
+
+export declare function gtk_icon_theme_get_for_screen(arg0: any): any;
+
+export declare function gtk_icon_theme_get_example_icon_name(arg0: any): any;
+
+export declare function gtk_icon_theme_get_default(): any;
+
+export declare function gtk_icon_theme_error_quark(): any;
+
+export declare function gtk_icon_theme_choose_icon_for_scale(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: number
+): any;
+
+export declare function gtk_icon_theme_choose_icon(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): any;
+
+export declare function gtk_icon_theme_append_search_path(arg0: any, arg1: any): void;
+
+export declare function gtk_icon_theme_add_resource_path(arg0: any, arg1: any): void;
+
+export declare function gtk_icon_theme_add_builtin_icon(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
 export declare function gtk_icon_source_set_state_wildcarded(
   arg0: any,
-  arg1: any
+  arg1: number
 ): void;
 
 export declare function gtk_icon_source_set_state(arg0: any, arg1: number): void;
 
-export declare function gtk_icon_source_set_size_wildcarded(arg0: any, arg1: any): void;
+export declare function gtk_icon_source_set_size_wildcarded(
+  arg0: any,
+  arg1: number
+): void;
 
 export declare function gtk_icon_source_set_size(arg0: any, arg1: number): void;
 
@@ -3872,18 +5706,18 @@ export declare function gtk_icon_source_set_filename(arg0: any, arg1: any): void
 
 export declare function gtk_icon_source_set_direction_wildcarded(
   arg0: any,
-  arg1: any
+  arg1: number
 ): void;
 
 export declare function gtk_icon_source_set_direction(arg0: any, arg1: number): void;
 
 export declare function gtk_icon_source_new(): any;
 
-export declare function gtk_icon_source_get_state_wildcarded(arg0: any): any;
+export declare function gtk_icon_source_get_state_wildcarded(arg0: any): number;
 
 export declare function gtk_icon_source_get_state(arg0: any): number;
 
-export declare function gtk_icon_source_get_size_wildcarded(arg0: any): any;
+export declare function gtk_icon_source_get_size_wildcarded(arg0: any): number;
 
 export declare function gtk_icon_source_get_size(arg0: any): number;
 
@@ -3893,9 +5727,164 @@ export declare function gtk_icon_source_get_icon_name(arg0: any): any;
 
 export declare function gtk_icon_source_get_filename(arg0: any): any;
 
-export declare function gtk_icon_source_get_direction_wildcarded(arg0: any): any;
+export declare function gtk_icon_source_get_direction_wildcarded(arg0: any): number;
 
 export declare function gtk_icon_source_get_direction(arg0: any): number;
+
+export declare function gtk_icon_source_free(arg0: any): void;
+
+export declare function gtk_icon_source_copy(arg0: any): any;
+
+export declare function gtk_icon_size_register_alias(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_size_register(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): number;
+
+export declare function gtk_icon_size_lookup_for_settings(arg0: any, arg1: number): any;
+
+export declare function gtk_icon_size_lookup(arg0: number): any;
+
+export declare function gtk_icon_size_get_name(arg0: number): any;
+
+export declare function gtk_icon_size_from_name(arg0: any): number;
+
+export declare function gtk_icon_set_unref(arg0: any): void;
+
+export declare function gtk_icon_set_render_icon_surface(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: any
+): any;
+
+export declare function gtk_icon_set_render_icon_pixbuf(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): any;
+
+export declare function gtk_icon_set_render_icon(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: number,
+  arg5: any,
+  arg6: any
+): any;
+
+export declare function gtk_icon_set_ref(arg0: any): any;
+
+export declare function gtk_icon_set_new_from_pixbuf(arg0: any): any;
+
+export declare function gtk_icon_set_new(): any;
+
+export declare function gtk_icon_set_get_sizes(arg0: any): any;
+
+export declare function gtk_icon_set_copy(arg0: any): any;
+
+export declare function gtk_icon_set_add_source(arg0: any, arg1: any): void;
+
+export declare function gtk_icon_info_set_raw_coordinates(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_icon_info_new_for_pixbuf(arg0: any, arg1: any): any;
+
+export declare function gtk_icon_info_load_symbolic_for_style(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): any;
+
+export declare function gtk_icon_info_load_symbolic_for_context_finish(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_icon_info_load_symbolic_for_context_async(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): void;
+
+export declare function gtk_icon_info_load_symbolic_for_context(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_icon_info_load_symbolic_finish(arg0: any, arg1: any): any;
+
+export declare function gtk_icon_info_load_symbolic_async(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any,
+  arg5: any,
+  arg6: any,
+  arg7: any
+): void;
+
+export declare function gtk_icon_info_load_symbolic(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): any;
+
+export declare function gtk_icon_info_load_surface(arg0: any, arg1: any): any;
+
+export declare function gtk_icon_info_load_icon_finish(arg0: any, arg1: any): any;
+
+export declare function gtk_icon_info_load_icon_async(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_icon_info_load_icon(arg0: any): any;
+
+export declare function gtk_icon_info_is_symbolic(arg0: any): number;
+
+export declare function gtk_icon_info_get_filename(arg0: any): any;
+
+export declare function gtk_icon_info_get_embedded_rect(arg0: any): any;
+
+export declare function gtk_icon_info_get_display_name(arg0: any): any;
+
+export declare function gtk_icon_info_get_builtin_pixbuf(arg0: any): any;
+
+export declare function gtk_icon_info_get_base_size(arg0: any): number;
+
+export declare function gtk_icon_info_get_base_scale(arg0: any): number;
+
+export declare function gtk_icon_info_get_attach_points(arg0: any): any;
+
+export declare function gtk_icon_info_free(arg0: any): void;
+
+export declare function gtk_icon_info_copy(arg0: any): any;
+
+export declare function gtk_icon_factory_remove_default(arg0: any): void;
+
+export declare function gtk_icon_factory_new(): any;
+
+export declare function gtk_icon_factory_lookup_default(arg0: any): any;
+
+export declare function gtk_icon_factory_lookup(arg0: any, arg1: any): any;
+
+export declare function gtk_icon_factory_add_default(arg0: any): void;
+
+export declare function gtk_icon_factory_add(arg0: any, arg1: any, arg2: any): void;
 
 export declare function gtk_hseparator_new(): any;
 
@@ -4034,6 +6023,129 @@ export declare function gtk_grid_attach(
   arg4: number,
   arg5: number
 ): void;
+
+export declare function gtk_gradient_unref(arg0: any): void;
+
+export declare function gtk_gradient_ref(arg0: any): any;
+
+export declare function gtk_grab_remove(arg0: any): void;
+
+export declare function gtk_grab_get_current(): any;
+
+export declare function gtk_grab_add(arg0: any): void;
+
+export declare function gtk_get_minor_version(): number;
+
+export declare function gtk_get_micro_version(): number;
+
+export declare function gtk_get_major_version(): number;
+
+export declare function gtk_get_interface_age(): number;
+
+export declare function gtk_get_debug_flags(): number;
+
+export declare function gtk_get_binary_age(): number;
+
+export declare function gtk_gesture_zoom_new(arg0: any): any;
+
+export declare function gtk_gesture_zoom_get_scale_delta(arg0: any): number;
+
+export declare function gtk_gesture_ungroup(arg0: any): void;
+
+export declare function gtk_gesture_swipe_new(arg0: any): any;
+
+export declare function gtk_gesture_swipe_get_velocity(arg0: any): any;
+
+export declare function gtk_gesture_stylus_new(arg0: any): any;
+
+export declare function gtk_gesture_stylus_get_device_tool(arg0: any): any;
+
+export declare function gtk_gesture_stylus_get_axis(arg0: any, arg1: number): any;
+
+export declare function gtk_gesture_stylus_get_axes(arg0: any, arg1: any): any;
+
+export declare function gtk_gesture_single_set_touch_only(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_gesture_single_set_exclusive(arg0: any, arg1: number): void;
+
+export declare function gtk_gesture_single_set_button(arg0: any, arg1: number): void;
+
+export declare function gtk_gesture_single_get_touch_only(arg0: any): number;
+
+export declare function gtk_gesture_single_get_exclusive(arg0: any): number;
+
+export declare function gtk_gesture_single_get_current_sequence(arg0: any): any;
+
+export declare function gtk_gesture_single_get_current_button(arg0: any): number;
+
+export declare function gtk_gesture_single_get_button(arg0: any): number;
+
+export declare function gtk_gesture_set_window(arg0: any, arg1: any): void;
+
+export declare function gtk_gesture_set_state(arg0: any, arg1: number): number;
+
+export declare function gtk_gesture_set_sequence_state(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): number;
+
+export declare function gtk_gesture_rotate_new(arg0: any): any;
+
+export declare function gtk_gesture_rotate_get_angle_delta(arg0: any): number;
+
+export declare function gtk_gesture_pan_set_orientation(arg0: any, arg1: number): void;
+
+export declare function gtk_gesture_pan_new(arg0: any, arg1: number): any;
+
+export declare function gtk_gesture_pan_get_orientation(arg0: any): number;
+
+export declare function gtk_gesture_multi_press_set_area(arg0: any, arg1: any): void;
+
+export declare function gtk_gesture_multi_press_new(arg0: any): any;
+
+export declare function gtk_gesture_multi_press_get_area(arg0: any): any;
+
+export declare function gtk_gesture_long_press_new(arg0: any): any;
+
+export declare function gtk_gesture_is_recognized(arg0: any): number;
+
+export declare function gtk_gesture_is_grouped_with(arg0: any, arg1: any): number;
+
+export declare function gtk_gesture_is_active(arg0: any): number;
+
+export declare function gtk_gesture_handles_sequence(arg0: any, arg1: any): number;
+
+export declare function gtk_gesture_group(arg0: any, arg1: any): void;
+
+export declare function gtk_gesture_get_window(arg0: any): any;
+
+export declare function gtk_gesture_get_sequences(arg0: any): any;
+
+export declare function gtk_gesture_get_sequence_state(arg0: any, arg1: any): number;
+
+export declare function gtk_gesture_get_point(arg0: any, arg1: any): any;
+
+export declare function gtk_gesture_get_last_updated_sequence(arg0: any): any;
+
+export declare function gtk_gesture_get_last_event(arg0: any, arg1: any): any;
+
+export declare function gtk_gesture_get_group(arg0: any): any;
+
+export declare function gtk_gesture_get_device(arg0: any): any;
+
+export declare function gtk_gesture_get_bounding_box_center(arg0: any): any;
+
+export declare function gtk_gesture_get_bounding_box(arg0: any): any;
+
+export declare function gtk_gesture_drag_new(arg0: any): any;
+
+export declare function gtk_gesture_drag_get_start_point(arg0: any): any;
+
+export declare function gtk_gesture_drag_get_offset(arg0: any): any;
 
 export declare function gtk_frame_set_shadow_type(arg0: any, arg1: number): void;
 
@@ -4211,18 +6323,50 @@ export declare function gtk_flow_box_child_get_index(arg0: any): number;
 
 export declare function gtk_fixed_new(): any;
 
+export declare function gtk_file_filter_to_gvariant(arg0: any): any;
+
 export declare function gtk_file_filter_set_name(arg0: any, arg1: any): void;
+
+export declare function gtk_file_filter_new_from_gvariant(arg0: any): any;
 
 export declare function gtk_file_filter_new(): any;
 
+export declare function gtk_file_filter_get_needed(arg0: any): number;
+
 export declare function gtk_file_filter_get_name(arg0: any): any;
 
+export declare function gtk_file_filter_filter(arg0: any, arg1: any): number;
+
+export declare function gtk_file_filter_add_pixbuf_formats(arg0: any): void;
+
+export declare function gtk_file_filter_add_pattern(arg0: any, arg1: any): void;
+
+export declare function gtk_file_filter_add_mime_type(arg0: any, arg1: any): void;
+
+export declare function gtk_file_filter_add_custom(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): void;
+
 export declare function gtk_file_chooser_widget_new(arg0: any): any;
+
+export declare function gtk_file_chooser_unselect_uri(arg0: any, arg1: any): void;
+
+export declare function gtk_file_chooser_unselect_filename(arg0: any, arg1: any): void;
+
+export declare function gtk_file_chooser_unselect_file(arg0: any, arg1: any): void;
+
+export declare function gtk_file_chooser_unselect_all(arg0: any): void;
 
 export declare function gtk_file_chooser_set_use_preview_label(
   arg0: any,
   arg1: any
 ): void;
+
+export declare function gtk_file_chooser_set_uri(arg0: any, arg1: any): number;
 
 export declare function gtk_file_chooser_set_show_hidden(arg0: any, arg1: any): void;
 
@@ -4242,6 +6386,10 @@ export declare function gtk_file_chooser_set_local_only(arg0: any, arg1: any): v
 
 export declare function gtk_file_chooser_set_filter(arg0: any, arg1: any): void;
 
+export declare function gtk_file_chooser_set_filename(arg0: any, arg1: any): number;
+
+export declare function gtk_file_chooser_set_file(arg0: any, arg1: any): number;
+
 export declare function gtk_file_chooser_set_extra_widget(arg0: any, arg1: any): void;
 
 export declare function gtk_file_chooser_set_do_overwrite_confirmation(
@@ -4251,11 +6399,52 @@ export declare function gtk_file_chooser_set_do_overwrite_confirmation(
 
 export declare function gtk_file_chooser_set_current_name(arg0: any, arg1: any): void;
 
+export declare function gtk_file_chooser_set_current_folder_uri(
+  arg0: any,
+  arg1: any
+): number;
+
+export declare function gtk_file_chooser_set_current_folder_file(
+  arg0: any,
+  arg1: any
+): number;
+
+export declare function gtk_file_chooser_set_current_folder(
+  arg0: any,
+  arg1: any
+): number;
+
 export declare function gtk_file_chooser_set_create_folders(arg0: any, arg1: any): void;
+
+export declare function gtk_file_chooser_set_choice(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
 
 export declare function gtk_file_chooser_set_action(arg0: any, arg1: number): void;
 
+export declare function gtk_file_chooser_select_uri(arg0: any, arg1: any): number;
+
+export declare function gtk_file_chooser_select_filename(arg0: any, arg1: any): number;
+
+export declare function gtk_file_chooser_select_file(arg0: any, arg1: any): number;
+
+export declare function gtk_file_chooser_select_all(arg0: any): void;
+
+export declare function gtk_file_chooser_remove_shortcut_folder_uri(
+  arg0: any,
+  arg1: any
+): number;
+
+export declare function gtk_file_chooser_remove_shortcut_folder(
+  arg0: any,
+  arg1: any
+): number;
+
 export declare function gtk_file_chooser_remove_filter(arg0: any, arg1: any): void;
+
+export declare function gtk_file_chooser_remove_choice(arg0: any, arg1: any): void;
 
 export declare function gtk_file_chooser_native_set_cancel_label(
   arg0: any,
@@ -4279,9 +6468,17 @@ export declare function gtk_file_chooser_native_get_cancel_label(arg0: any): any
 
 export declare function gtk_file_chooser_native_get_accept_label(arg0: any): any;
 
+export declare function gtk_file_chooser_list_shortcut_folders(arg0: any): any;
+
+export declare function gtk_file_chooser_list_shortcut_folder_uris(arg0: any): any;
+
 export declare function gtk_file_chooser_list_filters(arg0: any): any;
 
 export declare function gtk_file_chooser_get_use_preview_label(arg0: any): any;
+
+export declare function gtk_file_chooser_get_uris(arg0: any): any;
+
+export declare function gtk_file_chooser_get_uri(arg0: any): any;
 
 export declare function gtk_file_chooser_get_show_hidden(arg0: any): any;
 
@@ -4291,9 +6488,23 @@ export declare function gtk_file_chooser_get_preview_widget_active(arg0: any): a
 
 export declare function gtk_file_chooser_get_preview_widget(arg0: any): any;
 
+export declare function gtk_file_chooser_get_preview_uri(arg0: any): any;
+
+export declare function gtk_file_chooser_get_preview_filename(arg0: any): any;
+
+export declare function gtk_file_chooser_get_preview_file(arg0: any): any;
+
 export declare function gtk_file_chooser_get_local_only(arg0: any): any;
 
 export declare function gtk_file_chooser_get_filter(arg0: any): any;
+
+export declare function gtk_file_chooser_get_files(arg0: any): any;
+
+export declare function gtk_file_chooser_get_filenames(arg0: any): any;
+
+export declare function gtk_file_chooser_get_filename(arg0: any): any;
+
+export declare function gtk_file_chooser_get_file(arg0: any): any;
 
 export declare function gtk_file_chooser_get_extra_widget(arg0: any): any;
 
@@ -4301,9 +6512,19 @@ export declare function gtk_file_chooser_get_do_overwrite_confirmation(arg0: any
 
 export declare function gtk_file_chooser_get_current_name(arg0: any): any;
 
+export declare function gtk_file_chooser_get_current_folder_uri(arg0: any): any;
+
+export declare function gtk_file_chooser_get_current_folder_file(arg0: any): any;
+
+export declare function gtk_file_chooser_get_current_folder(arg0: any): any;
+
 export declare function gtk_file_chooser_get_create_folders(arg0: any): any;
 
+export declare function gtk_file_chooser_get_choice(arg0: any, arg1: any): any;
+
 export declare function gtk_file_chooser_get_action(arg0: any): number;
+
+export declare function gtk_file_chooser_error_quark(): any;
 
 export declare function gtk_file_chooser_button_set_width_chars(
   arg0: any,
@@ -4327,7 +6548,27 @@ export declare function gtk_file_chooser_button_get_title(arg0: any): any;
 
 export declare function gtk_file_chooser_button_get_focus_on_click(arg0: any): any;
 
+export declare function gtk_file_chooser_add_shortcut_folder_uri(
+  arg0: any,
+  arg1: any
+): number;
+
+export declare function gtk_file_chooser_add_shortcut_folder(
+  arg0: any,
+  arg1: any
+): number;
+
 export declare function gtk_file_chooser_add_filter(arg0: any, arg1: any): void;
+
+export declare function gtk_file_chooser_add_choice(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): void;
+
+export declare function gtk_false(): any;
 
 export declare function gtk_expander_set_use_underline(arg0: any, arg1: any): void;
 
@@ -4364,6 +6605,43 @@ export declare function gtk_expander_get_label_fill(arg0: any): any;
 export declare function gtk_expander_get_label(arg0: any): any;
 
 export declare function gtk_expander_get_expanded(arg0: any): any;
+
+export declare function gtk_event_controller_set_propagation_phase(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_event_controller_scroll_set_flags(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_event_controller_scroll_new(arg0: any, arg1: number): any;
+
+export declare function gtk_event_controller_scroll_get_flags(arg0: any): number;
+
+export declare function gtk_event_controller_reset(arg0: any): void;
+
+export declare function gtk_event_controller_motion_new(arg0: any): any;
+
+export declare function gtk_event_controller_key_set_im_context(
+  arg0: any,
+  arg1: any
+): void;
+
+export declare function gtk_event_controller_key_new(arg0: any): any;
+
+export declare function gtk_event_controller_key_get_im_context(arg0: any): any;
+
+export declare function gtk_event_controller_key_get_group(arg0: any): number;
+
+export declare function gtk_event_controller_key_forward(arg0: any, arg1: any): number;
+
+export declare function gtk_event_controller_handle_event(arg0: any, arg1: any): number;
+
+export declare function gtk_event_controller_get_widget(arg0: any): any;
+
+export declare function gtk_event_controller_get_propagation_phase(arg0: any): number;
 
 export declare function gtk_event_box_set_visible_window(arg0: any, arg1: any): void;
 
@@ -4662,7 +6940,161 @@ export declare function gtk_editable_delete_text(
 
 export declare function gtk_editable_delete_selection(arg0: any): void;
 
+export declare function gtk_drag_unhighlight(arg0: any): void;
+
+export declare function gtk_drag_source_unset(arg0: any): void;
+
+export declare function gtk_drag_source_set_target_list(arg0: any, arg1: any): void;
+
+export declare function gtk_drag_source_set_icon_stock(arg0: any, arg1: any): void;
+
+export declare function gtk_drag_source_set_icon_pixbuf(arg0: any, arg1: any): void;
+
+export declare function gtk_drag_source_set_icon_name(arg0: any, arg1: any): void;
+
+export declare function gtk_drag_source_set_icon_gicon(arg0: any, arg1: any): void;
+
+export declare function gtk_drag_source_set(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: number,
+  arg4: number
+): void;
+
+export declare function gtk_drag_source_get_target_list(arg0: any): any;
+
+export declare function gtk_drag_source_add_uri_targets(arg0: any): void;
+
+export declare function gtk_drag_source_add_text_targets(arg0: any): void;
+
+export declare function gtk_drag_source_add_image_targets(arg0: any): void;
+
+export declare function gtk_drag_set_icon_widget(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_drag_set_icon_surface(arg0: any, arg1: any): void;
+
+export declare function gtk_drag_set_icon_stock(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_drag_set_icon_pixbuf(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_drag_set_icon_name(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_drag_set_icon_gicon(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_drag_set_icon_default(arg0: any): void;
+
+export declare function gtk_drag_highlight(arg0: any): void;
+
+export declare function gtk_drag_get_source_widget(arg0: any): any;
+
+export declare function gtk_drag_get_data(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: number
+): void;
+
+export declare function gtk_drag_finish(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_drag_dest_unset(arg0: any): void;
+
+export declare function gtk_drag_dest_set_track_motion(arg0: any, arg1: number): void;
+
+export declare function gtk_drag_dest_set_target_list(arg0: any, arg1: any): void;
+
+export declare function gtk_drag_dest_set_proxy(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk_drag_dest_set(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: number,
+  arg4: number
+): void;
+
+export declare function gtk_drag_dest_get_track_motion(arg0: any): number;
+
+export declare function gtk_drag_dest_get_target_list(arg0: any): any;
+
+export declare function gtk_drag_dest_find_target(arg0: any, arg1: any, arg2: any): any;
+
+export declare function gtk_drag_dest_add_uri_targets(arg0: any): void;
+
+export declare function gtk_drag_dest_add_text_targets(arg0: any): void;
+
+export declare function gtk_drag_dest_add_image_targets(arg0: any): void;
+
+export declare function gtk_drag_check_threshold(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: number,
+  arg4: number
+): number;
+
+export declare function gtk_drag_cancel(arg0: any): void;
+
+export declare function gtk_drag_begin_with_coordinates(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: any,
+  arg5: number,
+  arg6: number
+): any;
+
+export declare function gtk_drag_begin(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number,
+  arg4: any
+): any;
+
 export declare function gtk_dialog_new(): any;
+
+export declare function gtk_css_section_unref(arg0: any): void;
+
+export declare function gtk_css_section_ref(arg0: any): any;
+
+export declare function gtk_css_provider_error_quark(): any;
 
 export declare function gtk_container_unset_focus_chain(arg0: any): void;
 
@@ -4677,6 +7109,8 @@ export declare function gtk_container_set_focus_child(arg0: any, arg1: any): voi
 export declare function gtk_container_set_focus_chain(arg0: any, arg1: any): void;
 
 export declare function gtk_container_get_resize_mode(arg0: any): number;
+
+export declare function gtk_container_get_path_for_child(arg0: any, arg1: any): any;
 
 export declare function gtk_container_get_focus_vadjustment(arg0: any): any;
 
@@ -4864,6 +7298,126 @@ export declare function gtk_color_button_get_title(arg0: any): any;
 
 export declare function gtk_color_button_get_alpha(arg0: any): number;
 
+export declare function gtk_clipboard_wait_is_uris_available(arg0: any): number;
+
+export declare function gtk_clipboard_wait_is_text_available(arg0: any): number;
+
+export declare function gtk_clipboard_wait_is_target_available(
+  arg0: any,
+  arg1: any
+): number;
+
+export declare function gtk_clipboard_wait_is_rich_text_available(
+  arg0: any,
+  arg1: any
+): number;
+
+export declare function gtk_clipboard_wait_is_image_available(arg0: any): number;
+
+export declare function gtk_clipboard_wait_for_uris(arg0: any): any;
+
+export declare function gtk_clipboard_wait_for_text(arg0: any): any;
+
+export declare function gtk_clipboard_wait_for_targets(arg0: any): any;
+
+export declare function gtk_clipboard_wait_for_rich_text(arg0: any, arg1: any): any;
+
+export declare function gtk_clipboard_wait_for_image(arg0: any): any;
+
+export declare function gtk_clipboard_wait_for_contents(arg0: any, arg1: any): any;
+
+export declare function gtk_clipboard_store(arg0: any): void;
+
+export declare function gtk_clipboard_set_with_owner(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any,
+  arg4: any,
+  arg5: any
+): number;
+
+export declare function gtk_clipboard_set_with_data(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any,
+  arg4: any,
+  arg5: any
+): number;
+
+export declare function gtk_clipboard_set_text(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
+export declare function gtk_clipboard_set_image(arg0: any, arg1: any): void;
+
+export declare function gtk_clipboard_set_can_store(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
+export declare function gtk_clipboard_request_uris(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_clipboard_request_text(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_clipboard_request_targets(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_clipboard_request_rich_text(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_clipboard_request_image(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_clipboard_request_contents(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_clipboard_get_selection(arg0: any): any;
+
+export declare function gtk_clipboard_get_owner(arg0: any): any;
+
+export declare function gtk_clipboard_get_for_display(arg0: any, arg1: any): any;
+
+export declare function gtk_clipboard_get_display(arg0: any): any;
+
+export declare function gtk_clipboard_get_default(arg0: any): any;
+
+export declare function gtk_clipboard_get(arg0: any): any;
+
+export declare function gtk_clipboard_clear(arg0: any): void;
+
+export declare function gtk_check_version(
+  arg0: number,
+  arg1: number,
+  arg2: number
+): any;
+
 export declare function gtk_check_menu_item_set_inconsistent(
   arg0: any,
   arg1: any
@@ -5008,6 +7562,8 @@ export declare function gtk_button_box_new(arg0: any): any;
 
 export declare function gtk_button_box_get_layout(arg0: any): number;
 
+export declare function gtk_builder_error_quark(): any;
+
 export declare function gtk_buildable_set_name(arg0: any, arg1: any): void;
 
 export declare function gtk_buildable_get_name(arg0: any): any;
@@ -5021,6 +7577,10 @@ export declare function gtk_box_get_center_widget(arg0: any): any;
 export declare function gtk_box_get_baseline_position(arg0: any): number;
 
 export declare function gtk_border_new(): any;
+
+export declare function gtk_border_free(arg0: any): void;
+
+export declare function gtk_border_copy(arg0: any): any;
 
 export declare function gtk_assistant_set_page_type(
   arg0: any,
@@ -5120,7 +7680,49 @@ export declare function gtk_application_window_new(arg0: any): any;
 
 export declare function gtk_application_window_get_show_menubar(arg0: any): any;
 
+export declare function gtk_application_window_get_id(arg0: any): number;
+
 export declare function gtk_application_window_get_help_overlay(arg0: any): any;
+
+export declare function gtk_application_set_menubar(arg0: any, arg1: any): void;
+
+export declare function gtk_application_set_app_menu(arg0: any, arg1: any): void;
+
+export declare function gtk_application_set_accels_for_action(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_application_remove_window(arg0: any, arg1: any): void;
+
+export declare function gtk_application_new(arg0: any, arg1: number): any;
+
+export declare function gtk_application_list_action_descriptions(arg0: any): any;
+
+export declare function gtk_application_get_windows(arg0: any): any;
+
+export declare function gtk_application_get_window_by_id(arg0: any, arg1: number): any;
+
+export declare function gtk_application_get_menubar(arg0: any): any;
+
+export declare function gtk_application_get_menu_by_id(arg0: any, arg1: any): any;
+
+export declare function gtk_application_get_app_menu(arg0: any): any;
+
+export declare function gtk_application_get_active_window(arg0: any): any;
+
+export declare function gtk_application_get_actions_for_accel(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_application_get_accels_for_action(
+  arg0: any,
+  arg1: any
+): any;
+
+export declare function gtk_application_add_window(arg0: any, arg1: any): void;
 
 export declare function gtk_app_chooser_widget_set_show_recommended(
   arg0: any,

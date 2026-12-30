@@ -357,28 +357,36 @@ static double api_text_iter_get_char(Value it) {
   return c;
 }
 
+static void tm_edit(Value b, int start, int removed, int added);
+static Value tm_extract(Value b, int x, int y, int visible, int text_only);
+
 static Value api_text_buffer_get_text(Value b, Value a, Value end, Value hidden) {
   int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end);
-  return character_slice(text_of(b), x < y ? x : y, x < y ? y : x);
+  return tm_extract(b, x < y ? x : y, x < y ? y : x, !zxv_truth(hidden), 1);
 }
 
 static Value api_text_iter_get_text(Value a, Value b) {
   return api_text_buffer_get_text(api_text_iter_get_buffer(a), a, b, zx_bool(1));
 }
 
-static void api_text_buffer_set_text(Value b, Value text, double len) {
-  Value s = zxv_units(text, 0, utf8_extent(text, len, 0));
+static void buffer_publish(Value b, Value s) {
   zx_set(b, "text", s);
   control_set(b, zx("gtk_modified"), zx_bool(1));
   emit_signal(b, zx("changed"));
   invalidate_paint(b);
 }
 
+static void api_text_buffer_set_text(Value b, Value text, double len) {
+  Value s = zxv_units(text, 0, utf8_extent(text, len, 0));
+  tm_edit(b, 0, api_text_buffer_get_char_count(b), a_offset(s, -1, 1));
+  buffer_publish(b, s);
+}
+
 static void api_text_buffer_insert(Value b, Value it, Value text, double len) {
   Value s = text_of(b), part = zxv_units(text, 0, utf8_extent(text, len, 0));
   int x = api_text_iter_get_offset(it);
-  api_text_buffer_set_text(
-      b, zx_join(character_slice(s, 0, x), part, character_slice(s, x, -1)), -1);
+  tm_edit(b, x, 0, a_offset(part, -1, 1));
+  buffer_publish(b, zx_join(character_slice(s, 0, x), part, character_slice(s, x, -1)));
   api_text_iter_set_offset(it, x + a_offset(part, -1, 1));
 }
 
@@ -387,8 +395,8 @@ static void api_text_buffer_delete(Value b, Value a, Value end) {
   Value s = text_of(b);
   int x = api_text_iter_get_offset(a), y = api_text_iter_get_offset(end);
   if (x < y) {
-    api_text_buffer_set_text(
-        b, zx_join(character_slice(s, 0, x), character_slice(s, y, -1)), -1);
+    tm_edit(b, x, y - x, 0);
+    buffer_publish(b, zx_join(character_slice(s, 0, x), character_slice(s, y, -1)));
     api_text_iter_set_offset(end, x);
   }
 }

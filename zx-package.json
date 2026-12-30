@@ -4,7 +4,9 @@
   "name": "ziran/gtk3",
   "license": "BSD-3-Clause",
   "description": "Portable GTK 3 icon and tree view hit testing, selection and widget state.",
-  "dependencies": {},
+  "dependencies": {
+    "ziran/text": "e5c77a173a5a6c02bd9ef217f4b972cad3242f13"
+  },
   "entries": {
     "view": {
       "source": "view.c",
@@ -22,6 +24,7 @@
     "include": [
       "signals.h",
       "keymap.h",
+      "keyvals.h",
       "model.h",
       "sortable.h",
       "binding.h",
@@ -38,6 +41,15 @@
       "pages.h",
       "collections.h",
       "editing.h",
+      "textmore.h",
+      "printing.h",
+      "gestures.h",
+      "icons.h",
+      "lifecycle.h",
+      "paths.h",
+      "modelmore.h",
+      "chooser.h",
+      "transfer.h",
       "generated.h"
     ]
   }
