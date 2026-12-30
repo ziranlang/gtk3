@@ -1,4 +1,110 @@
 // Generated from the ZX01 image descriptor table.
+export declare function gtk_tree_view_convert_tree_to_widget_coords(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_tree_view_convert_widget_to_tree_coords(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_tree_view_convert_bin_window_to_tree_coords(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_tree_view_convert_tree_to_bin_window_coords(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_tree_view_convert_bin_window_to_widget_coords(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_tree_view_convert_widget_to_bin_window_coords(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gdk_rectangle_equal(arg0: any, arg1: any): any;
+
+export declare function gdk_rectangle_union(arg0: any, arg1: any): any;
+
+export declare function gdk_rectangle_intersect(arg0: any, arg1: any): any;
+
+export declare function gtk_icon_view_set_item_padding(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_get_item_padding(arg0: any): number;
+
+export declare function gtk_icon_view_get_cell_rect(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
+export declare function gtk_tree_view_get_background_area(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_icon_view_convert_widget_to_bin_window_coords(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk3_set_scroll_offsets(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: number
+): void;
+
+export declare function gtk3_rubberband_end(arg0: any): void;
+
+export declare function gtk3_rubberband_update(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk3_rubberband_begin(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: any
+): void;
+
+export declare function gtk3_clear_rows(arg0: any): void;
+
+export declare function gtk3_set_row_cells(arg0: any, arg1: number, arg2: any): void;
+
+export declare function gtk_tree_selection_get_tree_view(arg0: any): any;
+
+export declare function gtk_tree_selection_get_selected(arg0: any): any;
+
+export declare function gtk_tree_selection_unselect_range(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_tree_selection_select_range(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
 export declare const GTK_SELECTION_MULTIPLE: number;
 export declare const GTK_SELECTION_BROWSE: number;
 export declare const GTK_SELECTION_SINGLE: number;

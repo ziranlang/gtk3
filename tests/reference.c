@@ -114,6 +114,10 @@ int main(int argc, char **argv) {
                    n.height, expected);
           }
         }
+        printf("h=m.%s(%c,%d,%d);if(h.x!==%d||h.y!==%d||h.width!==%d||h.height!==%d)"
+               "throw new Error('allocation');\n",
+               t ? "gtk_tree_view_get_background_area" : "gtk_icon_view_get_cell_rect",
+               t ? 't' : 'i', k, j, a.x, a.y, a.width, a.height);
         point(t, a.x, a.y);
         point(t, a.x + a.width - 1, a.y + a.height - 1);
         point(t, a.x + a.width, a.y);
@@ -157,6 +161,33 @@ int main(int argc, char **argv) {
       check(10 * m + 3);
     }
   }
+  gtk_tree_selection_set_mode(selection, GTK_SELECTION_MULTIPLE);
+  gtk_tree_selection_select_range(selection, paths[1], paths[0]);
+  puts("m.gtk_tree_selection_set_mode(s,3);m.gtk_tree_selection_select_range(s,1,0);");
+  check(50);
+  gtk_tree_selection_unselect_range(selection, paths[0], paths[0]);
+  puts("m.gtk_tree_selection_unselect_range(s,0,0);");
+  check(51);
+  gtk_tree_selection_set_mode(selection, GTK_SELECTION_SINGLE);
+  puts("m.gtk_tree_selection_set_mode(s,1);");
+  check(52);
+  GdkRectangle a = {-2, -1, 6, 3}, b = {2, 0, 8, 4}, clip, bounds;
+  g_assert(gdk_rectangle_intersect(&a, &b, &clip));
+  gdk_rectangle_union(&a, &b, &bounds);
+  puts("const a=m.gtk3_rectangle(-2,-1,6,3),b=m.gtk3_rectangle(2,0,8,4);");
+  printf("if(!m.gdk_rectangle_equal(m.gdk_rectangle_intersect(a,b),m.gtk3_rectangle(%d,"
+         "%d,%d,%d)))throw new Error('clip');\n",
+         clip.x, clip.y, clip.width, clip.height);
+  printf("if(!m.gdk_rectangle_equal(m.gdk_rectangle_union(a,b),m.gtk3_rectangle(%d,%d,%"
+         "d,%d)))throw new Error('bounds');\n",
+         bounds.x, bounds.y, bounds.width, bounds.height);
+  int bx, by;
+  gtk_tree_view_convert_widget_to_bin_window_coords(tree, 0, 0, &bx, &by);
+  printf("m.gtk3_set_scroll_offsets(t,%d,0,%d);\n", bx, -by);
+  gtk_tree_view_convert_widget_to_tree_coords(tree, 23, 71, &bx, &by);
+  printf("h=m.gtk_tree_view_convert_widget_to_tree_coords(t,23,71);if(h.x!==%d||h.y!==%"
+         "d)throw new Error('tree coordinates');\n",
+         bx, by);
   puts("print('GTK differential passed');}");
   g_list_free(cells);
   gtk_widget_destroy(win);

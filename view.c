@@ -26,6 +26,11 @@ static Value make_view(int tree) {
   zx_set(v, "tree", tree);
   zx_set(v, "anchor", -1);
   zx_set(v, "mode", 1);
+  zx_set(v, "drag", zx_bool(0));
+  zx_set(v, "scrollX", 0);
+  zx_set(v, "scrollY", 0);
+  zx_set(v, "header", 0);
+  zx_set(v, "padding", 6);
   return v;
 }
 
@@ -130,6 +135,7 @@ static void set_mode(Value v, double m) {
       zx_set(v, "anchor", -1);
     }
   }
+  zx_set(v, "drag", zx_bool(0));
   zx_set(v, "mode", m);
 }
 
@@ -214,6 +220,213 @@ static Value size(Value v) {
   return zx_props("width", zx_get(v, "width"), "height", zx_get(v, "height"));
 }
 
+static void change_range(Value v, double first, double last, int state) {
+  if (!valid(v, first) || !valid(v, last) || (state && mode(v) != 3)) {
+    return;
+  }
+  zx_set(v, "anchor", first);
+  int low = first < last ? first : last, high = first < last ? last : first;
+  for (int i = low; i <= high; i++) {
+    zx_set(row(v, i), "selected", state);
+  }
+}
+
+static void select_range(Value v, double first, double last) {
+  change_range(v, first, last, 1);
+}
+
+static void unselect_range(Value v, double first, double last) {
+  change_range(v, first, last, 0);
+}
+
+static Value get_selected(Value v) {
+  if (mode(v) != 3) {
+    for (int i = 0; i < count(v); i++) {
+      if (zxv_truth(selected(v, i))) {
+        return zx(i);
+      }
+    }
+  }
+  return zx_null();
+}
+
+static void replace_cells(Value v, double path, Value cells) {
+  if (valid(v, path)) {
+    zx_set(row(v, path), "cells", cells);
+  }
+}
+
+static void clear_rows(Value v) {
+  zx_set(v, "rows", zx_array());
+  zx_set(v, "anchor", -1);
+  zx_set(v, "drag", zx_bool(0));
+}
+
+static void begin_band(Value v, double x, double y, Value additive) {
+  if (mode(v) != 3) {
+    return;
+  }
+  zx_set(v, "drag", zx_bool(1));
+  zx_set(v, "originX", x);
+  zx_set(v, "originY", y);
+  if (!zxv_truth(additive)) {
+    mark_all(v, 0);
+  }
+  for (int i = 0; i < count(v); i++) {
+    zx_set(row(v, i), "before", selected(v, i));
+  }
+}
+
+static int row_overlaps(Value item, double x, double y, double width, double height) {
+  Value cells = zx_get(item, "cells");
+  for (int j = 0; j < zxv_length(cells); j++) {
+    Value r = zx_get(cells, j);
+    if (overlaps(x, y, width, height, zx_number(zx_get(r, "x")),
+                 zx_number(zx_get(r, "y")), zx_number(zx_get(r, "width")),
+                 zx_number(zx_get(r, "height")))) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void update_band(Value v, double x, double y) {
+  if (!zxv_truth(zx_get(v, "drag"))) {
+    return;
+  }
+  double ox = zx_number(zx_get(v, "originX")), oy = zx_number(zx_get(v, "originY"));
+  double left = x < ox ? x : ox, top = y < oy ? y : oy,
+         width = x < ox ? ox - x : x - ox, height = y < oy ? oy - y : y - oy;
+  // XOR with the snapshot at pointer down, never the preceding motion event.
+  for (int i = 0; i < count(v); i++) {
+    Value item = row(v, i);
+    int before = zxv_truth(zx_get(item, "before"));
+    zx_set(item, "selected", before != row_overlaps(item, left, top, width, height));
+  }
+}
+
+static void end_band(Value v) {
+  zx_set(v, "drag", zx_bool(0));
+}
+
+static void set_scroll(Value v, double x, double y, double header) {
+  zx_set(v, "scrollX", x);
+  zx_set(v, "scrollY", y);
+  zx_set(v, "header", header);
+}
+
+static Value point(double x, double y) {
+  return zx_props("x", x, "y", y);
+}
+
+static Value widget_to_bin(Value v, double x, double y) {
+  return point(x + zx_number(zx_get(v, "scrollX")),
+               y + (zxv_truth(zx_get(v, "tree")) ? -zx_number(zx_get(v, "header"))
+                                                 : zx_number(zx_get(v, "scrollY"))));
+}
+
+static Value bin_to_widget(Value v, double x, double y) {
+  return point(x - zx_number(zx_get(v, "scrollX")), y + zx_number(zx_get(v, "header")));
+}
+
+static Value tree_to_bin(Value v, double x, double y) {
+  return point(x, y - zx_number(zx_get(v, "scrollY")));
+}
+
+static Value bin_to_tree(Value v, double x, double y) {
+  return point(x, y + zx_number(zx_get(v, "scrollY")));
+}
+
+static Value widget_to_tree(Value v, double x, double y) {
+  return widget_to_bin(v, x, y + zx_number(zx_get(v, "scrollY")));
+}
+
+static Value tree_to_widget(Value v, double x, double y) {
+  return bin_to_widget(v, x, y - zx_number(zx_get(v, "scrollY")));
+}
+
+static Value allocation(Value v, double path, double cell) {
+  if (!valid(v, path)) {
+    return zx_null();
+  }
+  Value cells = zx_get(row(v, path), "cells");
+  if (!(cell >= 0 && cell < zxv_length(cells) && cell == (int)cell)) {
+    return zx_null();
+  }
+  Value r = zx_get(cells, cell);
+  double x = zx_number(zx_get(r, "x")), y = zx_number(zx_get(r, "y"));
+  if (!zxv_truth(zx_get(v, "tree"))) {
+    x -= zx_number(zx_get(v, "scrollX"));
+    y -= zx_number(zx_get(v, "scrollY"));
+  }
+  return rect(x, y, zx_number(zx_get(r, "width")), zx_number(zx_get(r, "height")));
+}
+
+static Value intersection(Value a, Value b) {
+  double x = zx_number(zx_get(a, "x")), y = zx_number(zx_get(a, "y")),
+         u = zx_number(zx_get(b, "x")), v = zx_number(zx_get(b, "y"));
+  double right = x + zx_number(zx_get(a, "width")),
+         bottom = y + zx_number(zx_get(a, "height")),
+         r = u + zx_number(zx_get(b, "width")), d = v + zx_number(zx_get(b, "height"));
+  double left = x > u ? x : u, top = y > v ? y : v, w = (right < r ? right : r) - left,
+         h = (bottom < d ? bottom : d) - top;
+  if (w <= 0 || h <= 0) {
+    return zx_null();
+  }
+  return rect(left, top, w, h);
+}
+
+static Value rectangle_union(Value a, Value b) {
+  double x = zx_number(zx_get(a, "x")), y = zx_number(zx_get(a, "y")),
+         u = zx_number(zx_get(b, "x")), v = zx_number(zx_get(b, "y"));
+  double right = x + zx_number(zx_get(a, "width")),
+         bottom = y + zx_number(zx_get(a, "height")),
+         r = u + zx_number(zx_get(b, "width")), d = v + zx_number(zx_get(b, "height"));
+  double left = x < u ? x : u, top = y < v ? y : v;
+  return rect(left, top, (right > r ? right : r) - left,
+              (bottom > d ? bottom : d) - top);
+}
+
+static Value rectangle_equal(Value a, Value b) {
+  return zx_equal(zx_get(a, "x"), zx_get(b, "x")) &&
+                 zx_equal(zx_get(a, "y"), zx_get(b, "y")) &&
+                 zx_equal(zx_get(a, "width"), zx_get(b, "width")) &&
+                 zx_equal(zx_get(a, "height"), zx_get(b, "height"))
+             ? zx_bool(1)
+             : zx_bool(0);
+}
+
+static Value icon_rect(Value v, double path, Value cell) {
+  if (!valid(v, path)) {
+    return zx_null();
+  }
+  if (zxv_is_number(cell)) {
+    return allocation(v, path, zx_number(cell));
+  }
+  Value cells = zx_get(row(v, path), "cells");
+  if (!zxv_length(cells)) {
+    return zx_null();
+  }
+  Value area = allocation(v, path, 0);
+  for (int j = 1; j < zxv_length(cells); j++) {
+    area = rectangle_union(area, allocation(v, path, j));
+  }
+  double pad = zx_number(zx_get(v, "padding"));
+  return rect(zx_number(zx_get(area, "x")) - pad, zx_number(zx_get(area, "y")) - pad,
+              zx_number(zx_get(area, "width")) + 2 * pad,
+              zx_number(zx_get(area, "height")) + 2 * pad);
+}
+
+static double padding(Value v) {
+  return zx_number(zx_get(v, "padding"));
+}
+
+static void set_padding(Value v, double n) {
+  if (n >= 0) {
+    zx_set(v, "padding", n);
+  }
+}
+
 extern double gtk3_cell_intersects(double x, double y, double width, double height,
                                    double ax, double ay, double aw, double ah,
                                    double nx, double ny, double nw, double nh);
@@ -255,6 +468,38 @@ extern double GTK_SELECTION_SINGLE;
 extern double GTK_SELECTION_BROWSE;
 extern double GTK_SELECTION_MULTIPLE;
 
+extern void gtk_tree_selection_select_range(zx_value v, double first, double last);
+extern void gtk_tree_selection_unselect_range(zx_value v, double first, double last);
+extern zx_value gtk_tree_selection_get_selected(zx_value v);
+extern zx_value gtk_tree_selection_get_tree_view(zx_value v);
+extern void gtk3_set_row_cells(zx_value v, double path, zx_value cells);
+extern void gtk3_clear_rows(zx_value v);
+extern void gtk3_rubberband_begin(zx_value v, double x, double y, zx_value additive);
+extern void gtk3_rubberband_update(zx_value v, double x, double y);
+extern void gtk3_rubberband_end(zx_value v);
+extern void gtk3_set_scroll_offsets(zx_value v, double x, double y, double header);
+extern zx_value gtk_icon_view_convert_widget_to_bin_window_coords(zx_value v, double x,
+                                                                  double y);
+extern zx_value gtk_tree_view_get_background_area(zx_value v, double path, double cell);
+extern zx_value gtk_icon_view_get_cell_rect(zx_value v, double path, zx_value cell);
+extern double gtk_icon_view_get_item_padding(zx_value v);
+extern void gtk_icon_view_set_item_padding(zx_value v, double n);
+extern zx_value gdk_rectangle_intersect(zx_value a, zx_value b);
+extern zx_value gdk_rectangle_union(zx_value a, zx_value b);
+extern zx_value gdk_rectangle_equal(zx_value a, zx_value b);
+extern zx_value gtk_tree_view_convert_widget_to_bin_window_coords(zx_value v, double x,
+                                                                  double y);
+extern zx_value gtk_tree_view_convert_bin_window_to_widget_coords(zx_value v, double x,
+                                                                  double y);
+extern zx_value gtk_tree_view_convert_tree_to_bin_window_coords(zx_value v, double x,
+                                                                double y);
+extern zx_value gtk_tree_view_convert_bin_window_to_tree_coords(zx_value v, double x,
+                                                                double y);
+extern zx_value gtk_tree_view_convert_widget_to_tree_coords(zx_value v, double x,
+                                                            double y);
+extern zx_value gtk_tree_view_convert_tree_to_widget_coords(zx_value v, double x,
+                                                            double y);
+
 static void zx_module_init(void) {
   zxv_declared_public();
   zxv_export("gtk3_cell_intersects", zxv_callback(intersects));
@@ -295,4 +540,35 @@ static void zx_module_init(void) {
   zxv_export("GTK_SELECTION_SINGLE", zxv_number(1));
   zxv_export("GTK_SELECTION_BROWSE", zxv_number(2));
   zxv_export("GTK_SELECTION_MULTIPLE", zxv_number(3));
+  zxv_export("gtk_tree_selection_select_range", zxv_callback(select_range));
+  zxv_export("gtk_tree_selection_unselect_range", zxv_callback(unselect_range));
+  zxv_export("gtk_tree_selection_get_selected", zxv_callback(get_selected));
+  zxv_export("gtk_tree_selection_get_tree_view", zxv_callback(selection));
+  zxv_export("gtk3_set_row_cells", zxv_callback(replace_cells));
+  zxv_export("gtk3_clear_rows", zxv_callback(clear_rows));
+  zxv_export("gtk3_rubberband_begin", zxv_callback(begin_band));
+  zxv_export("gtk3_rubberband_update", zxv_callback(update_band));
+  zxv_export("gtk3_rubberband_end", zxv_callback(end_band));
+  zxv_export("gtk3_set_scroll_offsets", zxv_callback(set_scroll));
+  zxv_export("gtk_icon_view_convert_widget_to_bin_window_coords",
+             zxv_callback(widget_to_bin));
+  zxv_export("gtk_tree_view_get_background_area", zxv_callback(allocation));
+  zxv_export("gtk_icon_view_get_cell_rect", zxv_callback(icon_rect));
+  zxv_export("gtk_icon_view_get_item_padding", zxv_callback(padding));
+  zxv_export("gtk_icon_view_set_item_padding", zxv_callback(set_padding));
+  zxv_export("gdk_rectangle_intersect", zxv_callback(intersection));
+  zxv_export("gdk_rectangle_union", zxv_callback(rectangle_union));
+  zxv_export("gdk_rectangle_equal", zxv_callback(rectangle_equal));
+  zxv_export("gtk_tree_view_convert_widget_to_bin_window_coords",
+             zxv_callback(widget_to_bin));
+  zxv_export("gtk_tree_view_convert_bin_window_to_widget_coords",
+             zxv_callback(bin_to_widget));
+  zxv_export("gtk_tree_view_convert_tree_to_bin_window_coords",
+             zxv_callback(tree_to_bin));
+  zxv_export("gtk_tree_view_convert_bin_window_to_tree_coords",
+             zxv_callback(bin_to_tree));
+  zxv_export("gtk_tree_view_convert_widget_to_tree_coords",
+             zxv_callback(widget_to_tree));
+  zxv_export("gtk_tree_view_convert_tree_to_widget_coords",
+             zxv_callback(tree_to_widget));
 }
