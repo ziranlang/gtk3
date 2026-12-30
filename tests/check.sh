@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../../.."
+work=$(mktemp -d)
+client=$(mktemp modules/gtk3/tests/reference-XXXXXXXX.ts)
+trap 'rm -f "$client" "$work/reference"; rmdir "$work"' EXIT
+cc -std=c99 -Wall -Wextra modules/gtk3/tests/reference.c $(pkg-config --cflags --libs gtk+-3.0) -o "$work/reference"
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+xvfb-run -a "$work/reference" > "$client"
+./ziran run "$client"

@@ -3,3 +3,13 @@
 Import `ziran/gtk3/view`. `gtk3_cell_intersects(x,y,width,height,ax,ay,aw,ah,nx,ny,nw,nh)` returns 1 for positive-area overlap with the allocated icon or name rectangle and 0 otherwise. Use bin-window coordinates throughout. Empty renderers and padding between renderers do not count. A file browser or photo picker can supply its measured allocations directly.
 
 The behavior reference is [GTK 3.24.49 gtkiconview.c](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtkiconview.c) (LGPL-2.1-or-later). This independent BSD implementation uses ZX values. The SDK UI and raster packages do not own GTK renderer selection. Linking GTK would require a host display and GObject. No GTK code or binary ABI is included.
+
+## Working with views
+
+Create `gtk_icon_view_new()` or `gtk_tree_view_new()`. Supply each visible row in model order with `gtk3_append_row(view, [gtk3_rectangle(x,y,w,h), ...])`. The returned zero-based row index is its path. Use renderer allocations for icons and contiguous background rectangles for tree columns, in left-to-right order. Rebuild the rows when the layout changes.
+
+`gtk_icon_view_get_item_at_pos(view,x,y)` returns null for a miss or a record with `path` and `cell` (renderer index). `gtk_icon_view_get_path_at_pos` returns only the index or null. `gtk_tree_view_get_path_at_pos` returns null or a record with `path`, `column`, `cell_x` and `cell_y`. Treat path zero as a hit. The flat tree model uses the preceding row at shared boundaries. GTK's internal tree shape can affect ties in larger models.
+
+Use `gtk_icon_view_set_selection_mode` on the view or `gtk_tree_selection_set_mode` on `gtk_tree_view_get_selection(view)`. Both support NONE, SINGLE (default), BROWSE and MULTIPLE through the `GTK_SELECTION_*` constants. Use the corresponding `select_path`, `unselect_path`, `path_is_selected`, `select_all` and `unselect_all` functions. Widget visibility, sensitivity and size requests are local state. No native rendering, GObject signals, nested paths or automatic layout are provided.
+
+Run `modules/gtk3/tests/check.sh` from the SDK to compare allocations, hits and selection against the installed GTK 3 development library under Xvfb. See also [GTK tree view](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreeview.c) and [tree selection](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreeselection.c).

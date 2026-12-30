@@ -1,0 +1,169 @@
+// Generate ZX assertions from realized GTK widgets on the private X server.
+#include <gtk/gtk.h>
+#include <stdio.h>
+
+static GtkIconView *icons;
+static GtkTreeView *tree;
+static GtkTreeSelection *selection;
+static GtkTreePath *paths[2];
+static GList *cells;
+static GtkTreeViewColumn *columns[2];
+
+static void point(int t, int x, int y) {
+  GtkCellRenderer *cell = NULL;
+  GtkTreeViewColumn *col = NULL;
+  GtkTreePath *p = NULL;
+  int dx, dy;
+  int ok = t ? gtk_tree_view_get_path_at_pos(tree, x, y, &p, &col, &dx, &dy)
+             : gtk_icon_view_get_item_at_pos(icons, x, y, &p, &cell);
+  printf("h=m.gtk_%s(%c,%d,%d);",
+         t ? "tree_view_get_path_at_pos" : "icon_view_get_item_at_pos", t ? 't' : 'i',
+         x, y);
+  if (!ok) {
+    puts("if(h!==null)throw new Error('miss');");
+  } else {
+    printf("if(!h||h.path!==%d||h.%s!==%d", gtk_tree_path_get_indices(p)[0],
+           t ? "column" : "cell", t ? (col == columns[1]) : g_list_index(cells, cell));
+    if (t) {
+      printf("||h.cell_x!==%d||h.cell_y!==%d", dx, dy);
+    }
+    printf(")throw new Error('hit %d %d %d');\n", t, x, y);
+    gtk_tree_path_free(p);
+  }
+}
+
+static void check(int stage) {
+  for (int k = 0; k < 2; k++) {
+    printf("if(m.gtk_icon_view_path_is_selected(i,%d)!==%s)throw new Error('icon stage "
+           "%d');\n",
+           k, gtk_icon_view_path_is_selected(icons, paths[k]) ? "true" : "false",
+           stage);
+    printf("if(m.gtk_tree_selection_path_is_selected(s,%d)!==%s)throw new Error('tree "
+           "stage %d');\n",
+           k,
+           gtk_tree_selection_path_is_selected(selection, paths[k]) ? "true" : "false",
+           stage);
+  }
+}
+
+int main(int argc, char **argv) {
+  gtk_init(&argc, &argv);
+  GtkListStore *store = gtk_list_store_new(2, G_TYPE_STRING, GDK_TYPE_PIXBUF);
+  GdkPixbuf *pix = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, 24, 24);
+  gdk_pixbuf_fill(pix, 0xff0000ff);
+  for (int k = 0; k < 2; k++) {
+    GtkTreeIter it;
+    gtk_list_store_insert_with_values(store, &it, -1, 0, k ? "two" : "one", 1, pix, -1);
+    paths[k] = gtk_tree_path_new_from_indices(k, -1);
+  }
+  GtkWidget *win = gtk_window_new(GTK_WINDOW_TOPLEVEL),
+            *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_container_add(GTK_CONTAINER(win), box);
+  icons = GTK_ICON_VIEW(gtk_icon_view_new_with_model(GTK_TREE_MODEL(store)));
+  gtk_icon_view_set_pixbuf_column(icons, 1);
+  gtk_icon_view_set_text_column(icons, 0);
+  gtk_icon_view_set_columns(icons, 2);
+  gtk_icon_view_set_spacing(icons, 5);
+  tree = GTK_TREE_VIEW(gtk_tree_view_new_with_model(GTK_TREE_MODEL(store)));
+  selection = gtk_tree_view_get_selection(tree);
+  for (int j = 0; j < 2; j++) {
+    columns[j] = gtk_tree_view_column_new_with_attributes(
+        "Name", gtk_cell_renderer_text_new(), "text", 0, NULL);
+    gtk_tree_view_append_column(tree, columns[j]);
+  }
+  gtk_container_add(GTK_CONTAINER(box), GTK_WIDGET(icons));
+  gtk_container_add(GTK_CONTAINER(box), GTK_WIDGET(tree));
+  gtk_widget_show_all(win);
+  while (gtk_events_pending()) {
+    gtk_main_iteration();
+  }
+  cells = gtk_cell_layout_get_cells(GTK_CELL_LAYOUT(icons));
+  g_assert_cmpint(g_list_length(cells), ==, 2);
+  puts("import * as m from 'ziran/gtk3/view';import {print} from 'ziran';export "
+       "function main(){const "
+       "i=m.gtk_icon_view_new(),t=m.gtk_tree_view_new(),s=m.gtk_tree_view_get_"
+       "selection(t);let h:any=null;");
+  for (int t = 0; t < 2; t++) {
+    GdkRectangle r[2][2];
+    for (int k = 0; k < 2; k++) {
+      printf("m.gtk3_append_row(%c,[", t ? 't' : 'i');
+      for (int j = 0; j < 2; j++) {
+        GdkRectangle *a = &r[k][j];
+        if (t) {
+          gtk_tree_view_get_background_area(tree, paths[k], columns[j], a);
+        } else {
+          g_assert(gtk_icon_view_get_cell_rect(icons, paths[k],
+                                               g_list_nth_data(cells, j), a));
+        }
+        printf("m.gtk3_rectangle(%d,%d,%d,%d),", a->x, a->y, a->width, a->height);
+      }
+      puts("]);");
+    }
+    for (int k = 0; k < 2; k++) {
+      for (int j = 0; j < 2; j++) {
+        GdkRectangle a = r[k][j];
+        if (!t) {
+          for (int d = -1; d <= 1; d++) {
+            GdkRectangle probe = {a.x + a.width + d, a.y, 1, 1};
+            GdkRectangle l = r[k][0], n = r[k][1];
+            int expected = gdk_rectangle_intersect(&probe, &l, NULL) ||
+                           gdk_rectangle_intersect(&probe, &n, NULL);
+            printf("if(m.gtk3_cell_intersects(%d,%d,1,1,%d,%d,%d,%d,%d,%d,%d,%d)!==%d)"
+                   "throw new Error('rectangle');\n",
+                   probe.x, probe.y, l.x, l.y, l.width, l.height, n.x, n.y, n.width,
+                   n.height, expected);
+          }
+        }
+        point(t, a.x, a.y);
+        point(t, a.x + a.width - 1, a.y + a.height - 1);
+        point(t, a.x + a.width, a.y);
+        point(t, a.x, a.y + a.height);
+        point(t, a.x - 1, a.y);
+      }
+    }
+  }
+  GtkWidget *widget = GTK_WIDGET(icons);
+  gtk_widget_set_sensitive(widget, FALSE);
+  gtk_widget_set_size_request(widget, 0, 31);
+  int w, h;
+  gtk_widget_get_size_request(widget, &w, &h);
+  printf("m.gtk_widget_show(i);m.gtk_widget_set_sensitive(i,false);m.gtk_widget_set_"
+         "size_request(i,0,31);if(m.gtk_widget_get_visible(i)!==%s||m.gtk_widget_get_"
+         "sensitive(i)!==%s||m.gtk_widget_get_size_request(i).width!==%d||m.gtk_widget_"
+         "get_size_request(i).height!==%d)throw new Error('widget');\n",
+         gtk_widget_get_visible(widget) ? "true" : "false",
+         gtk_widget_get_sensitive(widget) ? "true" : "false", w, h);
+  int modes[] = {0, 1, 2, 3, 1};
+  for (int m = 0; m < 5; m++) {
+    gtk_icon_view_set_selection_mode(icons, modes[m]);
+    gtk_tree_selection_set_mode(selection, modes[m]);
+    printf("m.gtk_icon_view_set_selection_mode(i,%d);m.gtk_tree_selection_set_mode(s,%"
+           "d);\n",
+           modes[m], modes[m]);
+    check(10 * m);
+    for (int k = 0; k < 2; k++) {
+      gtk_icon_view_select_path(icons, paths[k]);
+      gtk_tree_selection_select_path(selection, paths[k]);
+      printf(
+          "m.gtk_icon_view_select_path(i,%d);m.gtk_tree_selection_select_path(s,%d);\n",
+          k, k);
+      check(10 * m + k + 1);
+    }
+    if (m != 3) {
+      gtk_icon_view_unselect_path(icons, paths[1]);
+      gtk_tree_selection_unselect_path(selection, paths[1]);
+      puts("m.gtk_icon_view_unselect_path(i,1);m.gtk_tree_selection_unselect_path(s,1)"
+           ";");
+      check(10 * m + 3);
+    }
+  }
+  puts("print('GTK differential passed');}");
+  g_list_free(cells);
+  gtk_widget_destroy(win);
+  g_object_unref(pix);
+  g_object_unref(store);
+  for (int k = 0; k < 2; k++) {
+    gtk_tree_path_free(paths[k]);
+  }
+  return 0;
+}
