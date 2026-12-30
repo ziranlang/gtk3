@@ -1267,7 +1267,9 @@ static int bx_index(Value b, Value n, Value ids, Value pending, Value parentObj,
       return 0;
     }
     Value ctor = bx_attr(n, zx("constructor"));
-    if (zxv_truth(ctor)) {
+    if (zx_equal(zx_get(n, "tag"), "template")) {
+      obj = parentObj;
+    } else if (zxv_truth(ctor)) {
       Value owner = api_builder_get_object(b, ctor);
       if (!zxv_truth(owner)) {
         return 0;
@@ -1349,8 +1351,8 @@ static void bx_finish(Value b, Value n) {
   }
 }
 
-static double api_builder_add_objects_from_string(Value b, Value source, double length,
-                                                  Value ids) {
+static double bx_load(Value b, Value source, double length, Value ids, Value instance,
+                      Value type) {
   Value doc = bx_xml(source, length);
   if (!zxv_is_array(doc) || zxv_length(doc) != 1) {
     return 0;
@@ -1378,6 +1380,14 @@ static double api_builder_add_objects_from_string(Value b, Value source, double 
           (major > 3 || (major == 3 && minor > 24))) {
         return 0;
       }
+    } else if (zx_equal(tag, "template") && zxv_truth(instance)) {
+      if (!zx_equal(bx_attr(c, zx("class")), type)) {
+        return 0;
+      }
+      zx_set(zx_get(c, "attrs"), "@id", type);
+      if (!bx_index(b, c, ids, pending, instance, zx_null())) {
+        return 0;
+      }
     } else if (!zx_equal(tag, "object") ||
                !bx_index(b, c, ids, pending, zx_null(), zx_null())) {
       return 0;
@@ -1391,6 +1401,17 @@ static double api_builder_add_objects_from_string(Value b, Value source, double 
     bx_finish(b, zx_get(pending, i));
   }
   return 1;
+}
+
+static double api_builder_extend_with_template(Value b, Value widgetInstance,
+                                               Value type, Value source,
+                                               double length) {
+  return bx_load(b, source, length, zx_null(), widgetInstance, type);
+}
+
+static double api_builder_add_objects_from_string(Value b, Value source, double length,
+                                                  Value ids) {
+  return bx_load(b, source, length, ids, zx_null(), zx_null());
 }
 
 static double api_builder_add_from_string(Value b, Value source, double length) {
@@ -1413,4 +1434,75 @@ static double api_builder_add_from_file(Value b, Value path) {
 static Value api_builder_new_from_file(Value path) {
   Value b = api_builder_new();
   return api_builder_add_from_file(b, path) ? b : zx_null();
+}
+
+static void api_builder_set_application(Value b, Value app) {
+  zx_set(b, "application", app);
+}
+
+static Value api_builder_get_application(Value b) {
+  return control_get(b, zx("application"), zx_null());
+}
+
+// GTK varargs are supplied as alternating names and callbacks, as for dialog buttons.
+static void api_builder_add_callback_symbols(Value b, Value pairs) {
+  for (int i = 0; i + 1 < zxv_length(pairs); i += 2) {
+    api_builder_add_callback_symbol(b, zx_get(pairs, i), zx_get(pairs, i + 1));
+  }
+}
+
+// Return the converted GValue directly. Null denotes conversion failure.
+static Value api_builder_value_from_string_type(Value b, Value type, Value text) {
+  if (!zxv_is_string(type) || !zxv_is_string(text)) {
+    return zx_null();
+  }
+  if (bx_in(type, zx(" gchararray string "))) {
+    return text;
+  }
+  if (bx_in(type, zx(" gboolean boolean "))) {
+    if (bx_true(text)) {
+      return zx_bool(1);
+    }
+    if (bx_in(text, zx(" false False FALSE no NO n f 0 "))) {
+      return zx_bool(0);
+    }
+    return zx_null();
+  }
+  if (bx_in(type, zx(" gint guint glong gulong gint64 guint64 int uint "))) {
+    char *s = zxv_utf8(text), *end = s;
+    long n = strtol(s, &end, 0);
+    int valid = end != s;
+    free(s);
+    return valid ? zx(n) : zx_null();
+  }
+  if (bx_in(type, zx(" gfloat gdouble float double "))) {
+    double x = zx_number(text);
+    return x == x && zxv_length(text) ? zx(x) : zx_null();
+  }
+  if (zx_equal(type, "GtkOrientation")) {
+    if (!bx_in(text, zx(" GTK_ORIENTATION_VERTICAL GTK_ORIENTATION_HORIZONTAL "
+                        "horizontal vertical 0 1 "))) {
+      return zx_null();
+    }
+    return bx_value(b, zx("orientation"), text);
+  }
+  if (zx_equal(type, "GtkAlign")) {
+    return bx_value(b, zx("halign"), text);
+  }
+  if (zx_equal(type, "GtkPackType")) {
+    return bx_value(b, zx("pack_type"), text);
+  }
+  Value obj = api_builder_get_object(b, text);
+  if (zxv_truth(obj) && (zx_equal(type, "GObject") || zx_equal(type, "GtkWidget") ||
+                         zx_equal(type, zx_get(obj, "gtkClass")))) {
+    return obj;
+  }
+  return zx_null();
+}
+
+static Value api_builder_value_from_string(Value b, Value spec, Value text) {
+  if (zxv_is_string(spec)) {
+    return bx_value(b, bx_key(spec), text);
+  }
+  return api_builder_value_from_string_type(b, zx_get(spec, "value_type"), text);
 }

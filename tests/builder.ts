@@ -1,5 +1,6 @@
 import * as g from "ziran/gtk3/view";
 import { print } from "ziran";
+
 const b = g.gtk_builder_new();
 const xml =
   "<interface><requires lib='gtk+' version='3.20'/><object class='GtkBox' id='root'><property name='orientation'>vertical</property><property name='spacing'>7</property><child><object class='GtkLabel' id='title'><property name='label'>Hé &amp; &#x41;</property><property name='visible'>yes</property></object><packing><property name='padding'>5</property></packing></child></object></interface>";
@@ -75,9 +76,36 @@ const signals = g.gtk_builder_new_from_string(
   "<interface><object class='GtkButton' id='constructor'><signal name='clicked' handler='picked'/></object></interface>",
   -1
 );
+
 function picked(button: any, data: any) {
   print(g.gtk_buildable_get_name(button), data);
 }
-g.gtk_builder_add_callback_symbol(signals, "picked", picked);
+
+g.gtk_builder_add_callback_symbols(signals, ["picked", picked]);
 g.gtk_builder_connect_signals(signals, "connected");
 g.gtk_button_clicked(g.gtk_builder_get_object(signals, "constructor"));
+const ext = g.gtk_builder_new(),
+  box = g.gtk_box_new(0, 0);
+const tpl =
+  "<interface><template class='GtkBox' parent='GtkContainer'><property name='spacing'>12</property><child><object class='GtkButton' id='go'/></child></template></interface>";
+const ok = g.gtk_builder_extend_with_template(
+  ext,
+  box,
+  g.gtk_builder_get_type_from_name(ext, "GtkBox"),
+  tpl,
+  tpl.length
+);
+print(
+  ok,
+  g.gtk_box_get_spacing(box),
+  g.gtk_builder_get_object(ext, "GtkBox") === box ? 1 : 0,
+  g.gtk_builder_get_object(ext, "go") ? 1 : 0
+);
+const app = g.gtk_application_new(null, 0);
+g.gtk_builder_set_application(ext, app);
+print(g.gtk_builder_get_application(ext) === app ? 1 : 0);
+print(
+  g.gtk_builder_value_from_string_type(ext, "gint", "0x2a"),
+  g.gtk_builder_value_from_string_type(ext, "GtkOrientation", "vertical"),
+  g.gtk_builder_value_from_string(ext, { value_type: "gboolean" }, "True") ? 1 : 0
+);

@@ -90,5 +90,35 @@ int main(int argc, char **argv) {
   gtk_builder_add_callback_symbol(signals, "picked", G_CALLBACK(picked));
   gtk_builder_connect_signals(signals, "connected");
   gtk_button_clicked(GTK_BUTTON(gtk_builder_get_object(signals, "constructor")));
+  GtkBuilder *ext = gtk_builder_new();
+  GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  const char *tpl =
+      "<interface><template class='GtkBox' parent='GtkContainer'><property "
+      "name='spacing'>12</property><child><object class='GtkButton' "
+      "id='go'/></child></template></interface>";
+  GError *error = NULL;
+  guint ok = gtk_builder_extend_with_template(ext, box, GTK_TYPE_BOX, tpl, strlen(tpl),
+                                              &error);
+  if (error) {
+    g_error("%s", error->message);
+  }
+  printf("%u %d %d %d\n", ok, gtk_box_get_spacing(GTK_BOX(box)),
+         gtk_builder_get_object(ext, "GtkBox") == G_OBJECT(box),
+         !!gtk_builder_get_object(ext, "go"));
+  GtkApplication *app = gtk_application_new(NULL, 0);
+  gtk_builder_set_application(ext, app);
+  printf("%d\n", gtk_builder_get_application(ext) == app);
+  GValue v = G_VALUE_INIT;
+  gtk_builder_value_from_string_type(ext, G_TYPE_INT, "0x2a", &v, NULL);
+  printf("%d ", g_value_get_int(&v));
+  g_value_unset(&v);
+  gtk_builder_value_from_string_type(ext, GTK_TYPE_ORIENTATION, "vertical", &v, NULL);
+  printf("%d ", g_value_get_enum(&v));
+  g_value_unset(&v);
+  gtk_builder_value_from_string(
+      ext, g_object_class_find_property(G_OBJECT_GET_CLASS(box), "homogeneous"), "True",
+      &v, NULL);
+  printf("%d\n", g_value_get_boolean(&v));
+  g_value_unset(&v);
   return 0;
 }
