@@ -1,4 +1,134 @@
 // Generated from the ZX01 image descriptor table.
+export declare const GTK_ORIENTATION_VERTICAL: number;
+export declare const GTK_ORIENTATION_HORIZONTAL: number;
+
+export declare function gtk_adjustment_set_step_increment(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_adjustment_get_step_increment(arg0: any): number;
+
+export declare function gtk_adjustment_set_page_increment(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_adjustment_get_page_increment(arg0: any): number;
+
+export declare function gtk_adjustment_set_page_size(arg0: any, arg1: number): void;
+
+export declare function gtk_adjustment_get_page_size(arg0: any): number;
+
+export declare function gtk_adjustment_get_value(arg0: any): number;
+
+export declare function gtk_adjustment_set_upper(arg0: any, arg1: number): void;
+
+export declare function gtk_adjustment_get_upper(arg0: any): number;
+
+export declare function gtk_adjustment_set_lower(arg0: any, arg1: number): void;
+
+export declare function gtk_adjustment_get_lower(arg0: any): number;
+
+export declare function gtk_toggle_button_set_active(arg0: any, arg1: any): void;
+
+export declare function gtk_toggle_button_get_active(arg0: any): any;
+
+export declare function gtk_orientable_set_orientation(arg0: any, arg1: number): void;
+
+export declare function gtk_orientable_get_orientation(arg0: any): number;
+
+export declare function gtk_box_set_homogeneous(arg0: any, arg1: any): void;
+
+export declare function gtk_box_get_homogeneous(arg0: any): any;
+
+export declare function gtk_box_set_spacing(arg0: any, arg1: number): void;
+
+export declare function gtk_box_get_spacing(arg0: any): number;
+
+export declare function gtk_button_set_label(arg0: any, arg1: any): void;
+
+export declare function gtk_button_get_label(arg0: any): any;
+
+export declare function gtk_entry_set_text(arg0: any, arg1: any): void;
+
+export declare function gtk_entry_get_text(arg0: any): any;
+
+export declare function gtk_label_set_text(arg0: any, arg1: any): void;
+
+export declare function gtk_label_get_text(arg0: any): any;
+
+export declare function gtk_adjustment_get_minimum_increment(arg0: any): number;
+
+export declare function gtk_adjustment_clamp_page(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
+export declare function gtk_adjustment_set_value(arg0: any, arg1: number): void;
+
+export declare function gtk_adjustment_configure(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: number,
+  arg4: number,
+  arg5: number,
+  arg6: number
+): void;
+
+export declare function gtk_adjustment_new(
+  arg0: number,
+  arg1: number,
+  arg2: number,
+  arg3: number,
+  arg4: number,
+  arg5: number
+): any;
+
+export declare function gtk_button_clicked(arg0: any): void;
+
+export declare function gtk_toggle_button_new_with_label(arg0: any): any;
+
+export declare function gtk_toggle_button_new(): any;
+
+export declare function gtk_button_new_with_label(arg0: any): any;
+
+export declare function gtk_button_new(): any;
+
+export declare function gtk_entry_new(): any;
+
+export declare function gtk_label_new(arg0: any): any;
+
+export declare function gtk_box_new(arg0: number, arg1: number): any;
+
+export declare function gtk_widget_get_opacity(arg0: any): number;
+
+export declare function gtk_widget_set_opacity(arg0: any, arg1: number): void;
+
+export declare function gtk_widget_set_no_show_all(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_get_no_show_all(arg0: any): any;
+
+export declare function gtk_widget_show_all(arg0: any): void;
+
+export declare function gtk_container_remove(arg0: any, arg1: any): void;
+
+export declare function gtk_container_add(arg0: any, arg1: any): void;
+
+export declare function gtk_container_get_children(arg0: any): any;
+
+export declare function gtk_widget_is_visible(arg0: any): any;
+
+export declare function gtk_widget_is_sensitive(arg0: any): any;
+
+export declare function gtk_widget_is_ancestor(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_get_toplevel(arg0: any): any;
+
+export declare function gtk_widget_get_parent(arg0: any): any;
+
 export declare function gtk_tree_view_convert_tree_to_widget_coords(
   arg0: any,
   arg1: number,

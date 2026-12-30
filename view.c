@@ -17,7 +17,8 @@ static double intersects(double x, double y, double width, double height, double
 // Rows are in model order. Tree columns use full background allocations.
 static Value widget(void) {
   return zx_props("visible", zx_bool(0), "sensitive", zx_bool(1), "width", -1, "height",
-                  -1);
+                  -1, "parent", zx_null(), "children", zx_array(), "noShow", zx_bool(0),
+                  "opacity", 1);
 }
 
 static Value make_view(int tree) {
@@ -201,8 +202,34 @@ static Value visible(Value v) {
   return zx_get(v, "visible");
 }
 
+// GTK merges inherited insensitive flags on attachment. Detaching leaves
+// the effective flag intact until a sensitivity transition clears it.
+static Value is_sensitive(Value v) {
+  return zx_bool(!zxv_truth(zx_get(v, "insensitive")));
+}
+
+static void propagate_sensitive(Value v, int enabled) {
+  enabled = enabled && zxv_truth(zx_get(v, "sensitive"));
+  if (enabled == zxv_truth(is_sensitive(v))) {
+    return;
+  }
+  zx_set(v, "insensitive", zx_bool(!enabled));
+  Value items = zx_get(v, "children");
+  for (int i = 0; i < zxv_length(items); i++) {
+    propagate_sensitive(zx_get(items, i), enabled);
+  }
+}
+
 static void set_sensitive(Value v, Value b) {
-  zx_set(v, "sensitive", zx_bool(zxv_truth(b)));
+  int enabled = zxv_truth(b);
+  if (enabled == zxv_truth(zx_get(v, "sensitive"))) {
+    return;
+  }
+  zx_set(v, "sensitive", zx_bool(enabled));
+  Value owner = zx_get(v, "parent");
+  if (!zxv_truth(owner) || zxv_truth(is_sensitive(owner))) {
+    propagate_sensitive(v, enabled);
+  }
 }
 
 static Value sensitive(Value v) {
@@ -427,6 +454,284 @@ static void set_padding(Value v, double n) {
   }
 }
 
+// Container ownership and effective state are independent of realization.
+static Value parent(Value v) {
+  return zx_get(v, "parent");
+}
+
+static Value top_level(Value v) {
+  while (zxv_truth(parent(v))) {
+    v = parent(v);
+  }
+  return v;
+}
+
+static Value ancestor(Value v, Value candidate) {
+  for (Value a = parent(v); zxv_truth(a); a = parent(a)) {
+    if (zx_equal(a, candidate)) {
+      return zx_bool(1);
+    }
+  }
+  return zx_bool(0);
+}
+
+static Value is_visible(Value v) {
+  while (zxv_truth(v)) {
+    if (!zxv_truth(visible(v))) {
+      return zx_bool(0);
+    }
+    v = parent(v);
+  }
+  return zx_bool(1);
+}
+
+static Value children(Value v) {
+  Value a = zx_array(), items = zx_get(v, "children");
+  for (int i = 0; i < zxv_length(items); i++) {
+    zx_set(a, i, zx_get(items, i));
+  }
+  return a;
+}
+
+static void add_child(Value v, Value child) {
+  if (zx_equal(v, child) || zxv_truth(parent(child)) || zxv_truth(ancestor(v, child))) {
+    return;
+  }
+  Value items = zx_get(v, "children");
+  zx_set(items, zxv_length(items), child);
+  if (!zxv_truth(is_sensitive(v))) {
+    propagate_sensitive(child, 0);
+  }
+  zx_set(child, "parent", v);
+}
+
+static void remove_child(Value v, Value child) {
+  if (!zx_equal(parent(child), v)) {
+    return;
+  }
+  Value items = zx_get(v, "children"), rest = zx_array();
+  int n = 0;
+  for (int i = 0; i < zxv_length(items); i++) {
+    Value item = zx_get(items, i);
+    if (!zx_equal(item, child)) {
+      zx_set(rest, n++, item);
+    }
+  }
+  zx_set(v, "children", rest);
+  zx_set(child, "parent", zx_null());
+}
+
+static void show_all(Value v) {
+  if (zxv_truth(zx_get(v, "noShow"))) {
+    return;
+  }
+  Value items = zx_get(v, "children");
+  for (int i = 0; i < zxv_length(items); i++) {
+    show_all(zx_get(items, i));
+  }
+  show(v);
+}
+
+static void set_no_show(Value v, Value state) {
+  zx_set(v, "noShow", zx_bool(zxv_truth(state)));
+}
+
+static Value no_show(Value v) {
+  return zx_get(v, "noShow");
+}
+
+static double clamp(double x, double low, double high) {
+  if (x > high) {
+    x = high;
+  }
+  return x < low ? low : x;
+}
+
+static void set_opacity(Value v, double x) {
+  zx_set(v, "opacity", (int)(clamp(x, 0, 1) * 255 + 0.5) / 255.0);
+}
+
+static double opacity(Value v) {
+  return zx_number(zx_get(v, "opacity"));
+}
+
+static Value box_new(double orientation, double spacing) {
+  Value v = widget();
+  zx_set(v, "orientation", orientation);
+  zx_set(v, "spacing", spacing);
+  zx_set(v, "homogeneous", zx_bool(0));
+  return v;
+}
+
+static Value label_new(Value text) {
+  Value v = widget();
+  zx_set(v, "text", zxv_is_string(text) ? zxv_to_string(text) : zx(""));
+  return v;
+}
+
+static Value text_of(Value v) {
+  return zx_get(v, "text");
+}
+
+static void set_text(Value v, Value text) {
+  if (zxv_is_string(text)) {
+    zx_set(v, "text", zxv_to_string(text));
+  }
+}
+
+static Value entry_new(void) {
+  return label_new(zx(""));
+}
+
+static Value button_new(void) {
+  Value v = widget();
+  zx_set(v, "text", zx_null());
+  return v;
+}
+
+static Value toggle_new(void) {
+  Value v = button_new();
+  zx_set(v, "toggle", zx_bool(1));
+  zx_set(v, "active", zx_bool(0));
+  return v;
+}
+
+static void click(Value v) {
+  if (zxv_truth(zx_get(v, "toggle"))) {
+    zx_set(v, "active", zx_bool(!zxv_truth(zx_get(v, "active"))));
+  }
+}
+
+static Value toggle_label(Value text) {
+  Value v = toggle_new();
+  set_text(v, text);
+  return v;
+}
+
+static void set_value(Value a, double x) {
+  double high = zx_number(zx_get(a, "upper")) - zx_number(zx_get(a, "page_size"));
+  zx_set(a, "value", clamp(x, zx_number(zx_get(a, "lower")), high));
+}
+
+static void configure(Value a, double x, double low, double high, double step,
+                      double page, double size) {
+  zx_set(a, "lower", low);
+  zx_set(a, "upper", high);
+  zx_set(a, "step_increment", step);
+  zx_set(a, "page_increment", page);
+  zx_set(a, "page_size", size);
+  set_value(a, x);
+}
+
+static Value adjustment_new(double x, double low, double high, double step, double page,
+                            double size) {
+  Value a = zx_object();
+  configure(a, x, low, high, step, page, size);
+  return a;
+}
+
+static void clamp_page(Value a, double first, double last) {
+  double low = zx_number(zx_get(a, "lower")), high = zx_number(zx_get(a, "upper")),
+         size = zx_number(zx_get(a, "page_size")), x = zx_number(zx_get(a, "value"));
+  first = clamp(first, low, high);
+  last = clamp(last, low, high);
+  if (x + size < last) {
+    x = last - size;
+  }
+  if (x > first) {
+    x = first;
+  }
+  zx_set(a, "value", x);
+}
+
+static double minimum_increment(Value a) {
+  double step = zx_number(zx_get(a, "step_increment")),
+         page = zx_number(zx_get(a, "page_increment"));
+  if (step == 0) {
+    return page;
+  }
+  if (page == 0) {
+    return step;
+  }
+  return (step < 0 ? -step : step) < (page < 0 ? -page : page) ? step : page;
+}
+
+static double get_spacing(Value v) {
+  return zx_number(zx_get(v, "spacing"));
+}
+
+static void set_spacing(Value v, double x) {
+  zx_set(v, "spacing", x);
+}
+
+static Value get_homogeneous(Value v) {
+  return zx_get(v, "homogeneous");
+}
+
+static void set_homogeneous(Value v, Value x) {
+  zx_set(v, "homogeneous", zx_bool(zxv_truth(x)));
+}
+
+static double get_orientation(Value v) {
+  return zx_number(zx_get(v, "orientation"));
+}
+
+static void set_orientation(Value v, double x) {
+  zx_set(v, "orientation", x);
+}
+
+static Value get_active(Value v) {
+  return zx_get(v, "active");
+}
+
+static void set_active(Value v, Value x) {
+  zx_set(v, "active", zx_bool(zxv_truth(x)));
+}
+
+static double get_lower(Value v) {
+  return zx_number(zx_get(v, "lower"));
+}
+
+static void set_lower(Value v, double x) {
+  zx_set(v, "lower", x);
+}
+
+static double get_upper(Value v) {
+  return zx_number(zx_get(v, "upper"));
+}
+
+static void set_upper(Value v, double x) {
+  zx_set(v, "upper", x);
+}
+
+static double get_value(Value v) {
+  return zx_number(zx_get(v, "value"));
+}
+
+static double get_page_size(Value v) {
+  return zx_number(zx_get(v, "page_size"));
+}
+
+static void set_page_size(Value v, double x) {
+  zx_set(v, "page_size", x);
+}
+
+static double get_page_increment(Value v) {
+  return zx_number(zx_get(v, "page_increment"));
+}
+
+static void set_page_increment(Value v, double x) {
+  zx_set(v, "page_increment", x);
+}
+
+static double get_step_increment(Value v) {
+  return zx_number(zx_get(v, "step_increment"));
+}
+
+static void set_step_increment(Value v, double x) {
+  zx_set(v, "step_increment", x);
+}
+
 extern double gtk3_cell_intersects(double x, double y, double width, double height,
                                    double ax, double ay, double aw, double ah,
                                    double nx, double ny, double nw, double nh);
@@ -500,6 +805,62 @@ extern zx_value gtk_tree_view_convert_widget_to_tree_coords(zx_value v, double x
 extern zx_value gtk_tree_view_convert_tree_to_widget_coords(zx_value v, double x,
                                                             double y);
 
+extern zx_value gtk_widget_get_parent(zx_value v);
+extern zx_value gtk_widget_get_toplevel(zx_value v);
+extern zx_value gtk_widget_is_ancestor(zx_value v, zx_value candidate);
+extern zx_value gtk_widget_is_sensitive(zx_value v);
+extern zx_value gtk_widget_is_visible(zx_value v);
+extern zx_value gtk_container_get_children(zx_value v);
+extern void gtk_container_add(zx_value v, zx_value child);
+extern void gtk_container_remove(zx_value v, zx_value child);
+extern void gtk_widget_show_all(zx_value v);
+extern zx_value gtk_widget_get_no_show_all(zx_value v);
+extern void gtk_widget_set_no_show_all(zx_value v, zx_value state);
+extern void gtk_widget_set_opacity(zx_value v, double x);
+extern double gtk_widget_get_opacity(zx_value v);
+extern zx_value gtk_box_new(double orientation, double spacing);
+extern zx_value gtk_label_new(zx_value text);
+extern zx_value gtk_entry_new(void);
+extern zx_value gtk_button_new(void);
+extern zx_value gtk_button_new_with_label(zx_value text);
+extern zx_value gtk_toggle_button_new(void);
+extern zx_value gtk_toggle_button_new_with_label(zx_value text);
+extern void gtk_button_clicked(zx_value v);
+extern zx_value gtk_adjustment_new(double x, double low, double high, double step,
+                                   double page, double size);
+extern void gtk_adjustment_configure(zx_value a, double x, double low, double high,
+                                     double step, double page, double size);
+extern void gtk_adjustment_set_value(zx_value a, double x);
+extern void gtk_adjustment_clamp_page(zx_value a, double first, double last);
+extern double gtk_adjustment_get_minimum_increment(zx_value a);
+extern zx_value gtk_label_get_text(zx_value v);
+extern void gtk_label_set_text(zx_value v, zx_value text);
+extern zx_value gtk_entry_get_text(zx_value v);
+extern void gtk_entry_set_text(zx_value v, zx_value text);
+extern zx_value gtk_button_get_label(zx_value v);
+extern void gtk_button_set_label(zx_value v, zx_value text);
+extern double gtk_box_get_spacing(zx_value v);
+extern void gtk_box_set_spacing(zx_value v, double x);
+extern zx_value gtk_box_get_homogeneous(zx_value v);
+extern void gtk_box_set_homogeneous(zx_value v, zx_value x);
+extern double gtk_orientable_get_orientation(zx_value v);
+extern void gtk_orientable_set_orientation(zx_value v, double x);
+extern zx_value gtk_toggle_button_get_active(zx_value v);
+extern void gtk_toggle_button_set_active(zx_value v, zx_value x);
+extern double gtk_adjustment_get_lower(zx_value v);
+extern void gtk_adjustment_set_lower(zx_value v, double x);
+extern double gtk_adjustment_get_upper(zx_value v);
+extern void gtk_adjustment_set_upper(zx_value v, double x);
+extern double gtk_adjustment_get_value(zx_value v);
+extern double gtk_adjustment_get_page_size(zx_value v);
+extern void gtk_adjustment_set_page_size(zx_value v, double x);
+extern double gtk_adjustment_get_page_increment(zx_value v);
+extern void gtk_adjustment_set_page_increment(zx_value v, double x);
+extern double gtk_adjustment_get_step_increment(zx_value v);
+extern void gtk_adjustment_set_step_increment(zx_value v, double x);
+extern double GTK_ORIENTATION_HORIZONTAL;
+extern double GTK_ORIENTATION_VERTICAL;
+
 static void zx_module_init(void) {
   zxv_declared_public();
   zxv_export("gtk3_cell_intersects", zxv_callback(intersects));
@@ -571,4 +932,57 @@ static void zx_module_init(void) {
              zxv_callback(widget_to_tree));
   zxv_export("gtk_tree_view_convert_tree_to_widget_coords",
              zxv_callback(tree_to_widget));
+  zxv_export("gtk_widget_get_parent", zxv_callback(parent));
+  zxv_export("gtk_widget_get_toplevel", zxv_callback(top_level));
+  zxv_export("gtk_widget_is_ancestor", zxv_callback(ancestor));
+  zxv_export("gtk_widget_is_sensitive", zxv_callback(is_sensitive));
+  zxv_export("gtk_widget_is_visible", zxv_callback(is_visible));
+  zxv_export("gtk_container_get_children", zxv_callback(children));
+  zxv_export("gtk_container_add", zxv_callback(add_child));
+  zxv_export("gtk_container_remove", zxv_callback(remove_child));
+  zxv_export("gtk_widget_show_all", zxv_callback(show_all));
+  zxv_export("gtk_widget_get_no_show_all", zxv_callback(no_show));
+  zxv_export("gtk_widget_set_no_show_all", zxv_callback(set_no_show));
+  zxv_export("gtk_widget_set_opacity", zxv_callback(set_opacity));
+  zxv_export("gtk_widget_get_opacity", zxv_callback(opacity));
+  zxv_export("gtk_box_new", zxv_callback(box_new));
+  zxv_export("gtk_label_new", zxv_callback(label_new));
+  zxv_export("gtk_entry_new", zxv_callback(entry_new));
+  zxv_export("gtk_button_new", zxv_callback(button_new));
+  zxv_export("gtk_button_new_with_label", zxv_callback(label_new));
+  zxv_export("gtk_toggle_button_new", zxv_callback(toggle_new));
+  zxv_export("gtk_toggle_button_new_with_label", zxv_callback(toggle_label));
+  zxv_export("gtk_button_clicked", zxv_callback(click));
+  zxv_export("gtk_adjustment_new", zxv_callback(adjustment_new));
+  zxv_export("gtk_adjustment_configure", zxv_callback(configure));
+  zxv_export("gtk_adjustment_set_value", zxv_callback(set_value));
+  zxv_export("gtk_adjustment_clamp_page", zxv_callback(clamp_page));
+  zxv_export("gtk_adjustment_get_minimum_increment", zxv_callback(minimum_increment));
+  zxv_export("gtk_label_get_text", zxv_callback(text_of));
+  zxv_export("gtk_label_set_text", zxv_callback(set_text));
+  zxv_export("gtk_entry_get_text", zxv_callback(text_of));
+  zxv_export("gtk_entry_set_text", zxv_callback(set_text));
+  zxv_export("gtk_button_get_label", zxv_callback(text_of));
+  zxv_export("gtk_button_set_label", zxv_callback(set_text));
+  zxv_export("gtk_box_get_spacing", zxv_callback(get_spacing));
+  zxv_export("gtk_box_set_spacing", zxv_callback(set_spacing));
+  zxv_export("gtk_box_get_homogeneous", zxv_callback(get_homogeneous));
+  zxv_export("gtk_box_set_homogeneous", zxv_callback(set_homogeneous));
+  zxv_export("gtk_orientable_get_orientation", zxv_callback(get_orientation));
+  zxv_export("gtk_orientable_set_orientation", zxv_callback(set_orientation));
+  zxv_export("gtk_toggle_button_get_active", zxv_callback(get_active));
+  zxv_export("gtk_toggle_button_set_active", zxv_callback(set_active));
+  zxv_export("gtk_adjustment_get_lower", zxv_callback(get_lower));
+  zxv_export("gtk_adjustment_set_lower", zxv_callback(set_lower));
+  zxv_export("gtk_adjustment_get_upper", zxv_callback(get_upper));
+  zxv_export("gtk_adjustment_set_upper", zxv_callback(set_upper));
+  zxv_export("gtk_adjustment_get_value", zxv_callback(get_value));
+  zxv_export("gtk_adjustment_get_page_size", zxv_callback(get_page_size));
+  zxv_export("gtk_adjustment_set_page_size", zxv_callback(set_page_size));
+  zxv_export("gtk_adjustment_get_page_increment", zxv_callback(get_page_increment));
+  zxv_export("gtk_adjustment_set_page_increment", zxv_callback(set_page_increment));
+  zxv_export("gtk_adjustment_get_step_increment", zxv_callback(get_step_increment));
+  zxv_export("gtk_adjustment_set_step_increment", zxv_callback(set_step_increment));
+  zxv_export("GTK_ORIENTATION_HORIZONTAL", zxv_number(0));
+  zxv_export("GTK_ORIENTATION_VERTICAL", zxv_number(1));
 }

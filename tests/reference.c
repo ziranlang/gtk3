@@ -46,6 +46,83 @@ static void check(int stage) {
   }
 }
 
+static const char *boolean(gboolean value) {
+  return value ? "true" : "false";
+}
+
+static void controls(void) {
+  GtkWidget *panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 7);
+  g_object_ref_sink(panel);
+  GtkWidget *label = gtk_label_new("café 😀"),
+            *toggle = gtk_toggle_button_new_with_label("Select"),
+            *entry = gtk_entry_new();
+  g_object_ref_sink(label);
+  gtk_container_add(GTK_CONTAINER(panel), label);
+  gtk_container_add(GTK_CONTAINER(panel), toggle);
+  gtk_container_add(GTK_CONTAINER(panel), entry);
+  gtk_entry_set_text(GTK_ENTRY(entry), gtk_label_get_text(GTK_LABEL(label)));
+  gtk_widget_set_no_show_all(entry, TRUE);
+  gtk_widget_show_all(panel);
+  gtk_widget_set_sensitive(panel, FALSE);
+  gtk_widget_set_opacity(panel, 0.5);
+  puts("const "
+       "panel=m.gtk_box_new(m.GTK_ORIENTATION_VERTICAL,7),label=m.gtk_label_new('café "
+       "😀'),toggle=m.gtk_toggle_button_new_with_label('Select'),entry=m.gtk_entry_new("
+       ");m.gtk_container_add(panel,label);m.gtk_container_add(panel,toggle);m.gtk_"
+       "container_add(panel,entry);m.gtk_entry_set_text(entry,m.gtk_label_get_text("
+       "label));m.gtk_widget_set_no_show_all(entry,true);m.gtk_widget_show_all(panel);"
+       "m.gtk_widget_set_sensitive(panel,false);m.gtk_widget_set_opacity(panel,0.5);");
+  printf("if(m.gtk_box_get_spacing(panel)!==%d||m.gtk_entry_get_text(entry)!=='%s'||m."
+         "gtk_widget_get_visible(entry)!==%s||m.gtk_widget_is_visible(label)!==%s||m."
+         "gtk_widget_is_sensitive(label)!==%s||m.gtk_widget_get_sensitive(label)!==%s)"
+         "throw new Error('container');\n",
+         gtk_box_get_spacing(GTK_BOX(panel)), gtk_entry_get_text(GTK_ENTRY(entry)),
+         boolean(gtk_widget_get_visible(entry)), boolean(gtk_widget_is_visible(label)),
+         boolean(gtk_widget_is_sensitive(label)),
+         boolean(gtk_widget_get_sensitive(label)));
+  printf("if(Math.abs(m.gtk_widget_get_opacity(panel)-%.17g)>1e-10)throw new "
+         "Error('opacity');\n",
+         gtk_widget_get_opacity(panel));
+  gtk_button_clicked(GTK_BUTTON(toggle));
+  printf("m.gtk_button_clicked(toggle);if(m.gtk_toggle_button_get_active(toggle)!==%s)"
+         "throw new Error('toggle');\n",
+         boolean(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(toggle))));
+  gtk_container_remove(GTK_CONTAINER(panel), label);
+  printf("m.gtk_container_remove(panel,label);if(m.gtk_container_get_children(panel)."
+         "length!==2||m.gtk_widget_get_parent(label)!==null||m.gtk_widget_is_sensitive("
+         "label)!==%s)throw new Error('remove');\n",
+         boolean(gtk_widget_is_sensitive(label)));
+  gtk_widget_set_sensitive(panel, TRUE);
+  gtk_container_add(GTK_CONTAINER(panel), label);
+  printf("m.gtk_widget_set_sensitive(panel,true);m.gtk_container_add(panel,label);if(m."
+         "gtk_widget_is_sensitive(label)!==%s)throw new Error('reparent');\n",
+         boolean(gtk_widget_is_sensitive(label)));
+  gtk_widget_set_sensitive(panel, FALSE);
+  gtk_widget_set_sensitive(panel, TRUE);
+  printf(
+      "m.gtk_widget_set_sensitive(panel,false);m.gtk_widget_set_sensitive(panel,true);"
+      "if(m.gtk_widget_is_sensitive(label)!==%s)throw new Error('propagate');\n",
+      boolean(gtk_widget_is_sensitive(label)));
+  g_object_unref(label);
+  g_object_unref(panel);
+  GtkAdjustment *adj = gtk_adjustment_new(300, 10, 100, 2, 20, 15);
+  g_object_ref_sink(adj);
+  printf("const "
+         "adj=m.gtk_adjustment_new(300,10,100,2,20,15);if(m.gtk_adjustment_get_value("
+         "adj)!==%g)throw new Error('upper');\n",
+         gtk_adjustment_get_value(adj));
+  gtk_adjustment_clamp_page(adj, 20, 25);
+  printf("m.gtk_adjustment_clamp_page(adj,20,25);if(m.gtk_adjustment_get_value(adj)!==%"
+         "g)throw new Error('clamp');\n",
+         gtk_adjustment_get_value(adj));
+  gtk_adjustment_configure(adj, -10, 2, 50, 0, 5, 80);
+  printf("m.gtk_adjustment_configure(adj,-10,2,50,0,5,80);if(m.gtk_adjustment_get_"
+         "value(adj)!==%g||m.gtk_adjustment_get_minimum_increment(adj)!==%g)throw new "
+         "Error('configure');\n",
+         gtk_adjustment_get_value(adj), gtk_adjustment_get_minimum_increment(adj));
+  g_object_unref(adj);
+}
+
 int main(int argc, char **argv) {
   gtk_init(&argc, &argv);
   GtkListStore *store = gtk_list_store_new(2, G_TYPE_STRING, GDK_TYPE_PIXBUF);
@@ -188,6 +265,7 @@ int main(int argc, char **argv) {
   printf("h=m.gtk_tree_view_convert_widget_to_tree_coords(t,23,71);if(h.x!==%d||h.y!==%"
          "d)throw new Error('tree coordinates');\n",
          bx, by);
+  controls();
   puts("print('GTK differential passed');}");
   g_list_free(cells);
   gtk_widget_destroy(win);

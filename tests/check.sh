@@ -7,5 +7,5 @@ trap 'rm -f "$client" "$work/reference"; rmdir "$work"' EXIT
 cc -std=c99 -Wall -Wextra modules/gtk3/tests/reference.c $(pkg-config --cflags --libs gtk+-3.0) -o "$work/reference"
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-xvfb-run -a "$work/reference" > "$client"
+LC_ALL=C.UTF-8 xvfb-run -a "$work/reference" > "$client"
 ./ziran run "$client"
