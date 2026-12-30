@@ -444,8 +444,23 @@ static Value api_accel_group_activate(Value group, Value detail, Value object,
   Value entries = api_accel_group_query(group, key, mods);
   for (int i = 0; i < zxv_length(entries); i++) {
     Value e = zx_get(entries, i);
-    if (zxv_index(accel_connections(), e, 0) >= 0 &&
-        zxv_truth(zx_call(zx_get(e, "closure"), group, object, key, mods))) {
+    if (zxv_index(accel_connections(), e, 0) < 0) {
+      continue;
+    }
+    Value closure = zx_get(e, "closure"), widget = zx_get(closure, "accelWidget");
+    if (zxv_truth(widget)) {
+      if (!zxv_truth(api_widget_can_activate_accel(widget, 0))) {
+        continue;
+      }
+      Value signal = zx_get(closure, "signal");
+      if (zx_equal(signal, "clicked")) {
+        click(widget);
+      } else if (!zx_equal(signal, "activate") || !zxv_truth(activate(widget))) {
+        emit_signal(widget, signal);
+      }
+      return zx_bool(1);
+    }
+    if (zxv_truth(zx_call(closure, group, object, key, mods))) {
       return zx_bool(1);
     }
   }
@@ -671,4 +686,222 @@ static void api_accel_label_set_accel_closure(Value label, Value closure) {
 static double api_accel_label_get_accel_width(Value label) {
   double width = metric(label, zx("accelStringWidth"));
   return width ? width + 3 : 0;
+}
+
+// GTK accel maps are lists of (gtk_accel_path "path" "accelerator") forms.
+// Semicolons comment out defaults, so loading does not override new defaults.
+static char *accel_space(char *p) {
+  while (*p) {
+    if (*p == ';') {
+      while (*p && *p != '\n') {
+        p++;
+      }
+    } else if (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') {
+      p++;
+    } else {
+      break;
+    }
+  }
+  return p;
+}
+
+static char *accel_quoted(char *p, Value *result) {
+  p = accel_space(p);
+  if (*p != '"') {
+    return NULL;
+  }
+  char *start = ++p, *out = p;
+  while (*p && *p != '"') {
+    if (*p == '\\' && p[1]) {
+      p++;
+      *out++ = *p == 'n' ? '\n' : *p == 'r' ? '\r' : *p == 't' ? '\t' : *p;
+    } else {
+      *out++ = *p;
+    }
+    p++;
+  }
+  if (!*p) {
+    return NULL;
+  }
+  *out = 0;
+  *result = zxv_string(start);
+  return p + 1;
+}
+
+static void accel_scan(char *p) {
+  while (*(p = accel_space(p))) {
+    if (!strncmp(p, "(gtk_accel_path", 15)) {
+      Value path, text;
+      char *q = accel_quoted(p + 15, &path);
+      if (q) {
+        q = accel_quoted(q, &text);
+      }
+      if (q && *(q = accel_space(q)) == ')') {
+        Value a = api_accelerator_parse(text);
+        api_accel_map_change_entry(path, metric(a, zx("key")), metric(a, zx("mods")),
+                                   zx_bool(1));
+        p = q + 1;
+        continue;
+      }
+    }
+    while (*p && *p != '\n') {
+      p++;
+    }
+  }
+}
+
+static void api_accel_map_load_scanner(Value scanner) {
+  Value text = zxv_is_string(scanner) ? scanner : zx_get(scanner, "text");
+  if (!zxv_is_string(text)) {
+    return;
+  }
+  char *s = zxv_utf8(text);
+  accel_scan(s);
+  free(s);
+}
+
+#include <unistd.h>
+#include <fcntl.h>
+
+static void accel_putc(int c, int fd) {
+  char byte = c;
+  write(fd, &byte, 1);
+}
+
+static void accel_puts(const char *s, int fd) {
+  int left = strlen(s);
+  while (left) {
+    int n = write(fd, s, left);
+    if (n <= 0) {
+      return;
+    }
+    s += n;
+    left -= n;
+  }
+}
+
+static void accel_write_string(int f, Value value) {
+  char *s = zxv_utf8(value);
+  accel_putc('"', f);
+  for (int i = 0; s[i]; i++) {
+    int c = (unsigned char)s[i];
+    if (c == '"' || c == '\\' || c == '\n' || c == '\t' || c == '\r') {
+      accel_putc('\\', f);
+      c = c == '\n' ? 'n' : c == '\t' ? 't' : c == '\r' ? 'r' : c;
+    }
+    accel_putc(c, f);
+  }
+  accel_putc('"', f);
+  free(s);
+}
+
+static void accel_stream(int f, int save) {
+  if (f < 0) {
+    return;
+  }
+  if (save) {
+    Value paths = accel_paths(), keys = zxv_property_keys(paths);
+    accel_puts("; GTK+ Accels\n\n", f);
+    for (int i = 0; i < zxv_length(keys); i++) {
+      Value path = zx_get(keys, i), e = zx_get(paths, path);
+      if (accel_filtered(path)) {
+        continue;
+      }
+      if (!accel_changed(e)) {
+        accel_puts("; ", f);
+      }
+      accel_puts("(gtk_accel_path ", f);
+      accel_write_string(f, path);
+      accel_putc(' ', f);
+      accel_write_string(
+          f, api_accelerator_name(metric(e, zx("key")), metric(e, zx("mods"))));
+      accel_puts(")\n", f);
+    }
+  } else {
+    int capacity = 1024, n = 0;
+    char *s = malloc(capacity);
+    while (s) {
+      if (n + 1 == capacity) {
+        char *next = capacity < 1073741824 ? realloc(s, capacity * 2) : NULL;
+        if (!next) {
+          free(s);
+          s = NULL;
+          break;
+        }
+        s = next;
+        capacity *= 2;
+      }
+      int count = read(f, s + n, capacity - n - 1);
+      if (count <= 0) {
+        break;
+      }
+      n += count;
+    }
+    if (s) {
+      s[n] = 0;
+      accel_scan(s);
+      free(s);
+    }
+  }
+}
+
+static void accel_file(Value path, int save) {
+  char *s = zxv_utf8(path);
+  int f = save ? open(s, O_CREAT | O_TRUNC | O_WRONLY, 0600) : open(s, O_RDONLY);
+  free(s);
+  if (f >= 0) {
+    accel_stream(f, save);
+    close(f);
+  }
+}
+
+static void api_accel_map_load(Value path) {
+  accel_file(path, 0);
+}
+
+static void api_accel_map_save(Value path) {
+  accel_file(path, 1);
+}
+
+static void api_accel_map_load_fd(double fd) {
+  accel_stream(fd, 0);
+}
+
+static void api_accel_map_save_fd(double fd) {
+  accel_stream(fd, 1);
+}
+
+static void api_widget_add_accelerator(Value widget, Value signal, Value group,
+                                       double key, double mods, double flags) {
+  if (!key) {
+    return;
+  }
+  Value closure = zx_props("accelWidget", widget, "signal", signal);
+  api_accel_group_connect(group, key, mods, (int)flags | 2, closure);
+  emit_signal(widget, zx("accel-closures-changed"));
+}
+
+static Value api_widget_list_accel_closures(Value widget) {
+  Value result = zx_array(), list = accel_connections();
+  for (int i = 0; i < zxv_length(list); i++) {
+    Value c = zx_get(zx_get(list, i), "closure");
+    if (zx_equal(zx_get(c, "accelWidget"), widget)) {
+      zxv_append(result, c);
+    }
+  }
+  return result;
+}
+
+static Value api_widget_remove_accelerator(Value widget, Value group, double key,
+                                           double mods) {
+  Value entries = api_accel_group_query(group, key, mods);
+  for (int i = 0; i < zxv_length(entries); i++) {
+    Value c = zx_get(zx_get(entries, i), "closure");
+    if (zx_equal(zx_get(c, "accelWidget"), widget)) {
+      api_accel_group_disconnect(group, c);
+      emit_signal(widget, zx("accel-closures-changed"));
+      return zx_bool(1);
+    }
+  }
+  return zx_bool(0);
 }

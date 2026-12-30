@@ -123,5 +123,25 @@ int main(int argc, char **argv) {
   gtk_accel_map_foreach(&a, visit);
   gtk_accel_map_foreach_unfiltered(&b, visit);
   printf("%d|%d\n", a, b);
+  GtkWidget *button = gtk_button_new();
+  gtk_widget_add_accelerator(button, "clicked", g, 120, 4, 1);
+  GList *closures = gtk_widget_list_accel_closures(button);
+  printf("%u|%d|", g_list_length(closures),
+         gtk_accel_group_from_accel_closure(closures->data) == g);
+  g_list_free(closures);
+  printf("%d|", gtk_widget_remove_accelerator(button, g, 120, 4));
+  printf("%u\n", g_list_length(gtk_widget_list_accel_closures(button)));
+  GScanner *scanner = g_scanner_new(NULL);
+  const char *input = "; comment\n(gtk_accel_path \"<Test>/First\" \"<Primary>F2\")\n";
+  g_scanner_input_text(scanner, input, strlen(input));
+  gtk_accel_map_load_scanner(scanner);
+  g_scanner_destroy(scanner);
+  gtk_accel_map_lookup_entry(p, &e);
+  printf("%u|%u|", e.accel_key, e.accel_mods);
+  gtk_accel_map_save(argv[1]);
+  gtk_accel_map_change_entry(p, 102, 0, TRUE);
+  gtk_accel_map_load(argv[1]);
+  gtk_accel_map_lookup_entry(p, &e);
+  printf("%u|%u\n", e.accel_key, e.accel_mods);
   return 0;
 }

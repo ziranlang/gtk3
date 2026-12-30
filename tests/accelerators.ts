@@ -131,4 +131,25 @@ export function main() {
   g.gtk_accel_map_foreach_unfiltered(b, visit);
   paths.push(a.total, b.total);
   print(paths.join("|"));
+
+  const button = g.gtk_button_new();
+  g.gtk_widget_add_accelerator(button, "clicked", group, 120, 4, 1);
+  const closures = g.gtk_widget_list_accel_closures(button);
+  print(
+    [
+      closures.length,
+      g.gtk_accel_group_from_accel_closure(closures[0]) === group ? 1 : 0,
+      g.gtk_widget_remove_accelerator(button, group, 120, 4) ? 1 : 0,
+      g.gtk_widget_list_accel_closures(button).length
+    ].join("|")
+  );
+  g.gtk_accel_map_load_scanner({
+    text: '; comment\n(gtk_accel_path "<Test>/First" "<Primary>F2")\n'
+  });
+  const first = g.gtk_accel_map_lookup_entry(p);
+  g.gtk_accel_map_save("accelerators.map");
+  g.gtk_accel_map_change_entry(p, 102, 0, true);
+  g.gtk_accel_map_load("accelerators.map");
+  const restored = g.gtk_accel_map_lookup_entry(p);
+  print([first.key, first.mods, restored.key, restored.mods].join("|"));
 }
