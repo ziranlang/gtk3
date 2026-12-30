@@ -322,6 +322,9 @@ static Value node_path(Value m, Value n) {
   }
   Value path = path_new();
   while (!zx_equal(m, n)) {
+    if (!zxv_truth(n)) {
+      return zx_null();
+    }
     path_prepend(path, zx_number(zx_get(n, "index")));
     n = zx_get(n, "up");
   }
@@ -377,9 +380,26 @@ static void reindex(Value kids, int start) {
   }
 }
 
+// Capture the new-to-old permutation before updating sibling indices.
+static void finish_reorder(Value m, Value p) {
+  Value kids = zx_get(p, "kids"), order = zx_array();
+  int watched = zxv_truth(zx_get(m, "handlers"));
+  if (watched) {
+    for (int i = 0; i < zxv_length(kids); i++) {
+      zxv_append(order, zx_get(zx_get(kids, i), "index"));
+    }
+  }
+  reindex(kids, 0);
+  model_changed(m);
+  if (watched) {
+    rows_reordered(m, node_path(m, p), iter_for(m, p), order);
+  }
+}
+
 #include "sortable.h"
 
-static Value store_insert(Value m, Value parent_iter, double pos) {
+static Value insert_node(Value m, Value parent_iter, double pos, Value cols,
+                         Value values, int count) {
   Value p = parent_node(m, parent_iter);
   if (!zxv_truth(p) || (!zx_equal(p, m) && model_flags(m) == 3)) {
     return zx_null();
@@ -405,6 +425,12 @@ static Value store_insert(Value m, Value parent_iter, double pos) {
     }
     zx_set(data, j, value);
   }
+  for (int i = 0; i < count; i++) {
+    double col = zx_number(zx_get(cols, i));
+    if (index_ok(col) && col < model_columns(m)) {
+      zx_set(data, col, zx_get(values, i));
+    }
+  }
   Value n = zx_props("up", p, "id", serial, "data", data, "kids", zx_array());
   if (pos == zxv_length(kids)) {
     zxv_append(kids, n);
@@ -413,8 +439,19 @@ static Value store_insert(Value m, Value parent_iter, double pos) {
   }
   reindex(kids, pos);
   model_changed(m);
-  reposition(m, n);
-  return iter_for(m, n);
+  reposition(m, n, 0);
+  Value it = iter_for(m, n);
+  if (zxv_truth(zx_get(m, "handlers"))) {
+    row_inserted(m, node_path(m, n), iter_copy(it));
+    if (!zx_equal(p, m) && zxv_length(kids) == 1 && zxv_truth(zx_get(p, "up"))) {
+      child_toggled(m, node_path(m, p), iter_for(m, p));
+    }
+  }
+  return it;
+}
+
+static Value store_insert(Value m, Value parent_iter, double pos) {
+  return insert_node(m, parent_iter, pos, zx_null(), zx_null(), 0);
 }
 
 static Value list_insert(Value m, double pos) {
@@ -449,7 +486,10 @@ static void store_set(Value m, Value it, double col, Value value) {
   Value n = model_node(m, it);
   if (zxv_truth(n) && index_ok(col) && col < model_columns(m)) {
     zx_set(zx_get(n, "data"), col, value);
-    reposition(m, n);
+    reposition(m, n, 1);
+    if (zxv_truth(zx_get(m, "handlers")) && zxv_truth(valid_iter(m, it))) {
+      row_changed(m, model_path(m, it), iter_copy(it));
+    }
   }
 }
 
@@ -467,7 +507,41 @@ static void store_values(Value m, Value it, Value cols, Value values, double n) 
       zx_set(zx_get(node, "data"), col, zx_get(values, i));
     }
   }
-  reposition(m, node);
+  reposition(m, node, 1);
+  if (zxv_truth(zx_get(m, "handlers")) && zxv_truth(valid_iter(m, it))) {
+    row_changed(m, model_path(m, it), iter_copy(it));
+  }
+}
+
+static Value removed_selections(Value m, Value node) {
+  Value changed = zx_array();
+  Value views = zx_get(m, "observers");
+  if (!zxv_truth(views)) {
+    return changed;
+  }
+  Value pending = zxv_range(views, 0, zxv_length(views));
+  for (int i = 0; i < zxv_length(pending); i++) {
+    Value v = zx_get(pending, i);
+    if (!zx_equal(zx_get(v, "model"), m)) {
+      continue;
+    }
+    Value rows = zx_get(v, "rows");
+    for (int j = 0; j < zxv_length(rows); j++) {
+      Value state = zx_get(rows, j);
+      if (!zxv_truth(zx_get(state, "selected"))) {
+        continue;
+      }
+      Value n = zx_get(state, "node");
+      while (zxv_truth(n) && !zx_equal(n, m) && !zx_equal(n, node)) {
+        n = zx_get(n, "up");
+      }
+      if (zx_equal(n, node)) {
+        zxv_append(changed, v);
+        break;
+      }
+    }
+  }
+  return changed;
 }
 
 static Value store_remove(Value m, Value it) {
@@ -476,6 +550,7 @@ static Value store_remove(Value m, Value it) {
     return zx_bool(0);
   }
   Value p = zx_get(n, "up"), kids = zx_get(p, "kids");
+  Value old_path = node_path(m, n);
   int index = zx_number(zx_get(n, "index"));
   zxv_splice(kids, index, 1, zxv_undefined());
   zx_set(n, "up", zx_null());
@@ -483,16 +558,41 @@ static Value store_remove(Value m, Value it) {
   Value next = nth_node(p, index);
   zx_set(it, "node", next);
   model_changed(m);
+  Value changed = removed_selections(m, n);
+  row_deleted(m, old_path);
+  for (int i = 0; i < zxv_length(changed); i++) {
+    Value v = zx_get(changed, i);
+    if (zx_equal(zx_get(v, "model"), m)) {
+      selection_changed(v);
+    }
+  }
+  if (!zx_equal(p, m) && !zxv_length(kids) && zxv_truth(zx_get(p, "up"))) {
+    child_toggled(m, node_path(m, p), iter_for(m, p));
+  }
   return zx_bool(zxv_truth(next));
 }
 
 static void store_clear(Value m) {
   Value kids = zx_get(m, "kids");
-  for (int i = 0; i < zxv_length(kids); i++) {
-    zx_set(zx_get(kids, i), "up", zx_null());
+  Value observers = zx_get(m, "observers"), handlers = zx_get(m, "handlers");
+  if ((!zxv_truth(observers) || !zxv_length(observers)) &&
+      (!zxv_truth(handlers) || !zxv_length(handlers))) {
+    for (int i = 0; i < zxv_length(kids); i++) {
+      zx_set(zx_get(kids, i), "up", zx_null());
+    }
+    zx_set(m, "kids", zx_array());
+    model_changed(m);
+    return;
   }
-  zx_set(m, "kids", zx_array());
-  model_changed(m);
+  while (zxv_length(kids)) {
+    Value node = zx_get(kids, 0);
+    if (model_flags(m) == 1) {
+      while (zxv_length(zx_get(node, "kids"))) {
+        node = nth_node(node, 0);
+      }
+    }
+    store_remove(m, iter_for(m, node));
+  }
 }
 
 static void store_swap(Value m, Value a, Value b) {
@@ -507,9 +607,7 @@ static void store_swap(Value m, Value a, Value b) {
   int i = zx_number(zx_get(n, "index")), j = zx_number(zx_get(o, "index"));
   zx_set(kids, i, o);
   zx_set(kids, j, n);
-  zx_set(n, "index", j);
-  zx_set(o, "index", i);
-  model_changed(m);
+  finish_reorder(m, zx_get(n, "up"));
 }
 
 static void tree_reorder(Value m, Value it, Value order) {
@@ -534,8 +632,7 @@ static void tree_reorder(Value m, Value it, Value order) {
     zx_set(next, i, zx_get(kids, j));
   }
   zx_set(p, "kids", next);
-  reindex(next, 0);
-  model_changed(m);
+  finish_reorder(m, p);
 }
 
 static void list_reorder(Value m, Value order) {
@@ -589,11 +686,7 @@ static Value tree_insert_values(Value m, Value p, double position, Value cols,
   if (!index_ok(n) || n > zxv_length(cols) || n > zxv_length(values)) {
     return zx_null();
   }
-  Value it = store_insert(m, p, position);
-  if (zxv_truth(it)) {
-    store_values(m, it, cols, values, n);
-  }
-  return it;
+  return insert_node(m, p, position, cols, values, n);
 }
 
 static Value list_insert_values(Value m, double position, Value cols, Value values,
@@ -628,8 +721,7 @@ static void move_relative(Value m, Value it, Value sibling, int after) {
   }
   zxv_splice(kids, from, 1, zxv_undefined());
   zxv_splice(kids, to, 0, zx_list(node));
-  reindex(kids, from < to ? from : to);
-  model_changed(m);
+  finish_reorder(m, p);
 }
 
 static void move_before(Value m, Value it, Value sibling) {

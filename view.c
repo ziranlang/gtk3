@@ -1,5 +1,6 @@
 #include <ziran_value.h>
 #include <zx.h>
+#include "signals.h"
 #include "model.h"
 
 static int overlaps(double x, double y, double w, double h, double a, double b,
@@ -144,10 +145,15 @@ static Value selected(Value v, double i) {
   return zx_bool(valid(v, i) && zxv_truth(zx_get(row(v, i), "selected")));
 }
 
-static void mark_all(Value v, int state) {
+static int mark_all(Value v, int state) {
+  int changed = 0;
   for (int i = 0; i < count(v); i++) {
-    zx_set(row(v, i), "selected", state);
+    if (zxv_truth(selected(v, i)) != state) {
+      changed = 1;
+      zx_set(row(v, i), "selected", state);
+    }
   }
+  return changed;
 }
 
 static void set_mode(Value v, double m) {
@@ -155,10 +161,16 @@ static void set_mode(Value v, double m) {
   if (m == mode(v) || m < 0 || m > 3 || m != (int)m) {
     return;
   }
+  int changed = 0;
   int tree = zxv_truth(zx_get(v, "tree"));
   if (m == 0 || (tree && m != 3) || mode(v) == 3) {
     double anchor = zx_number(zx_get(v, "anchor"));
     int keep = tree && m != 0 && zxv_truth(selected(v, anchor));
+    for (int j = 0; j < count(v); j++) {
+      if (zxv_truth(selected(v, j)) && (!keep || anchor != j)) {
+        changed = 1;
+      }
+    }
     mark_all(v, 0);
     if (keep) {
       zx_set(row(v, anchor), "selected", 1);
@@ -168,6 +180,9 @@ static void set_mode(Value v, double m) {
   }
   zx_set(v, "drag", zx_bool(0));
   zx_set(v, "mode", m);
+  if (changed) {
+    selection_changed(v);
+  }
 }
 
 static void select_path(Value v, double i) {
@@ -179,23 +194,29 @@ static void select_path(Value v, double i) {
   }
   zx_set(row(v, i), "selected", 1);
   zx_set(v, "anchor", i);
+  selection_changed(v);
 }
 
 static void unselect_path(Value v, double i) {
-  if (valid(v, i) && (mode(v) != 2 || zxv_truth(zx_get(v, "tree")))) {
+  if (zxv_truth(selected(v, i)) && (mode(v) != 2 || zxv_truth(zx_get(v, "tree")))) {
     zx_set(row(v, i), "selected", 0);
+    selection_changed(v);
   }
 }
 
 static void select_all(Value v) {
   if (mode(v) == 3) {
-    mark_all(v, 1);
+    if (mark_all(v, 1)) {
+      selection_changed(v);
+    }
   }
 }
 
 static void unselect_all(Value v) {
   if (mode(v) != 2 || zxv_truth(zx_get(v, "tree"))) {
-    mark_all(v, 0);
+    if (mark_all(v, 0)) {
+      selection_changed(v);
+    }
   }
 }
 
@@ -217,15 +238,25 @@ static double n_selected(Value v) {
 }
 
 static void show(Value v) {
-  zx_set(v, "visible", zx_bool(1));
+  if (!zxv_truth(zx_get(v, "visible"))) {
+    zx_set(v, "visible", zx_bool(1));
+    emit_signal(v, zx("show"));
+  }
 }
 
 static void hide(Value v) {
-  zx_set(v, "visible", zx_bool(0));
+  if (zxv_truth(zx_get(v, "visible"))) {
+    zx_set(v, "visible", zx_bool(0));
+    emit_signal(v, zx("hide"));
+  }
 }
 
 static void set_visible(Value v, Value b) {
-  zx_set(v, "visible", zx_bool(zxv_truth(b)));
+  if (zxv_truth(b)) {
+    show(v);
+  } else {
+    hide(v);
+  }
 }
 
 static Value visible(Value v) {
@@ -283,8 +314,15 @@ static void change_range(Value v, double first, double last, int state) {
   }
   zx_set(v, "anchor", first);
   int low = first < last ? first : last, high = first < last ? last : first;
+  int changed = 0;
   for (int i = low; i <= high; i++) {
-    zx_set(row(v, i), "selected", state);
+    if (zxv_truth(selected(v, i)) != state) {
+      zx_set(row(v, i), "selected", state);
+      changed = 1;
+    }
+  }
+  if (changed) {
+    selection_changed(v);
   }
 }
 
@@ -331,7 +369,9 @@ static void begin_band(Value v, double x, double y, Value additive) {
   zx_set(v, "originX", x);
   zx_set(v, "originY", y);
   if (!zxv_truth(additive)) {
-    mark_all(v, 0);
+    if (mark_all(v, 0)) {
+      selection_changed(v);
+    }
   }
   for (int i = 0; i < count(v); i++) {
     zx_set(row(v, i), "before", selected(v, i));
@@ -358,11 +398,19 @@ static void update_band(Value v, double x, double y) {
   double ox = zx_number(zx_get(v, "originX")), oy = zx_number(zx_get(v, "originY"));
   double left = x < ox ? x : ox, top = y < oy ? y : oy,
          width = x < ox ? ox - x : x - ox, height = y < oy ? oy - y : y - oy;
+  int changed = 0;
   // XOR with the snapshot at pointer down, never the preceding motion event.
   for (int i = 0; i < count(v); i++) {
     Value item = row(v, i);
     int before = zxv_truth(zx_get(item, "before"));
-    zx_set(item, "selected", before != row_overlaps(item, left, top, width, height));
+    int next = before != row_overlaps(item, left, top, width, height);
+    if (next != zxv_truth(selected(v, i))) {
+      zx_set(item, "selected", next);
+      changed = 1;
+    }
+  }
+  if (changed) {
+    selection_changed(v);
   }
 }
 
@@ -609,12 +657,20 @@ static Value text_of(Value v) {
 
 static void set_text(Value v, Value text) {
   if (zxv_is_string(text)) {
+    if (zx_equal(text, text_of(v))) {
+      return;
+    }
     zx_set(v, "text", zxv_to_string(text));
+    if (zxv_truth(zx_get(v, "entry"))) {
+      emit_signal(v, zx("changed"));
+    }
   }
 }
 
 static Value entry_new(void) {
-  return label_new(zx(""));
+  Value v = label_new(zx(""));
+  zx_set(v, "entry", 1);
+  return v;
 }
 
 static Value button_new(void) {
@@ -633,7 +689,9 @@ static Value toggle_new(void) {
 static void click(Value v) {
   if (zxv_truth(zx_get(v, "toggle"))) {
     zx_set(v, "active", zx_bool(!zxv_truth(zx_get(v, "active"))));
+    toggled(v);
   }
+  emit_signal(v, zx("clicked"));
 }
 
 static Value toggle_label(Value text) {
@@ -644,17 +702,28 @@ static Value toggle_label(Value text) {
 
 static void set_value(Value a, double x) {
   double high = zx_number(zx_get(a, "upper")) - zx_number(zx_get(a, "page_size"));
-  zx_set(a, "value", clamp(x, zx_number(zx_get(a, "lower")), high));
+  x = clamp(x, zx_number(zx_get(a, "lower")), high);
+  if (!zx_equal(zx_get(a, "value"), zx(x))) {
+    zx_set(a, "value", x);
+    value_changed(a);
+  }
 }
 
 static void configure(Value a, double x, double low, double high, double step,
                       double page, double size) {
+  Value old = zx_get(a, "value");
   zx_set(a, "lower", low);
   zx_set(a, "upper", high);
   zx_set(a, "step_increment", step);
   zx_set(a, "page_increment", page);
   zx_set(a, "page_size", size);
-  set_value(a, x);
+  x = clamp(x, low, high - size);
+  zx_set(a, "value", x);
+  // GTK configure emits changed even when only the value changed.
+  adjustment_changed(a);
+  if (!zx_equal(old, zx(x))) {
+    value_changed(a);
+  }
 }
 
 static Value adjustment_new(double x, double low, double high, double step, double page,
@@ -675,7 +744,7 @@ static void clamp_page(Value a, double first, double last) {
   if (x > first) {
     x = first;
   }
-  zx_set(a, "value", x);
+  set_value(a, x);
 }
 
 static double minimum_increment(Value a) {
@@ -719,7 +788,9 @@ static Value get_active(Value v) {
 }
 
 static void set_active(Value v, Value x) {
-  zx_set(v, "active", zx_bool(zxv_truth(x)));
+  if (zxv_truth(x) != zxv_truth(get_active(v))) {
+    click(v);
+  }
 }
 
 static double get_lower(Value v) {
@@ -727,7 +798,10 @@ static double get_lower(Value v) {
 }
 
 static void set_lower(Value v, double x) {
-  zx_set(v, "lower", x);
+  if (x != get_lower(v)) {
+    zx_set(v, "lower", x);
+    adjustment_changed(v);
+  }
 }
 
 static double get_upper(Value v) {
@@ -735,7 +809,10 @@ static double get_upper(Value v) {
 }
 
 static void set_upper(Value v, double x) {
-  zx_set(v, "upper", x);
+  if (x != get_upper(v)) {
+    zx_set(v, "upper", x);
+    adjustment_changed(v);
+  }
 }
 
 static double get_value(Value v) {
@@ -747,7 +824,10 @@ static double get_page_size(Value v) {
 }
 
 static void set_page_size(Value v, double x) {
-  zx_set(v, "page_size", x);
+  if (x != get_page_size(v)) {
+    zx_set(v, "page_size", x);
+    adjustment_changed(v);
+  }
 }
 
 static double get_page_increment(Value v) {
@@ -755,7 +835,10 @@ static double get_page_increment(Value v) {
 }
 
 static void set_page_increment(Value v, double x) {
-  zx_set(v, "page_increment", x);
+  if (x != get_page_increment(v)) {
+    zx_set(v, "page_increment", x);
+    adjustment_changed(v);
+  }
 }
 
 static double get_step_increment(Value v) {
@@ -763,7 +846,10 @@ static double get_step_increment(Value v) {
 }
 
 static void set_step_increment(Value v, double x) {
-  zx_set(v, "step_increment", x);
+  if (x != get_step_increment(v)) {
+    zx_set(v, "step_increment", x);
+    adjustment_changed(v);
+  }
 }
 
 static void select_bound(Value v, Value path) {
@@ -1163,6 +1249,27 @@ extern void gtk_tree_view_column_clicked(zx_value m);
 extern double GTK_TREE_SORTABLE_DEFAULT_SORT_COLUMN_ID;
 extern double GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID;
 
+extern double g_signal_connect(zx_value object, zx_value name, zx_value callback,
+                               zx_value data);
+extern double g_signal_connect_after(zx_value object, zx_value name, zx_value callback,
+                                     zx_value data);
+extern zx_value g_signal_handler_is_connected(zx_value object, double id);
+extern void g_signal_handler_disconnect(zx_value object, double id);
+extern void g_signal_handler_block(zx_value object, double id);
+extern void g_signal_handler_unblock(zx_value object, double id);
+extern void gtk_adjustment_changed(zx_value a);
+extern void gtk_adjustment_value_changed(zx_value a);
+extern void gtk_toggle_button_toggled(zx_value v);
+extern void gtk_tree_sortable_sort_column_changed(zx_value m);
+extern void gtk_icon_view_item_activated(zx_value v, zx_value path);
+extern void gtk_tree_view_row_activated(zx_value v, zx_value path, zx_value column);
+extern void gtk_tree_model_row_changed(zx_value m, zx_value p, zx_value it);
+extern void gtk_tree_model_row_inserted(zx_value m, zx_value p, zx_value it);
+extern void gtk_tree_model_row_deleted(zx_value m, zx_value p);
+extern void gtk_tree_model_row_has_child_toggled(zx_value m, zx_value p, zx_value it);
+extern void gtk_tree_model_rows_reordered(zx_value m, zx_value p, zx_value it,
+                                          zx_value order);
+
 static void zx_module_init(void) {
   zxv_declared_public();
   zxv_export("gtk3_cell_intersects", zxv_callback(intersects));
@@ -1453,4 +1560,21 @@ static void zx_module_init(void) {
   zxv_export("gtk_tree_view_column_clicked", zxv_callback(column_clicked));
   zxv_export("GTK_TREE_SORTABLE_DEFAULT_SORT_COLUMN_ID", zxv_number(-1));
   zxv_export("GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID", zxv_number(-2));
+  zxv_export("g_signal_connect", zxv_callback(signal_connect));
+  zxv_export("g_signal_connect_after", zxv_callback(signal_after));
+  zxv_export("g_signal_handler_is_connected", zxv_callback(connected));
+  zxv_export("g_signal_handler_disconnect", zxv_callback(disconnect_handler));
+  zxv_export("g_signal_handler_block", zxv_callback(signal_block));
+  zxv_export("g_signal_handler_unblock", zxv_callback(signal_unblock));
+  zxv_export("gtk_adjustment_changed", zxv_callback(adjustment_changed));
+  zxv_export("gtk_adjustment_value_changed", zxv_callback(value_changed));
+  zxv_export("gtk_toggle_button_toggled", zxv_callback(toggled));
+  zxv_export("gtk_tree_sortable_sort_column_changed", zxv_callback(sort_changed));
+  zxv_export("gtk_icon_view_item_activated", zxv_callback(item_activated));
+  zxv_export("gtk_tree_view_row_activated", zxv_callback(row_activated));
+  zxv_export("gtk_tree_model_row_changed", zxv_callback(row_changed));
+  zxv_export("gtk_tree_model_row_inserted", zxv_callback(row_inserted));
+  zxv_export("gtk_tree_model_row_deleted", zxv_callback(row_deleted));
+  zxv_export("gtk_tree_model_row_has_child_toggled", zxv_callback(child_toggled));
+  zxv_export("gtk_tree_model_rows_reordered", zxv_callback(rows_reordered));
 }

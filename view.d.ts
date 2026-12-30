@@ -1,4 +1,69 @@
 // Generated from the ZX01 image descriptor table.
+export declare function gtk_tree_model_rows_reordered(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_tree_model_row_has_child_toggled(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_model_row_deleted(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_model_row_inserted(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_model_row_changed(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_tree_view_row_activated(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
+export declare function gtk_icon_view_item_activated(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_sortable_sort_column_changed(arg0: any): void;
+
+export declare function gtk_toggle_button_toggled(arg0: any): void;
+
+export declare function gtk_adjustment_value_changed(arg0: any): void;
+
+export declare function gtk_adjustment_changed(arg0: any): void;
+
+export declare function g_signal_handler_unblock(arg0: any, arg1: number): void;
+
+export declare function g_signal_handler_block(arg0: any, arg1: number): void;
+
+export declare function g_signal_handler_disconnect(arg0: any, arg1: number): void;
+
+export declare function g_signal_handler_is_connected(arg0: any, arg1: number): any;
+
+export declare function g_signal_connect_after(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): number;
+
+export declare function g_signal_connect(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): number;
+
 export declare const GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID: number;
 export declare const GTK_TREE_SORTABLE_DEFAULT_SORT_COLUMN_ID: number;
 

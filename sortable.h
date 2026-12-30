@@ -94,7 +94,7 @@ static void sort_subtree(Value m, Value parent) {
   }
   if (n > 1) {
     zx_set(parent, "kids", rows);
-    reindex(rows, 0);
+    finish_reorder(m, parent);
   }
   if (model_flags(m) == 1) {
     for (int i = 0; i < n; i++) {
@@ -122,6 +122,7 @@ static void set_sort(Value m, double id, double order) {
   }
   zx_set(m, "sortId", id);
   zx_set(m, "sortOrder", order);
+  sort_changed(m);
   resort(m);
 }
 
@@ -152,7 +153,7 @@ static void default_compare(Value m, Value func, Value data) {
 }
 
 // A single insert or edit only needs to move that node in its sibling array.
-static void reposition(Value m, Value node) {
+static void reposition(Value m, Value node, int notify) {
   if (sort_id(m) == -2) {
     return;
   }
@@ -169,7 +170,10 @@ static void reposition(Value m, Value node) {
   }
   zxv_splice(rows, from, 1, zxv_undefined());
   zxv_splice(rows, to, 0, zx_list(node));
-  reindex(rows, from < to ? from : to);
-  model_changed(m);
+  if (notify) {
+    finish_reorder(m, zx_get(node, "up"));
+  } else {
+    reindex(rows, from < to ? from : to);
+  }
 }
 #endif

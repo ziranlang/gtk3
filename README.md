@@ -10,7 +10,7 @@ Create `gtk_icon_view_new()` or `gtk_tree_view_new()`. Supply each visible row i
 
 `gtk_icon_view_get_item_at_pos(view,x,y)` returns null for a miss or a record with `path` and `cell` (renderer index). `gtk_icon_view_get_path_at_pos` returns only the index or null. `gtk_tree_view_get_path_at_pos` returns null or a record with `path`, `column`, `cell_x` and `cell_y`. Treat path zero as a hit. The flat tree model uses the preceding row at shared boundaries. GTK's internal tree shape can affect ties in larger models.
 
-Use `gtk_icon_view_set_selection_mode` on the view or `gtk_tree_selection_set_mode` on `gtk_tree_view_get_selection(view)`. Both support NONE, SINGLE (default), BROWSE and MULTIPLE through the `GTK_SELECTION_*` constants. Use the corresponding `select_path`, `unselect_path`, `path_is_selected`, `select_all` and `unselect_all` functions. Widget visibility, sensitivity and size requests are local state. Native rendering, GObject signals and automatic layout remain outside this entry.
+Use `gtk_icon_view_set_selection_mode` on the view or `gtk_tree_selection_set_mode` on `gtk_tree_view_get_selection(view)`. Both support NONE, SINGLE (default), BROWSE and MULTIPLE through the `GTK_SELECTION_*` constants. Use the corresponding `select_path`, `unselect_path`, `path_is_selected`, `select_all` and `unselect_all` functions. Widget visibility, sensitivity and size requests are local state. Native rendering, general GObject introspection and automatic layout remain outside this entry.
 
 Run `modules/gtk3/tests/check.sh` from the SDK to compare allocations, hits and selection against the installed GTK 3 development library under Xvfb. See also [GTK tree view](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreeview.c) and [tree selection](https://github.com/GNOME/gtk/blob/3.24.49/gtk/gtktreeselection.c).
 
@@ -45,3 +45,11 @@ Attach `gtk_tree_view_column_new()` objects with `gtk_tree_view_append_column` o
 ## Sorting
 
 `gtk_tree_sortable_set_sort_column_id(store,column,order)` sorts siblings in list and tree stores. The getter returns `{column,order,sorted}`. Use `GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID` to stop sorting. Setting a sort ID on a tree column enables `gtk_tree_view_column_clicked` to toggle order and cycle through an installed default comparator. Sort callbacks take `(model,leftIter,rightIter,data)` and return a signed comparison. The portable callback API takes the function and data without a destroy notifier. Built-in text order compares character codes. Supply a comparator for locale-aware collation.
+
+## Signals
+
+Call `g_signal_connect(instance, name, callback, data)` or `g_signal_connect_after` to register a synchronous callback. The callback receives the instance, signal arguments and caller data. Keep the returned ID for `g_signal_handler_block`, `g_signal_handler_unblock`, `g_signal_handler_is_connected` and `g_signal_handler_disconnect`. Blocking nests. A handler added during emission first runs on the next emission. Disconnecting a pending handler skips it immediately.
+
+Models emit `row-inserted`, `row-changed` and `row-has-child-toggled` with path and iterator, `row-deleted` with the old path and `rows-reordered` with parent path, parent iterator and the new-to-old index array. Sort changes emit `sort-column-changed`. Attach `changed` to the tree selection or `selection-changed` to an icon view. The portable tree selection shares its view's identity. Explicit activation uses `gtk_tree_view_row_activated` or `gtk_icon_view_item_activated`.
+
+Controls emit `show`, `hide`, entry `changed`, button `clicked`, toggle `toggled`, and adjustment `changed` and `value-changed`. This dispatcher implements the listed events. It does not discover signal types dynamically or run a native event loop.
