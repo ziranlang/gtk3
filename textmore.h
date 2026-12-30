@@ -352,10 +352,13 @@ static Value api_text_buffer_get_iter_at_mark(Value b, Value m) {
   return api_text_buffer_get_iter_at_offset(b, zx_number(zx_get(m, "offset")));
 }
 
+static void tm_refresh(Value b);
+
 static void api_text_buffer_move_mark(Value b, Value m, Value it) {
   if (zxv_truth(m) && zx_equal(api_text_mark_get_buffer(m), b)) {
     zx_set(m, "offset", api_text_iter_get_offset(it));
     dispatch(b, zx("mark-set"), 2, it, m, zx_null());
+    tm_refresh(b);
   }
 }
 
@@ -1269,8 +1272,13 @@ static Value tm_tag_xml(Value tag) {
                     zxv_truth(v) ? zx("TRUE") : zx("FALSE"), "\" />\n");
     }
   }
-  if (zxv_truth(props) && zxv_length(zxv_property_keys(props)) > 2) {
-    return zx_null();
+  if (zxv_truth(props)) {
+    Value fields = zxv_property_keys(props);
+    for (int i = 0; i < zxv_length(fields); i++) {
+      if (zxv_index(keys, zx_get(fields, i), 0) < 0) {
+        return zx_null();
+      }
+    }
   }
   return zx_join(xml, "  </tag>\n");
 }
@@ -1573,4 +1581,250 @@ static Value api_text_buffer_register_serialize_tagset(Value b, Value name) {
 
 static Value api_text_buffer_register_deserialize_tagset(Value b, Value name) {
   return tm_tagset(b, zx("deserializers"), name);
+}
+
+static void api_text_iter_free(Value it) {
+  zx_set(it, "buffer", zx_null());
+  zx_set(it, "offset", zx_null());
+}
+
+static Value api_text_iter_get_language(Value it) {
+  return tm_style(api_text_iter_get_buffer(it), api_text_iter_get_offset(it),
+                  zx("gtk_language"), zx("c"));
+}
+
+// Pango markup produces one anonymous text tag for each attribute run.
+static Value tm_markup_attrs(Value parent, Value name, Value node) {
+  Value attrs = zx_object(), keys = zxv_property_keys(parent);
+  for (int i = 0; i < zxv_length(keys); i++) {
+    Value key = zx_get(keys, i);
+    zx_set(attrs, key, zx_get(parent, key));
+  }
+  if (zx_equal(name, zx("b"))) {
+    zx_set(attrs, "weight", 700);
+  } else if (zx_equal(name, zx("i"))) {
+    zx_set(attrs, "style", 2);
+  } else if (zx_equal(name, zx("u"))) {
+    zx_set(attrs, "underline", 1);
+  } else if (zx_equal(name, zx("s"))) {
+    zx_set(attrs, "strikethrough", zx_bool(1));
+  } else if (zx_equal(name, zx("tt"))) {
+    zx_set(attrs, "family", "monospace");
+  } else if (zx_equal(name, zx("small"))) {
+    zx_set(attrs, "scale", 1.0 / 1.2);
+  } else if (zx_equal(name, zx("big"))) {
+    zx_set(attrs, "scale", 1.2);
+  } else if (zx_equal(name, zx("sub")) || zx_equal(name, zx("sup"))) {
+    zx_set(attrs, "scale", 1.0 / 1.2);
+    zx_set(attrs, "rise", zx_equal(name, zx("sup")) ? 5000 : -5000);
+  } else if (zx_equal(name, zx("span"))) {
+    Value names = zx_list("lang", "foreground", "background", "weight", "style",
+                          "underline", "family", "size", "strikethrough");
+    for (int i = 0; i < zxv_length(names); i++) {
+      Value key = zx_get(names, i), v = tm_attr(node, key);
+      if (zxv_is_string(v)) {
+        if (i == 0) {
+          key = zx("language");
+        }
+        if (i == 3 && zx_equal(v, zx("bold"))) {
+          v = zx(700);
+        }
+        if (i == 4 && zx_equal(v, zx("italic"))) {
+          v = zx(2);
+        }
+        if (i == 5 && zx_equal(v, zx("single"))) {
+          v = zx(1);
+        }
+        if (i == 8) {
+          v = zx_bool(zx_equal(v, zx("true")));
+        }
+        zx_set(attrs, key, v);
+      }
+    }
+  } else if (!zx_equal(name, zx("markup"))) {
+    return zx_null();
+  }
+  return attrs;
+}
+
+static void api_text_buffer_insert_markup(Value b, Value it, Value markup, double len) {
+  Value s = zxv_units(markup, 0, utf8_extent(markup, len, 0)), runs = zx_array(),
+        stack = zx_array(), attrs = zx_object();
+  int pos = 0;
+  while (pos < zxv_length(s)) {
+    int next = tm_locate(s, zx("<"), pos);
+    if (next < 0) {
+      next = zxv_length(s);
+    }
+    if (pos < next) {
+      zxv_append(runs, zx_props("text", tm_xml(zxv_units(s, pos, next - pos), 1),
+                                "attrs", attrs));
+    }
+    if (next == zxv_length(s)) {
+      break;
+    }
+    int stop = tm_locate(s, zx(">"), next);
+    if (stop < 0) {
+      return;
+    }
+    Value node = zxv_units(s, next, stop - next + 1);
+    if (zxv_char_code(node, 1) == 47) {
+      int last = zxv_length(stack) - 1;
+      if (last < 0) {
+        return;
+      }
+      Value prev = zx_get(stack, last);
+      if (!zx_equal(zx_get(prev, "name"), zxv_units(node, 2, zxv_length(node) - 3))) {
+        return;
+      }
+      attrs = zx_get(prev, "attrs");
+      zxv_splice(stack, last, 1, zxv_undefined());
+    } else {
+      int space = tm_locate(node, zx(" "), 0);
+      Value name = zxv_units(node, 1, (space < 0 ? zxv_length(node) - 1 : space) - 1);
+      zxv_append(stack, zx_props("name", name, "attrs", attrs));
+      attrs = tm_markup_attrs(attrs, name, node);
+      if (!zxv_truth(attrs)) {
+        return;
+      }
+    }
+    pos = stop + 1;
+  }
+  if (zxv_length(stack)) {
+    return;
+  }
+  for (int i = 0; i < zxv_length(runs); i++) {
+    Value run = zx_get(runs, i),
+          tag = api_text_buffer_create_tag(b, zx_null(), zx_get(run, "attrs"));
+    api_text_buffer_insert_with_tags(b, it, zx_get(run, "text"), -1, zx_list(tag));
+  }
+  if (zxv_length(runs)) {
+    api_text_buffer_create_tag(b, zx_null(), zx_object());
+  }
+}
+
+// transfer.h consumes the buffer format registry and supplies the clipboard
+// providers. The selection clipboard reads live bounds, ordinary copy snapshots.
+static Value api_target_list_new(Value a, double n);
+static void api_target_list_add(Value l, Value atom, double flags, double info);
+static void api_target_list_add_rich_text_targets(Value l, double info,
+                                                  double deserialize, Value b);
+static void api_target_list_add_text_targets(Value l, double info);
+static double api_clipboard_set_with_owner(Value c, Value a, double n, Value get,
+                                           Value clear, Value owner);
+static Value api_clipboard_get_owner(Value c);
+static void api_clipboard_clear(Value c);
+static Value api_clipboard_wait_for_text(Value c);
+static double api_selection_data_set_text(Value d, Value text, double n);
+static void api_selection_data_set(Value d, Value type, double format, Value data,
+                                   double length);
+
+static Value tm_targets(Value b, int paste) {
+  Value l = api_target_list_new(zx_null(), 0);
+  api_target_list_add(l, zx("GTK_TEXT_BUFFER_CONTENTS"), 1, -1);
+  api_target_list_add_rich_text_targets(l, -2, paste, b);
+  api_target_list_add_text_targets(l, -3);
+  return l;
+}
+
+static Value api_text_buffer_get_copy_target_list(Value b) {
+  return tm_targets(b, 0);
+}
+
+static Value api_text_buffer_get_paste_target_list(Value b) {
+  return tm_targets(b, 1);
+}
+
+static void tm_supply(Value clipboard, Value data, double info, Value b) {
+  Value bounds = zxv_truth(zx_get(b, "snapshot"))
+                     ? api_text_buffer_get_bounds(b)
+                     : api_text_buffer_get_selection_bounds(b);
+  if (!zxv_truth(bounds)) {
+    return;
+  }
+  Value a = zx_get(bounds, "start"), end = zx_get(bounds, "end"),
+        target = zx_get(data, "target");
+  if (info == -3) {
+    api_selection_data_set_text(data, api_text_iter_get_visible_text(a, end), -1);
+  } else if (info == -2) {
+    Value bytes = api_text_buffer_serialize(b, b, target, a, end);
+    if (zxv_truth(bytes)) {
+      api_selection_data_set(data, target, 8, bytes, zxv_length(bytes));
+    }
+  } else {
+    api_selection_data_set(data, target, 8, zx_list(b), 1);
+  }
+}
+
+static void tm_offer(Value b, Value clipboard) {
+  Value entries = zx_get(api_text_buffer_get_copy_target_list(b), "entries");
+  api_clipboard_set_with_owner(clipboard, entries, zxv_length(entries),
+                               zxv_callback(tm_supply), zx_null(), b);
+}
+
+static void tm_refresh(Value b) {
+  Value clips = zx_get(b, "selectionClips");
+  if (!zxv_truth(clips)) {
+    return;
+  }
+  for (int i = 0; i < zxv_length(clips); i++) {
+    Value c = zx_get(clips, i);
+    if (zxv_truth(api_text_buffer_get_has_selection(b))) {
+      tm_offer(b, c);
+    } else if (zx_equal(api_clipboard_get_owner(c), b)) {
+      api_clipboard_clear(c);
+    }
+  }
+}
+
+static void api_text_buffer_add_selection_clipboard(Value b, Value c) {
+  member_add(b, zx("selectionClips"), c);
+  tm_refresh(b);
+}
+
+static void api_text_buffer_remove_selection_clipboard(Value b, Value c) {
+  member_remove(b, zx("selectionClips"), c);
+  if (zx_equal(api_clipboard_get_owner(c), b)) {
+    api_clipboard_clear(c);
+  }
+}
+
+static void api_text_buffer_copy_clipboard(Value b, Value c) {
+  Value range = api_text_buffer_get_selection_bounds(b);
+  if (!zxv_truth(range)) {
+    return;
+  }
+  Value snapshot = api_text_buffer_new(zx_get(b, "table"));
+  zx_set(snapshot, "snapshot", zx_bool(1));
+  api_text_buffer_insert_range(snapshot, api_text_buffer_get_start_iter(snapshot),
+                               zx_get(range, "start"), zx_get(range, "end"));
+  tm_offer(snapshot, c);
+}
+
+static void api_text_buffer_cut_clipboard(Value b, Value c, Value def) {
+  api_text_buffer_copy_clipboard(b, c);
+  api_text_buffer_delete_selection(b, zx_bool(1), def);
+}
+
+static void api_text_buffer_paste_clipboard(Value b, Value c, Value location,
+                                            Value def) {
+  Value owner = api_clipboard_get_owner(c), text = api_clipboard_wait_for_text(c);
+  if (!zxv_is_string(text)) {
+    return;
+  }
+  api_text_buffer_begin_user_action(b);
+  if (!zxv_truth(location)) {
+    api_text_buffer_delete_selection(b, zx_bool(1), def);
+  }
+  Value it = zxv_truth(location) ? api_text_iter_copy(location) : tm_cursor(b);
+  if (zxv_truth(owner) && zxv_truth(zx_get(owner, "snapshot")) &&
+      zx_equal(zx_get(owner, "table"), zx_get(b, "table"))) {
+    api_text_buffer_insert_range_interactive(b, it,
+                                             api_text_buffer_get_start_iter(owner),
+                                             api_text_buffer_get_end_iter(owner), def);
+  } else {
+    api_text_buffer_insert_interactive(b, it, text, -1, def);
+  }
+  api_text_buffer_end_user_action(b);
+  dispatch(b, zx("paste-done"), 1, c, zx_null(), zx_null());
 }

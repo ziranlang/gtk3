@@ -255,6 +255,60 @@ int main(int argc, char **argv) {
   g_free(visible);
   g_free(data);
   g_object_unref(dest);
+  GtkTextBuffer *mtext = gtk_text_buffer_new(NULL);
+  gtk_text_buffer_get_start_iter(mtext, &i);
+  gtk_text_buffer_insert_markup(
+      mtext, &i, "Hi <b>x&amp;<i>y</i></b> <span lang=\"fr\">z</span>", -1);
+  puts("const "
+       "mt=m.gtk_text_buffer_new(null);i=m.gtk_text_buffer_get_start_iter(mt);m.gtk_"
+       "text_buffer_insert_markup(mt,i,'Hi <b>x&amp;<i>y</i></b> <span "
+       "lang=\"fr\">z</span>',-1);");
+  number("m.gtk_text_iter_get_offset(i)", gtk_text_iter_get_offset(&i), 0);
+  number("m.gtk_text_tag_table_get_size(m.gtk_text_buffer_get_tag_table(mt))",
+         gtk_text_tag_table_get_size(gtk_text_buffer_get_tag_table(mtext)), 0);
+  gtk_text_buffer_get_iter_at_offset(mtext, &i, 7);
+  printf("if(m.gtk_text_iter_get_language(m.gtk_text_buffer_get_iter_at_offset(mt,7))!="
+         "='%s')throw new Error('language');\n",
+         pango_language_to_string(gtk_text_iter_get_language(&i)));
+  GtkClipboard *clip = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
+  gtk_text_buffer_get_bounds(mtext, &a, &z);
+  gtk_text_buffer_select_range(mtext, &z, &a);
+  gtk_text_buffer_cut_clipboard(mtext, clip, TRUE);
+  puts("const "
+       "clip=m.gtk_clipboard_get('CLIPBOARD');m.gtk_text_buffer_select_range(mt,m.gtk_"
+       "text_buffer_get_end_iter(mt),m.gtk_text_buffer_get_start_iter(mt));m.gtk_text_"
+       "buffer_cut_clipboard(mt,clip,true);");
+  char *copied = gtk_clipboard_wait_for_text(clip);
+  printf("if(m.gtk_clipboard_wait_for_text(clip)!=='%s')throw new Error('cut');\n",
+         copied);
+  g_free(copied);
+  number("m.gtk_text_buffer_get_char_count(mt)", gtk_text_buffer_get_char_count(mtext),
+         0);
+  gtk_text_buffer_paste_clipboard(mtext, clip, NULL, TRUE);
+  while (gtk_events_pending()) {
+    gtk_main_iteration();
+  }
+  puts("m.gtk_text_buffer_paste_clipboard(mt,clip,null,true);");
+  number("m.gtk_text_buffer_get_char_count(mt)", gtk_text_buffer_get_char_count(mtext),
+         0);
+  for (int paste = 0; paste < 2; paste++) {
+    int n;
+    GtkTargetEntry *entries = gtk_target_table_new_from_list(
+        paste ? gtk_text_buffer_get_paste_target_list(mtext)
+              : gtk_text_buffer_get_copy_target_list(mtext),
+        &n);
+    printf("const "
+           "targets%d=m.gtk_target_table_new_from_list(m.gtk_text_buffer_get_%s_target_"
+           "list(mt));if(targets%d.length!==%d)throw new Error('target count');\n",
+           paste, paste ? "paste" : "copy", paste, n);
+    for (int k = 0; k < n; k++) {
+      printf("if(targets%d[%d].target!=='%s')throw new Error('target order');\n", paste,
+             k, entries[k].target);
+    }
+    gtk_target_table_free(entries, n);
+  }
+  gtk_clipboard_clear(clip);
+  g_object_unref(mtext);
   puts("print('GTK 3.24.49 text differential passed');}");
   g_object_unref(b);
   return 0;
