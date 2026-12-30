@@ -14,6 +14,8 @@ Coordinates and centers return `{x, y}`. Root coordinates return `{x_root, y_roo
 
 ## Keyboard conversion
 
+`gdk_keyval_name` resolves preferred spellings and formats Unicode key values as `U+` names. `gdk_keyval_from_name` accepts aliases such as `Next` and the `XF86` prefix for media keys. Unknown names yield `0xffffff`.
+
 `gdk_keyval_to_unicode` and `gdk_unicode_to_keyval` translate historical key symbols and Unicode characters. The two conversions are asymmetric for keys such as Return. `gdk_keyval_convert_case` returns `{lower, upper}`. The individual case converters and predicates use the same mapping, including symbols without case and the zero key value. This is layout-independent conversion after the host has translated a physical key.
 
 Run `python3 modules/gtk3/keymap.py` to regenerate the compact mapping tables with the pinned GDK library. The ZX client searches these tables without loading a host library. `sh modules/gtk3/tests/keymap.sh` compares a sample of historical key symbols, Unicode characters and special keys against the installed library.

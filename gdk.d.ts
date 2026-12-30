@@ -6,6 +6,16 @@ export interface KeyRange {
   mapped: number;
 }
 
+export interface KeyName {
+  code: number;
+  name: string;
+}
+
+export interface KeyNumber {
+  code: number;
+  index: number;
+}
+
 export declare const GDK_SCROLL_SMOOTH: number;
 export declare const GDK_SCROLL_RIGHT: number;
 export declare const GDK_SCROLL_LEFT: number;
@@ -126,3 +136,7 @@ export declare function gdk_keyval_to_upper(arg0: number): number;
 export declare function gdk_unicode_to_keyval(arg0: number): number;
 
 export declare function gdk_keyval_to_unicode(arg0: number): number;
+
+export declare function gdk_keyval_from_name(arg0: any): number;
+
+export declare function gdk_keyval_name(arg0: number): any;

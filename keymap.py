@@ -1,5 +1,6 @@
 """Generate compact keyboard mapping data from the pinned GDK public API."""
 import ctypes
+import re
 from pathlib import Path
 import subprocess
 
@@ -35,5 +36,28 @@ for form in ('upper', 'lower'):
     convert = getattr(lib, 'gdk_keyval_to_' + form)
     table('key_' + form, convert, range(65536), lambda k: k)
     table('unicode_' + form, convert, range(base, base + 0x110000), lambda k: lib.gdk_unicode_to_keyval(k - base))
+# Public key names include aliases. Query both directions independently since
+# GDK picks a single preferred spelling and uses U+ notation for tagged keys.
+lib.gdk_keyval_name.restype = ctypes.c_char_p
+include = subprocess.check_output(['pkg-config', '--variable=includedir', 'gdk-3.0'], text=True).strip()
+header = (Path(include) / 'gtk-3.0/gdk/gdkkeysyms.h').read_text()
+symbols = re.findall(r'^#define GDK_KEY_(\w+) (0x[0-9a-fA-F]+)', header, re.M)
+names = {name: lib.gdk_keyval_from_name(name.encode()) for name, _ in symbols}
+preferred = {}
+keys = set(range(1, 65536)) | {int(code, 16) for _, code in symbols} | set(range(0x1008fe00, 0x10090000))
+for key in sorted(keys):
+    name = lib.gdk_keyval_name(key).decode()
+    if name.startswith(('0x', 'U+')):
+        continue
+    names[name] = lib.gdk_keyval_from_name(name.encode())
+    preferred[key] = name
+order = sorted(names)
+output.append('static const KeyName by_name[] = {')
+output.extend('  {%d, "%s"},' % (names[name], name) for name in order)
+output.append('};')
+output.append('static const KeyNumber by_number[] = {')
+output.extend('  {%d, %d},' % (key, order.index(name)) for key, name in preferred.items())
+output.append('};')
+print('names', len(order), 'preferred', len(preferred))
 Path(__file__).with_name('keymap.h').write_text('\n'.join(output) + '\n')
 subprocess.run(['clang-format', '-i', Path(__file__).with_name('keymap.h')], check=True)
