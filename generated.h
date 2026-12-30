@@ -2139,10 +2139,6 @@ static Value api_entry_get_completion(Value p0) {
   return control_get(p0, zx("gtk_completion"), zx_null());
 }
 
-static void api_entry_set_completion(Value p0, Value p1) {
-  control_set(p0, zx("gtk_completion"), p1);
-}
-
 static Value api_entry_get_cursor_hadjustment(Value p0) {
   return control_get(p0, zx("gtk_cursor_hadjustment"), zx_null());
 }

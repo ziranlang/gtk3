@@ -185,10 +185,13 @@ static void api_action_group_add_action_with_accel(Value v, Value a, Value accel
   zx_set(a, "accelerator", accel);
 }
 
+static void action_removed(Value a);
+
 static void api_action_group_remove_action(Value v, Value a) {
   if (zx_equal(zx_get(a, "actionGroup"), v)) {
     member_remove(v, zx("actions"), a);
     zx_set(a, "actionGroup", zx_null());
+    action_removed(a);
   }
 }
 

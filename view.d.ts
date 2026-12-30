@@ -1575,6 +1575,12 @@ export declare function gtk_widget_translate_coordinates(
 
 export declare function gtk_widget_thaw_child_notify(arg0: any): void;
 
+export declare function gtk_widget_style_get_valist(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_style_get_property(arg0: any, arg1: any): any;
+
+export declare function gtk_widget_style_get(arg0: any, arg1: any): any;
+
 export declare function gtk_widget_size_request(arg0: any): any;
 
 export declare function gtk_widget_size_allocate_with_baseline(
@@ -1672,6 +1678,8 @@ export declare function gtk_widget_set_can_default(arg0: any, arg1: any): void;
 export declare function gtk_widget_set_app_paintable(arg0: any, arg1: any): void;
 
 export declare function gtk_widget_set_allocation(arg0: any, arg1: any): void;
+
+export declare function gtk_widget_reset_style(arg0: any): void;
 
 export declare function gtk_widget_reparent(arg0: any, arg1: any): void;
 
@@ -2000,6 +2008,8 @@ export declare function gtk_widget_get_default_direction(): number;
 
 export declare function gtk_widget_get_composite_name(arg0: any): any;
 
+export declare function gtk_widget_get_clipboard(arg0: any, arg1: any): any;
+
 export declare function gtk_widget_get_clip(arg0: any): any;
 
 export declare function gtk_widget_get_child_visible(arg0: any): any;
@@ -2133,11 +2143,36 @@ export declare function gtk_ui_manager_add_ui(
 
 export declare function gtk_true(): any;
 
+export declare function gtk_tree_view_unset_rows_drag_source(arg0: any): void;
+
+export declare function gtk_tree_view_unset_rows_drag_dest(arg0: any): void;
+
 export declare function gtk_tree_view_set_vadjustment(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_set_tooltip_row(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
 
 export declare function gtk_tree_view_set_tooltip_column(arg0: any, arg1: number): void;
 
+export declare function gtk_tree_view_set_tooltip_cell(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any,
+  arg4: any
+): void;
+
 export declare function gtk_tree_view_set_show_expanders(arg0: any, arg1: any): void;
+
+export declare function gtk_tree_view_set_search_position_func(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
 
 export declare function gtk_tree_view_set_search_equal_func(
   arg0: any,
@@ -2188,6 +2223,20 @@ export declare function gtk_tree_view_set_drag_dest_row(
   arg2: number
 ): void;
 
+export declare function gtk_tree_view_set_destroy_count_func(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
+export declare function gtk_tree_view_set_column_drag_function(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
 export declare function gtk_tree_view_scroll_to_point(
   arg0: any,
   arg1: number,
@@ -2208,6 +2257,14 @@ export declare function gtk_tree_view_map_expanded_rows(
   arg1: any,
   arg2: any
 ): void;
+
+export declare function gtk_tree_view_is_rubber_banding_active(arg0: any): any;
+
+export declare function gtk_tree_view_is_blank_at_pos(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
 
 export declare function gtk_tree_view_insert_column_with_data_func(
   arg0: any,
@@ -2242,6 +2299,8 @@ export declare function gtk_tree_view_get_tooltip_context(
 export declare function gtk_tree_view_get_tooltip_column(arg0: any): number;
 
 export declare function gtk_tree_view_get_show_expanders(arg0: any): any;
+
+export declare function gtk_tree_view_get_search_position_func(arg0: any): any;
 
 export declare function gtk_tree_view_get_search_equal_func(arg0: any): any;
 
@@ -2288,6 +2347,21 @@ export declare function gtk_tree_view_get_cell_area(
 ): any;
 
 export declare function gtk_tree_view_get_bin_window(arg0: any): any;
+
+export declare function gtk_tree_view_enable_model_drag_source(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: number,
+  arg4: number
+): void;
+
+export declare function gtk_tree_view_enable_model_drag_dest(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
 
 export declare function gtk_tree_view_columns_autosize(arg0: any): void;
 
@@ -3781,10 +3855,23 @@ export declare function gtk_switch_get_state(arg0: any): any;
 
 export declare function gtk_switch_get_active(arg0: any): any;
 
+export declare function gtk_style_provider_get_style_property(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: any
+): any;
+
 export declare function gtk_style_properties_unset_property(
   arg0: any,
   arg1: any,
   arg2: number
+): void;
+
+export declare function gtk_style_properties_set_valist(
+  arg0: any,
+  arg1: number,
+  arg2: any
 ): void;
 
 export declare function gtk_style_properties_set_property(
@@ -3792,6 +3879,12 @@ export declare function gtk_style_properties_set_property(
   arg1: any,
   arg2: number,
   arg3: any
+): void;
+
+export declare function gtk_style_properties_set(
+  arg0: any,
+  arg1: number,
+  arg2: any
 ): void;
 
 export declare function gtk_style_properties_new(): any;
@@ -3810,10 +3903,22 @@ export declare function gtk_style_properties_map_color(
 
 export declare function gtk_style_properties_lookup_color(arg0: any, arg1: any): any;
 
+export declare function gtk_style_properties_get_valist(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
 export declare function gtk_style_properties_get_property(
   arg0: any,
   arg1: any,
   arg2: number
+): any;
+
+export declare function gtk_style_properties_get(
+  arg0: any,
+  arg1: number,
+  arg2: any
 ): any;
 
 export declare function gtk_style_properties_clear(arg0: any): void;
@@ -3837,9 +3942,13 @@ export declare function gtk_style_context_set_frame_clock(arg0: any, arg1: any):
 
 export declare function gtk_style_context_set_direction(arg0: any, arg1: number): void;
 
+export declare function gtk_style_context_set_background(arg0: any, arg1: any): void;
+
 export declare function gtk_style_context_save(arg0: any): void;
 
 export declare function gtk_style_context_restore(arg0: any): void;
+
+export declare function gtk_style_context_reset_widgets(arg0: any): void;
 
 export declare function gtk_style_context_remove_region(arg0: any, arg1: any): void;
 
@@ -3860,9 +3969,23 @@ export declare function gtk_style_context_list_regions(arg0: any): any;
 
 export declare function gtk_style_context_list_classes(arg0: any): any;
 
+export declare function gtk_style_context_invalidate(arg0: any): void;
+
 export declare function gtk_style_context_has_region(arg0: any, arg1: any): any;
 
 export declare function gtk_style_context_has_class(arg0: any, arg1: any): any;
+
+export declare function gtk_style_context_get_valist(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): any;
+
+export declare function gtk_style_context_get_style_valist(arg0: any, arg1: any): any;
+
+export declare function gtk_style_context_get_style_property(arg0: any, arg1: any): any;
+
+export declare function gtk_style_context_get_style(arg0: any, arg1: any): any;
 
 export declare function gtk_style_context_get_state(arg0: any): number;
 
@@ -3905,6 +4028,8 @@ export declare function gtk_style_context_get_background_color(
   arg0: any,
   arg1: number
 ): any;
+
+export declare function gtk_style_context_get(arg0: any, arg1: number, arg2: any): any;
 
 export declare function gtk_style_context_add_region(
   arg0: any,
@@ -4082,6 +4207,8 @@ export declare function gtk_spinner_stop(arg0: any): void;
 export declare function gtk_spinner_start(arg0: any): void;
 
 export declare function gtk_spinner_new(): any;
+
+export declare function gtk_spin_button_update(arg0: any): void;
 
 export declare function gtk_spin_button_spin(
   arg0: any,
@@ -6357,7 +6484,24 @@ export declare function gtk_image_get_animation(arg0: any): any;
 
 export declare function gtk_image_clear(arg0: any): void;
 
+export declare function gtk_icon_view_unset_model_drag_source(arg0: any): void;
+
+export declare function gtk_icon_view_unset_model_drag_dest(arg0: any): void;
+
+export declare function gtk_icon_view_set_tooltip_item(
+  arg0: any,
+  arg1: any,
+  arg2: any
+): void;
+
 export declare function gtk_icon_view_set_tooltip_column(arg0: any, arg1: number): void;
+
+export declare function gtk_icon_view_set_tooltip_cell(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
 
 export declare function gtk_icon_view_set_reorderable(arg0: any, arg1: any): void;
 
@@ -6368,7 +6512,20 @@ export declare function gtk_icon_view_set_item_orientation(
   arg1: number
 ): void;
 
+export declare function gtk_icon_view_set_drag_dest_item(
+  arg0: any,
+  arg1: any,
+  arg2: number
+): void;
+
 export declare function gtk_icon_view_new_with_area(arg0: any): any;
+
+export declare function gtk_icon_view_get_tooltip_context(
+  arg0: any,
+  arg1: number,
+  arg2: number,
+  arg3: any
+): any;
 
 export declare function gtk_icon_view_get_tooltip_column(arg0: any): number;
 
@@ -6377,6 +6534,29 @@ export declare function gtk_icon_view_get_reorderable(arg0: any): any;
 export declare function gtk_icon_view_get_markup_column(arg0: any): number;
 
 export declare function gtk_icon_view_get_item_orientation(arg0: any): number;
+
+export declare function gtk_icon_view_get_drag_dest_item(arg0: any): any;
+
+export declare function gtk_icon_view_get_dest_item_at_pos(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): any;
+
+export declare function gtk_icon_view_enable_model_drag_source(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: number,
+  arg4: number
+): void;
+
+export declare function gtk_icon_view_enable_model_drag_dest(
+  arg0: any,
+  arg1: any,
+  arg2: number,
+  arg3: number
+): void;
 
 export declare function gtk_icon_theme_set_search_path(
   arg0: any,
@@ -7540,6 +7720,11 @@ export declare function gtk_event_box_get_above_child(arg0: any): any;
 
 export declare function gtk_entry_unset_invisible_char(arg0: any): void;
 
+export declare function gtk_entry_text_index_to_layout_index(
+  arg0: any,
+  arg1: number
+): number;
+
 export declare function gtk_entry_set_width_chars(arg0: any, arg1: number): void;
 
 export declare function gtk_entry_set_visibility(arg0: any, arg1: any): void;
@@ -7611,6 +7796,13 @@ export declare function gtk_entry_set_icon_from_gicon(
   arg2: any
 ): void;
 
+export declare function gtk_entry_set_icon_drag_source(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: number
+): void;
+
 export declare function gtk_entry_set_icon_activatable(
   arg0: any,
   arg1: number,
@@ -7635,6 +7827,11 @@ export declare function gtk_entry_progress_pulse(arg0: any): void;
 
 export declare function gtk_entry_new_with_buffer(arg0: any): any;
 
+export declare function gtk_entry_layout_index_to_text_index(
+  arg0: any,
+  arg1: number
+): number;
+
 export declare function gtk_entry_grab_focus_without_selecting(arg0: any): void;
 
 export declare function gtk_entry_get_width_chars(arg0: any): number;
@@ -7642,6 +7839,8 @@ export declare function gtk_entry_get_width_chars(arg0: any): number;
 export declare function gtk_entry_get_visibility(arg0: any): any;
 
 export declare function gtk_entry_get_text_length(arg0: any): number;
+
+export declare function gtk_entry_get_text_area(arg0: any): any;
 
 export declare function gtk_entry_get_tabs(arg0: any): any;
 
@@ -7684,11 +7883,21 @@ export declare function gtk_entry_get_icon_name(arg0: any, arg1: number): any;
 
 export declare function gtk_entry_get_icon_gicon(arg0: any, arg1: number): any;
 
+export declare function gtk_entry_get_icon_at_pos(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): number;
+
+export declare function gtk_entry_get_icon_area(arg0: any, arg1: number): any;
+
 export declare function gtk_entry_get_icon_activatable(arg0: any, arg1: number): any;
 
 export declare function gtk_entry_get_has_frame(arg0: any): any;
 
 export declare function gtk_entry_get_cursor_hadjustment(arg0: any): any;
+
+export declare function gtk_entry_get_current_icon_drag_source(arg0: any): number;
 
 export declare function gtk_entry_get_completion(arg0: any): any;
 
@@ -7727,6 +7936,13 @@ export declare function gtk_entry_completion_set_minimum_key_length(
   arg1: number
 ): void;
 
+export declare function gtk_entry_completion_set_match_func(
+  arg0: any,
+  arg1: any,
+  arg2: any,
+  arg3: any
+): void;
+
 export declare function gtk_entry_completion_set_inline_selection(
   arg0: any,
   arg1: any
@@ -7740,6 +7956,20 @@ export declare function gtk_entry_completion_set_inline_completion(
 export declare function gtk_entry_completion_new_with_area(arg0: any): any;
 
 export declare function gtk_entry_completion_new(): any;
+
+export declare function gtk_entry_completion_insert_prefix(arg0: any): void;
+
+export declare function gtk_entry_completion_insert_action_text(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
+
+export declare function gtk_entry_completion_insert_action_markup(
+  arg0: any,
+  arg1: number,
+  arg2: any
+): void;
 
 export declare function gtk_entry_completion_get_text_column(arg0: any): number;
 
@@ -7756,6 +7986,19 @@ export declare function gtk_entry_completion_get_minimum_key_length(arg0: any): 
 export declare function gtk_entry_completion_get_inline_selection(arg0: any): any;
 
 export declare function gtk_entry_completion_get_inline_completion(arg0: any): any;
+
+export declare function gtk_entry_completion_get_entry(arg0: any): any;
+
+export declare function gtk_entry_completion_get_completion_prefix(arg0: any): any;
+
+export declare function gtk_entry_completion_delete_action(
+  arg0: any,
+  arg1: number
+): void;
+
+export declare function gtk_entry_completion_compute_prefix(arg0: any, arg1: any): any;
+
+export declare function gtk_entry_completion_complete(arg0: any): void;
 
 export declare function gtk_entry_buffer_set_text(
   arg0: any,
@@ -7782,6 +8025,19 @@ export declare function gtk_entry_buffer_get_length(arg0: any): number;
 
 export declare function gtk_entry_buffer_get_bytes(arg0: any): number;
 
+export declare function gtk_entry_buffer_emit_inserted_text(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: number
+): void;
+
+export declare function gtk_entry_buffer_emit_deleted_text(
+  arg0: any,
+  arg1: number,
+  arg2: number
+): void;
+
 export declare function gtk_entry_buffer_delete_text(
   arg0: any,
   arg1: number,
@@ -7797,6 +8053,8 @@ export declare function gtk_editable_select_region(
   arg1: number,
   arg2: number
 ): void;
+
+export declare function gtk_editable_paste_clipboard(arg0: any): void;
 
 export declare function gtk_editable_insert_text(
   arg0: any,
@@ -7824,6 +8082,10 @@ export declare function gtk_editable_delete_text(
 ): void;
 
 export declare function gtk_editable_delete_selection(arg0: any): void;
+
+export declare function gtk_editable_cut_clipboard(arg0: any): void;
+
+export declare function gtk_editable_copy_clipboard(arg0: any): void;
 
 export declare function gtk_drag_unhighlight(arg0: any): void;
 
@@ -8036,6 +8298,10 @@ export declare function gtk_css_section_ref(arg0: any): any;
 export declare function gtk_css_provider_to_string(arg0: any): any;
 
 export declare function gtk_css_provider_new(): any;
+
+export declare function gtk_css_provider_load_from_path(arg0: any, arg1: any): any;
+
+export declare function gtk_css_provider_load_from_file(arg0: any, arg1: any): any;
 
 export declare function gtk_css_provider_load_from_data(
   arg0: any,
@@ -9150,6 +9416,13 @@ export declare function gtk_binding_set_find(arg0: any): any;
 
 export declare function gtk_binding_set_by_class(arg0: any): any;
 
+export declare function gtk_binding_set_add_path(
+  arg0: any,
+  arg1: number,
+  arg2: any,
+  arg3: number
+): void;
+
 export declare function gtk_binding_set_activate(
   arg0: any,
   arg1: number,
@@ -9176,6 +9449,11 @@ export declare function gtk_binding_entry_add_signall(
   arg3: any,
   arg4: any
 ): void;
+
+export declare function gtk_binding_entry_add_signal_from_string(
+  arg0: any,
+  arg1: any
+): number;
 
 export declare function gtk_binding_entry_add_signal(
   arg0: any,

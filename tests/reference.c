@@ -63,6 +63,7 @@ static const char *boolean(gboolean value) {
 #include "controls.h"
 #include "lifecycle.h"
 #include "dialogs.h"
+#include "interaction.h"
 
 static void controls(void) {
   GtkWidget *panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 7);
@@ -296,6 +297,7 @@ int main(int argc, char **argv) {
   check_lifecycle();
   check_paths();
   check_dialogs();
+  check_interaction();
   puts("print('GTK differential passed');}");
   g_list_free(cells);
   g_object_unref(pix);

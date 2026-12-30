@@ -143,7 +143,12 @@ static void intrinsic(Value v, double w, double h) {
   }
 }
 
+static void accel_measure_label(Value label);
+
 static double leaf_size(Value v, int vertical) {
+  if (!vertical && zx_equal(zx_get(v, "gtkClass"), "GtkAccelLabel")) {
+    accel_measure_label(v);
+  }
   Value measured = zx_get(v, vertical ? zx("contentHeight") : zx("contentWidth"));
   if (zxv_is_number(measured)) {
     return zx_number(measured);
