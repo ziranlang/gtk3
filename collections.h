@@ -423,7 +423,10 @@ static void list_insert_child(Value v, Value child, double pos) {
     show(wrapper);
     child = wrapper;
   }
+  zx_set(v, "insertingRow", 1);
   put_child(v, child, pos);
+  zx_set(v, "insertingRow", 0);
+  list_refresh(v);
 }
 
 static void api_list_box_prepend(Value v, Value child) {

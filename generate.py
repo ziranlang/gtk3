@@ -7,7 +7,6 @@ from pathlib import Path
 import re
 import json
 import sys
-import subprocess
 sys.dont_write_bytecode = True
 from adapters import register
 
@@ -25,15 +24,10 @@ def expose(name, result, args, body=None, symbol=None):
     exports[name] = (result, signature, symbol)
 
 
-headers = ['controls.h', 'tree.h', 'pages.h', 'collections.h', 'editing.h', 'inputs.h', 'textmore.h', 'gestures.h', 'icons.h', 'lifecycle.h', 'paths.h', 'modelmore.h', 'chooser.h', 'transfer.h', 'textview.h', 'accelerators.h', 'area.h', 'builder.h', 'dialogs.h', 'tools.h', 'styles.h', 'colors.h', 'actions.h', 'interaction.h', 'im.h', 'fonts.h', 'accessiblemore.h', 'printing_ops.h', 'printing.h']
-# With parallel header work, publish only signatures from already landed files.
-def header_source(name):
-    if '--committed='+name in sys.argv:
-        return subprocess.check_output(['git','show','HEAD:'+name], cwd=root,text=True)
-    return (root/name).read_text()
+headers = ['controls.h', 'tree.h', 'pages.h', 'collections.h', 'editing.h', 'inputs.h', 'textmore.h', 'gestures.h', 'icons.h', 'lifecycle.h', 'paths.h', 'modelmore.h', 'chooser.h', 'transfer.h', 'textview.h', 'accelerators.h', 'area.h', 'builder.h', 'dialogs.h', 'tools.h', 'styles.h', 'colors.h', 'actions.h', 'interaction.h', 'im.h', 'fonts.h', 'accessiblemore.h', 'printing_ops.h', 'extras.h', 'printing.h']
 
 for header in headers:
-    for result, name, args in re.findall(r'static\s+(Value|double|void)\s+api_(\w+)\s*\(([^)]*)\)\s*\{', header_source(header)):
+    for result, name, args in re.findall(r'static\s+(Value|double|void)\s+api_(\w+)\s*\(([^)]*)\)\s*\{', (root/header).read_text()):
         expose(name, result, re.findall(r'\b(Value|double)\b', args))
 
 

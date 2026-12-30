@@ -66,6 +66,7 @@
       "fonts.h",
       "accessiblemore.h",
       "printing_ops.h",
+      "extras.h",
       "generated.h"
     ]
   }

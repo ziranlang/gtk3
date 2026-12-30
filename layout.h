@@ -290,6 +290,12 @@ static void allocate(Value v, Value area) {
   double x = metric(next, zx("x")), y = metric(next, zx("y")),
          w = metric(next, zx("width")), h = metric(next, zx("height"));
   Value items = children(v);
+  for (int j = zxv_length(items) - 1; j >= 0; j--) {
+    Value flag = zx_get(zx_get(items, j), "gtk_child_visible");
+    if (zx_equal(flag, zx_bool(0))) {
+      zxv_splice(items, j, 1, zxv_undefined());
+    }
+  }
   if (zx_equal(zx_get(v, "gtkClass"), "GtkFixed") ||
       zx_equal(zx_get(v, "gtkClass"), "GtkLayout")) {
     for (int i = 0; i < zxv_length(items); i++) {

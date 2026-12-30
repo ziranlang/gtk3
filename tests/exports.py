@@ -7,8 +7,8 @@ from inventory import ROOT, declarations, inventory
 sdk = ROOT.parents[1]
 reference = inventory('Gtk')['function']
 names = sorted(set(declarations()) & reference)
-if 2 * len(names) < len(reference):
-    raise SystemExit('GTK function registration dropped below 50%')
+if 10 * len(names) < 9 * len(reference):
+    raise SystemExit('GTK function registration dropped below 90%')
 with tempfile.TemporaryDirectory() as work, tempfile.NamedTemporaryFile(
         mode='w', dir=ROOT/'tests', suffix='.ts') as client:
     client.write("import * as m from 'ziran/gtk3/view';import {print} from 'ziran';\n")
