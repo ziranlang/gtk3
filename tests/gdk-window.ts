@@ -1,6 +1,16 @@
 import * as g from "ziran/gtk3/gdk";
 import { print } from "ziran";
 
+function transitions(w: any) {
+  for (let e = g.gdk_event_get(); e; e = g.gdk_event_get()) {
+    if (e.type === g.GDK_WINDOW_STATE && e.window === w) {
+      print(["change", e.changed_mask, e.new_window_state, +e.send_event].join(" "));
+    }
+    g.gdk_event_free(e);
+  }
+  print("state " + g.gdk_window_get_state(w));
+}
+
 function describe(w: any) {
   const r = g.gdk_window_get_geometry(w),
     origin = g.gdk_window_get_origin(w);
@@ -52,6 +62,19 @@ export function main() {
   a.height = 15;
   const c = g.gdk_window_new(p, a, 4),
     s = g.gdk_window_new(p, a, 0);
+  g.gdk_synthesize_window_state(p, 0, 4);
+  g.gdk_synthesize_window_state(p, 0, 2);
+  g.gdk_synthesize_window_state(c, 0, 4);
+  transitions(p);
+  g.gdk_synthesize_window_state(p, 2, 0);
+  g.gdk_synthesize_window_state(p, 0, 2);
+  transitions(p);
+  g.gdk_synthesize_window_state(p, 4, 4);
+  transitions(p);
+  g.gdk_synthesize_window_state(c, 4, 0);
+  transitions(c);
+  g.gdk_synthesize_window_state(p, 2, 0);
+  transitions(p);
   g.gdk_window_show(c);
   describe(c);
   g.gdk_window_show(p);

@@ -6,6 +6,10 @@ For example, `GDK_HINT_MIN_SIZE | GDK_HINT_RESIZE_INC` with `min_width=320`, `mi
 
 Run `sh modules/gtk3/tests/geometry.sh` in the SDK to compare the ZX implementation with 960 results calculated by the installed GDK library. The test varies all size flags, bounds, aspect ratios and increments. The behavior reference is [GTK 3.24.49 GDK](https://github.com/GNOME/gtk/blob/3.24.49/gdk/gdkwindow.c#L4553-L4673) (LGPL-2.1-or-later), which credits FVWM, copyright 1993 Robert Nation. This is an independent C99 implementation for ZX.
 
+## Window state events
+
+`gdk_synthesize_window_state(window, unset_flags, set_flags)` updates the visible state immediately. Top-level and temporary windows queue a `GDK_WINDOW_STATE` event. Further transitions before delivery replace that event and preserve the net `changed_mask`, including zero when a change is reversed. Child and offscreen windows update their state without queuing this event.
+
 ## Input events
 
 Pass a record with the event `type`, `window` and public fields of the corresponding `GdkEvent` union member. Use `hardware_keycode` for the physical key, `keyval` for the translated key and `sequence` for the touch sequence. Unsupported output parameters return `null`, so a valid zero remains distinguishable. `gdk_event_get_time` returns zero for events without timestamps.

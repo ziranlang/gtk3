@@ -668,6 +668,8 @@ export declare function gdk_window_get_events(...args: any[]): number;
 
 export declare function gdk_window_get_state(...args: any[]): number;
 
+export declare function gdk_synthesize_window_state(...args: any[]): unknown;
+
 export declare function gdk_window_get_scale_factor(...args: any[]): number;
 
 export declare function gdk_window_get_height(...args: any[]): number;

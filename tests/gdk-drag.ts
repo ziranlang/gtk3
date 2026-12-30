@@ -61,6 +61,19 @@ export function main() {
   if (!g.gdk_drag_context_manage_dnd(ctx, w, g.GDK_ACTION_COPY)) {
     throw new Error("grab");
   }
+  for (const window of [w, dest, g.gdk_drag_context_get_drag_window(ctx)]) {
+    const mapped = g.gdk_display_get_event(d);
+    if (
+      !mapped ||
+      mapped.type !== g.GDK_WINDOW_STATE ||
+      mapped.window !== window ||
+      !(mapped.changed_mask & g.GDK_WINDOW_STATE_WITHDRAWN) ||
+      mapped.new_window_state & g.GDK_WINDOW_STATE_WITHDRAWN
+    ) {
+      throw new Error("missing map transition before drag events");
+    }
+    g.gdk_event_free(mapped);
+  }
   const target = g.gdk_drag_find_window_for_screen(
     ctx,
     g.gdk_drag_context_get_drag_window(ctx),
@@ -85,7 +98,18 @@ export function main() {
   g.gdk_drag_drop(ctx, 5);
   checkEvent(d, ctx, dest, g.GDK_DROP_START, 5);
   g.gdk_drop_reply(ctx, true, 6);
+  const icon = g.gdk_drag_context_get_drag_window(ctx);
   g.gdk_drop_finish(ctx, true, 7);
+  const unmap = g.gdk_display_get_event(d);
+  if (
+    !unmap ||
+    unmap.type !== g.GDK_WINDOW_STATE ||
+    unmap.window !== icon ||
+    !(unmap.new_window_state & g.GDK_WINDOW_STATE_WITHDRAWN)
+  ) {
+    throw new Error("drag icon was not withdrawn");
+  }
+  g.gdk_event_free(unmap);
   checkEvent(d, ctx, w, g.GDK_DROP_FINISHED, 7);
   if (!g.gdk_drag_drop_succeeded(ctx) || g.gdk_display_device_is_grabbed(d, device)) {
     throw new Error("drop");

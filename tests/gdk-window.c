@@ -1,6 +1,21 @@
 #include <gdk/gdk.h>
 #include <stdio.h>
 
+// Exported by GDK 3, declared in its private event header.
+extern void gdk_synthesize_window_state(GdkWindow *, GdkWindowState, GdkWindowState);
+
+static void transitions(GdkWindow *w) {
+  GdkEvent *event;
+  while ((event = gdk_event_get())) {
+    if (event->type == GDK_WINDOW_STATE && event->window_state.window == w) {
+      printf("change %d %d %d\n", event->window_state.changed_mask,
+             event->window_state.new_window_state, event->window_state.send_event);
+    }
+    gdk_event_free(event);
+  }
+  printf("state %d\n", gdk_window_get_state(w));
+}
+
 static void describe(GdkWindow *w) {
   int x, y, width, height, rx, ry;
   gdk_window_get_geometry(w, &x, &y, &width, &height);
@@ -27,6 +42,19 @@ int main(int argc, char **argv) {
   a.width = 20;
   a.height = 15;
   GdkWindow *c = gdk_window_new(p, &a, GDK_WA_X), *s = gdk_window_new(p, &a, 0);
+  gdk_synthesize_window_state(p, 0, 4);
+  gdk_synthesize_window_state(p, 0, 2);
+  gdk_synthesize_window_state(c, 0, 4);
+  transitions(p);
+  gdk_synthesize_window_state(p, 2, 0);
+  gdk_synthesize_window_state(p, 0, 2);
+  transitions(p);
+  gdk_synthesize_window_state(p, 4, 4);
+  transitions(p);
+  gdk_synthesize_window_state(c, 4, 0);
+  transitions(c);
+  gdk_synthesize_window_state(p, 2, 0);
+  transitions(p);
   gdk_window_show(c);
   describe(c);
   gdk_window_show(p);

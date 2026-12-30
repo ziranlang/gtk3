@@ -51,11 +51,37 @@ static void gw_unlink(Value w) {
   }
 }
 
-static void gw_state(Value w, int mask, int on) {
-  if (!gw_dead(w)) {
-    int state = gw_num(w, zx("state"));
-    zx_set(w, "state", on ? state | mask : state & ~mask);
+// Coalesce pending transitions against the last state delivered to the client.
+static void gw_synthesize(Value w, double unset, double set) {
+  if (gw_dead(w)) {
+    return;
   }
+  int previous = gw_num(w, zx("state"));
+  int next = (previous | (int)set) & ~(int)unset;
+  if (previous == next) {
+    return;
+  }
+  zx_set(w, "state", next);
+  if (gw_kind(w) != 1 && gw_kind(w) != 3) {
+    return;
+  }
+  for (int i = 0; i < zx_length(pending_events); i++) {
+    Value e = zx_get(zx_get(pending_events, i), "event");
+    if (kind(e) == WINDOW_STATE_EVENT && zxv_equal(event_window(e), w)) {
+      previous = gw_num(e, zx("new_window_state")) ^ gw_num(e, zx("changed_mask"));
+      zxv_splice(pending_events, i, 1, zx_array());
+      break;
+    }
+  }
+  Value e = event_new(WINDOW_STATE_EVENT);
+  zx_set(e, "window", w);
+  zx_set(e, "changed_mask", previous ^ next);
+  zx_set(e, "new_window_state", next);
+  event_put(e);
+}
+
+static void gw_state(Value w, int mask, int on) {
+  gw_synthesize(w, on ? 0 : mask, on ? mask : 0);
 }
 
 static Value gw_optional(Value w, Value key) {
@@ -1456,6 +1482,7 @@ extern double gdk_window_get_window_type(zx_value w);
 extern double gdk_window_get_width(zx_value w);
 extern double gdk_window_get_height(zx_value w);
 extern double gdk_window_get_scale_factor(zx_value w);
+extern void gdk_synthesize_window_state(zx_value window, double unset_flags, double set_flags);
 extern double gdk_window_get_state(zx_value w);
 extern double gdk_window_get_events(zx_value w);
 extern double gdk_window_get_type_hint(zx_value w);
@@ -1682,6 +1709,7 @@ extern double GDK_FULLSCREEN_ON_ALL_MONITORS;
   zxv_export("gdk_window_get_width", zxv_callback(gw_get_width));                      \
   zxv_export("gdk_window_get_height", zxv_callback(gw_get_height));                    \
   zxv_export("gdk_window_get_scale_factor", zxv_callback(gw_get_scale_factor));        \
+  zxv_export("gdk_synthesize_window_state", zxv_callback(gw_synthesize)); \
   zxv_export("gdk_window_get_state", zxv_callback(gw_get_state));                      \
   zxv_export("gdk_window_get_events", zxv_callback(gw_get_events));                    \
   zxv_export("gdk_window_get_type_hint", zxv_callback(gw_get_type_hint));              \
