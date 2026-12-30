@@ -114,6 +114,7 @@ static Value api_style_properties_new(void) {
 
 static void api_style_properties_map_color(Value p, Value n, Value c) {
   zx_set(zx_get(p, "colors"), n, c);
+  invalidate_paint(p);
 }
 
 static Value api_style_properties_lookup_color(Value p, Value n) {
@@ -139,12 +140,14 @@ static void api_style_properties_unset_property(Value p, Value n, double state) 
   int i = css_entry(p, n, state, 1);
   if (i >= 0) {
     zxv_splice(zx_get(p, "entries"), i, 1, zxv_undefined());
+    invalidate_paint(p);
   }
 }
 
 static void api_style_properties_set_property(Value p, Value n, double state, Value v) {
   api_style_properties_unset_property(p, n, state);
   zxv_append(zx_get(p, "entries"), zx_props("name", n, "state", state, "value", v));
+  invalidate_paint(p);
 }
 
 static Value api_style_properties_get_property(Value p, Value n, double state) {
@@ -154,6 +157,7 @@ static Value api_style_properties_get_property(Value p, Value n, double state) {
 
 static void api_style_properties_clear(Value p) {
   zx_set(p, "entries", zx_array());
+  invalidate_paint(p);
 }
 
 static void api_style_properties_merge(Value p, Value src, Value replace) {
@@ -567,6 +571,7 @@ static Value api_css_provider_load_from_data(Value p, Value data, double length)
   zx_set(p, "rules", zx_array());
   int ok = css_sheet(p, s);
   free(s);
+  invalidate_paint(p);
   emit_signal(p, zx("changed"));
   return zx_bool(ok);
 }
@@ -989,13 +994,15 @@ static Value api_style_context_get_property(Value c, Value k, double state) {
 }
 
 static Value gtk_style_apply(Value v, Value style) {
-  Value c = zx_get(v, "context"), screen = api_widget_get_screen(v);
-  if (!zxv_truth(c) && !zxv_truth(zx_get(screen, "providers"))) {
+  Value c = api_widget_get_style_context(v);
+  observe_paint(api_style_context_get_screen(c));
+  observe_paint(c);
+  Value providers = css_providers(c);
+  if (!zxv_length(providers)) {
     return style;
   }
-  c = api_widget_get_style_context(v);
-  if (!zxv_length(css_providers(c))) {
-    return style;
+  for (int i = 0; i < zxv_length(providers); i++) {
+    observe_paint(zx_get(providers, i));
   }
   int state =
       zx_number(control_get(c, zx("gtk_state"), zx(api_widget_get_state_flags(v))));
@@ -1016,4 +1023,178 @@ static Value gtk_style_apply(Value v, Value style) {
     }
   }
   return style;
+}
+
+// File access follows the GtkBuilder host bridge. A GFile may carry a URI
+// alone, or the path already decoded by GtkFileChooser.
+static Value bx_file(Value path);
+
+static Value api_css_provider_load_from_path(Value p, Value path) {
+  if (!zxv_is_string(path)) {
+    return zx_bool(0);
+  }
+  Value source = bx_file(path);
+  return api_css_provider_load_from_data(p, source, -1);
+}
+
+static Value api_css_provider_load_from_file(Value p, Value file) {
+  Value path = zx_get(file, "path");
+  if (!zxv_is_string(path)) {
+    path = chooser_path(chooser_file_uri(file));
+  }
+  return api_css_provider_load_from_path(p, path);
+}
+
+// Varargs are represented by an ordered list of requested names for reads
+// and a name/value record for writes. A single name returns its scalar value.
+static void api_style_properties_set_valist(Value p, double state, Value values) {
+  Value keys = zxv_property_keys(values);
+  for (int i = 0; i < zxv_length(keys); i++) {
+    Value k = zx_get(keys, i);
+    api_style_properties_set_property(p, k, state, zx_get(values, k));
+  }
+}
+
+static void api_style_properties_set(Value p, double state, Value values) {
+  api_style_properties_set_valist(p, state, values);
+}
+
+static Value css_style_property(Value c, Value k, double state) {
+  Value path = api_style_context_get_path(c);
+  Value type = zxv_truth(path) ? zx_get(path_node(path, -1), "type") : zx("GtkWidget");
+  Value d = css_cascade(c, state);
+  Value value =
+      control_get(d, zx_join("-", type, "-", k), zx_get(d, zx_join("-GtkWidget-", k)));
+  if (zxv_is_string(value)) {
+    if (zx_equal(value, "true") || zx_equal(value, "false")) {
+      return zx_bool(zx_equal(value, "true"));
+    }
+    Value x = css_length(value);
+    if (zxv_is_number(x)) {
+      return x;
+    }
+    Value color = css_color(value);
+    if (zxv_truth(color)) {
+      return css_resolve(color, css_context_colors(c), 0);
+    }
+    return value;
+  }
+  if (zx_equal(k, "focus-line-width") || zx_equal(k, "focus-padding")) {
+    return zx(1);
+  }
+  if (zx_equal(k, "interior-focus")) {
+    return zx_bool(1);
+  }
+  return zx_null();
+}
+
+static Value api_style_context_get_style_property(Value c, Value name) {
+  return css_style_property(c, name, api_style_context_get_state(c));
+}
+
+static Value api_style_provider_get_style_property(Value p, Value path, double state,
+                                                   Value spec) {
+  Value ctx = api_style_context_new();
+  api_style_context_set_path(ctx, path);
+  api_style_context_set_screen(ctx, zx_object());
+  api_style_context_add_provider(ctx, p, 800);
+  Value name = zxv_is_string(spec) ? spec : zx_get(spec, "name");
+  return css_style_property(ctx, name, state);
+}
+
+static Value css_read_many(Value obj, double state, Value keys, int mode) {
+  if (!zxv_is_array(keys)) {
+    if (mode == 0) {
+      return api_style_properties_get_property(obj, keys, state);
+    }
+    if (mode == 1) {
+      return api_style_context_get_property(obj, keys, state);
+    }
+    return api_style_context_get_style_property(obj, keys);
+  }
+  Value out = zx_object();
+  for (int i = 0; i < zxv_length(keys); i++) {
+    Value k = zx_get(keys, i);
+    if (zxv_is_string(k)) {
+      zx_set(out, k, css_read_many(obj, state, k, mode));
+    }
+  }
+  return out;
+}
+
+static Value api_style_context_get_valist(Value c, double state, Value keys) {
+  return css_read_many(c, state, keys, 1);
+}
+
+static Value api_style_context_get(Value c, double state, Value keys) {
+  return api_style_context_get_valist(c, state, keys);
+}
+
+static Value api_style_context_get_style_valist(Value c, Value keys) {
+  return css_read_many(c, 0, keys, 2);
+}
+
+static Value api_style_context_get_style(Value c, Value keys) {
+  return api_style_context_get_style_valist(c, keys);
+}
+
+static Value api_style_properties_get_valist(Value p, double state, Value keys) {
+  return css_read_many(p, state, keys, 0);
+}
+
+static Value api_style_properties_get(Value p, double state, Value keys) {
+  return api_style_properties_get_valist(p, state, keys);
+}
+
+static Value api_widget_style_get_property(Value w, Value key) {
+  return api_style_context_get_style_property(api_widget_get_style_context(w), key);
+}
+
+static Value api_widget_style_get_valist(Value w, Value keys) {
+  return api_style_context_get_style_valist(api_widget_get_style_context(w), keys);
+}
+
+static Value api_widget_style_get(Value w, Value keys) {
+  return api_widget_style_get_valist(w, keys);
+}
+
+static void api_style_context_invalidate(Value c) {
+  invalidate_paint(c);
+  emit_signal(c, zx("changed"));
+  Value w = zx_get(c, "widget");
+  if (zxv_truth(w)) {
+    invalidate_paint(w);
+    redraw(w);
+    emit_signal(w, zx("style-updated"));
+  }
+}
+
+static void api_widget_reset_style(Value w) {
+  Value c = zx_get(w, "context");
+  if (zxv_truth(c)) {
+    api_style_context_invalidate(c);
+  } else {
+    invalidate_paint(w);
+  }
+  Value children = box_children(w);
+  for (int i = 0; i < zxv_length(children); i++) {
+    api_widget_reset_style(zx_get(children, i));
+  }
+}
+
+static void api_style_context_reset_widgets(Value screen) {
+  Value windows = api_window_list_toplevels();
+  for (int i = 0; i < zxv_length(windows); i++) {
+    Value w = zx_get(windows, i);
+    if (zx_equal(screen, api_widget_get_screen(w))) {
+      api_widget_reset_style(w);
+    }
+  }
+  invalidate_paint(screen);
+}
+
+static void api_style_context_set_background(Value c, Value window) {
+  zx_set(window, "background",
+         api_style_context_get_background_color(c, api_style_context_get_state(c)));
+  invalidate_paint(window);
 }

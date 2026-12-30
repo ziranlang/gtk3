@@ -1,3 +1,4 @@
+import { write_stylesheet } from "./styles-fixture.c";
 import * as g from "ziran/gtk3/view";
 import { print } from "ziran";
 
@@ -73,6 +74,47 @@ g.gtk_style_properties_clear(x);
 print(g.gtk_style_properties_lookup_color(x, "hot") === r ? 1 : 0);
 const theme = g.gtk_css_provider_get_named("Adwaita", null);
 g.gtk_style_context_add_provider(c, theme, 800);
+for (const key of [
+  "theme_fg_color",
+  "theme_bg_color",
+  "theme_selected_bg_color",
+  "theme_selected_fg_color",
+  "theme_base_color",
+  "theme_text_color"
+]) {
+  color(g.gtk_style_context_lookup_color(c, key));
+}
+g.gtk_style_context_remove_provider(c, theme);
+g.gtk_style_context_add_provider(c, p, 900);
+write_stylesheet();
+const path = "styles.css";
+print(g.gtk_css_provider_load_from_path(p, path) ? 1 : 0);
+print(g.gtk_css_provider_load_from_file(p, { path: path }) ? 1 : 0);
+const values = g.gtk_style_context_get(c, 0, ["min-height", "color"]);
+print(g.gtk_style_context_get_style(c, "focus-line-width"), values["min-height"]);
+color(values.color);
+g.gtk_style_properties_set(x, 0, { color: red });
+color(g.gtk_style_properties_get(x, 0, "color"));
+print(g.gtk_widget_style_get(w, "focus-line-width"));
+print(
+  g.gtk_style_provider_get_style_property(
+    p,
+    g.gtk_widget_get_path(w),
+    0,
+    "focus-line-width"
+  )
+);
+g.gtk_widget_reset_style(w);
+g.gtk_style_context_invalidate(c);
+g.gtk_style_context_reset_widgets(s);
+box(g.gtk_style_context_get_padding(c, 0));
+g.gtk_widget_show(w);
+const style = g.gtk3_render_widget(w).props.style;
+if (!style.includes("color:rgb(101,67,33);") || !style.includes("padding-left:9px;")) {
+  throw new Error(style);
+}
+const dark = g.gtk_css_provider_get_named("Adwaita", "dark");
+g.gtk_style_context_add_provider(c, dark, 950);
 for (const key of [
   "theme_fg_color",
   "theme_bg_color",

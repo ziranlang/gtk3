@@ -1,4 +1,5 @@
 #include <gtk/gtk.h>
+#include "styles-fixture.h"
 
 static void color(GdkRGBA c) {
   g_print("%d %d %d %d\n", (int)(c.red * 255 + .5), (int)(c.green * 255 + .5),
@@ -97,6 +98,46 @@ int main(void) {
                          "theme_selected_bg_color", "theme_selected_fg_color",
                          "theme_base_color",        "theme_text_color"};
   for (int i = 0; i < 6; i++) {
+    gtk_style_context_lookup_color(c, names[i], &a);
+    color(a);
+  }
+  gtk_style_context_remove_provider(c, GTK_STYLE_PROVIDER(theme));
+  gtk_style_context_add_provider(c, GTK_STYLE_PROVIDER(p), 900);
+  write_stylesheet();
+  const char *path = "styles.css";
+  g_print("%d\n", gtk_css_provider_load_from_path(p, path, NULL));
+  GFile *file = g_file_new_for_path(path);
+  g_print("%d\n", gtk_css_provider_load_from_file(p, file, NULL));
+  g_object_unref(file);
+  int width = 0, height = 0;
+  GdkRGBA *fg = NULL;
+  gtk_style_context_get_style(c, "focus-line-width", &width, NULL);
+  gtk_style_context_get(c, 0, "min-height", &height, "color", &fg, NULL);
+  g_print("%d %d\n", width, height);
+  color(*fg);
+  gdk_rgba_free(fg);
+  gtk_style_properties_set(x, 0, "color", &red, NULL);
+  gtk_style_properties_get(x, 0, "color", &fg, NULL);
+  color(*fg);
+  gdk_rgba_free(fg);
+  gtk_widget_style_get(w, "focus-line-width", &width, NULL);
+  g_print("%d\n", width);
+  GParamSpec *spec =
+      gtk_widget_class_find_style_property(GTK_WIDGET_GET_CLASS(w), "focus-line-width");
+  g_value_init(&v, G_TYPE_INT);
+  if (gtk_style_provider_get_style_property(GTK_STYLE_PROVIDER(p),
+                                            gtk_widget_get_path(w), 0, spec, &v)) {
+    g_print("%d\n", g_value_get_int(&v));
+  }
+  g_value_unset(&v);
+  gtk_widget_reset_style(w);
+  gtk_style_context_invalidate(c);
+  gtk_style_context_reset_widgets(s);
+  gtk_style_context_get_padding(c, 0, &b);
+  box(b);
+  for (int i = 0; i < 6; i++) {
+    gtk_style_context_add_provider(
+        c, GTK_STYLE_PROVIDER(gtk_css_provider_get_named("Adwaita", "dark")), 950);
     gtk_style_context_lookup_color(c, names[i], &a);
     color(a);
   }
