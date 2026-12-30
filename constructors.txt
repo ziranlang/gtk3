@@ -1,0 +1,206 @@
+about_dialog_new Window AboutDialog
+accel_label_new Label AccelLabel string
+action_bar_new Widget ActionBar
+action_group_new Object ActionGroup name
+action_new Object Action name label tooltip stock_id
+alignment_new Widget Alignment xalign yalign xscale yscale
+app_chooser_button_new Widget AppChooserButton content_type
+app_chooser_widget_new Box AppChooserWidget content_type
+application_window_new Window ApplicationWindow application
+aspect_frame_new Widget AspectFrame label xalign yalign ratio obey_child
+assistant_new Window Assistant
+border_new Object Border
+button_box_new Box ButtonBox orientation
+button_new_from_icon_name Button Button icon_name size
+button_new_from_stock Button Button stock_id
+button_new_with_mnemonic Button Button label
+calendar_new Widget Calendar
+cell_area_box_new Object CellAreaBox
+cell_renderer_accel_new CellRendererText CellRendererAccel
+cell_renderer_combo_new CellRendererText CellRendererCombo
+cell_renderer_progress_new CellRenderer CellRendererProgress
+cell_renderer_spin_new CellRendererText CellRendererSpin
+cell_renderer_spinner_new CellRenderer CellRendererSpinner
+cell_view_new Widget CellView
+cell_view_new_with_context Widget CellView area context
+cell_view_new_with_markup Widget CellView markup
+cell_view_new_with_pixbuf Widget CellView pixbuf
+cell_view_new_with_text Widget CellView text
+check_button_new ToggleButton CheckButton
+check_button_new_with_label ToggleButton CheckButton label
+check_button_new_with_mnemonic ToggleButton CheckButton label
+check_menu_item_new Widget CheckMenuItem
+check_menu_item_new_with_label Widget CheckMenuItem label
+check_menu_item_new_with_mnemonic Widget CheckMenuItem label
+color_button_new Button ColorButton
+color_button_new_with_color Button ColorButton color
+color_button_new_with_rgba Button ColorButton rgba
+color_chooser_dialog_new Window ColorChooserDialog title parent
+color_chooser_widget_new Box ColorChooserWidget
+color_selection_dialog_new Window ColorSelectionDialog title
+color_selection_new Box ColorSelection
+combo_box_new Widget ComboBox
+combo_box_new_with_area Widget ComboBox area
+combo_box_new_with_area_and_entry Widget ComboBox area
+combo_box_new_with_entry Widget ComboBox
+combo_box_new_with_model Widget ComboBox model
+combo_box_new_with_model_and_entry Widget ComboBox model
+combo_box_text_new Widget ComboBoxText
+combo_box_text_new_with_entry Widget ComboBoxText
+dialog_new Window Dialog
+entry_buffer_new Object EntryBuffer initial_chars n_initial_chars
+entry_completion_new Object EntryCompletion
+entry_completion_new_with_area Object EntryCompletion area
+entry_new_with_buffer Entry Entry buffer
+event_box_new Widget EventBox
+expander_new Widget Expander label
+expander_new_with_mnemonic Widget Expander label
+file_chooser_button_new Box FileChooserButton title action
+file_chooser_button_new_with_dialog Box FileChooserButton dialog
+file_chooser_native_new Object FileChooserNative title parent action accept_label cancel_label
+file_chooser_widget_new Box FileChooserWidget action
+file_filter_new Object FileFilter
+fixed_new Widget Fixed
+flow_box_child_new Widget FlowBoxChild
+flow_box_new Widget FlowBox
+font_button_new Button FontButton
+font_button_new_with_font Button FontButton fontname
+font_chooser_dialog_new Window FontChooserDialog title parent
+font_chooser_widget_new Box FontChooserWidget
+font_selection_dialog_new Window FontSelectionDialog title
+font_selection_new Box FontSelection
+frame_new Widget Frame label
+grid_new Widget Grid
+handle_box_new Widget HandleBox
+hbox_new Box HBox homogeneous spacing
+hbutton_box_new Box HButtonBox
+header_bar_new Widget HeaderBar
+hpaned_new Widget HPaned
+hscale_new Widget HScale adjustment
+hscale_new_with_range Widget HScale min max step
+hscrollbar_new Widget HScrollbar adjustment
+hseparator_new Widget HSeparator
+icon_source_new Object IconSource
+icon_view_new_with_area Widget IconView area
+image_menu_item_new Widget ImageMenuItem
+image_menu_item_new_from_stock Widget ImageMenuItem stock_id accel_group
+image_menu_item_new_with_label Widget ImageMenuItem label
+image_menu_item_new_with_mnemonic Widget ImageMenuItem label
+image_new Widget Image
+image_new_from_animation Widget Image animation
+image_new_from_gicon Widget Image icon size
+image_new_from_icon_name Widget Image icon_name size
+image_new_from_icon_set Widget Image icon_set size
+image_new_from_pixbuf Widget Image pixbuf
+image_new_from_stock Widget Image stock_id size
+image_new_from_surface Widget Image surface
+info_bar_new Box InfoBar
+label_new_with_mnemonic Label Label str
+layout_new Widget Layout hadjustment vadjustment
+level_bar_new Widget LevelBar
+level_bar_new_for_interval Widget LevelBar min_value max_value
+link_button_new Button LinkButton uri
+link_button_new_with_label Button LinkButton uri label
+list_box_new Widget ListBox
+list_box_row_new Widget ListBoxRow
+lock_button_new Button LockButton permission
+menu_bar_new Widget MenuBar
+menu_button_new ToggleButton MenuButton
+menu_item_new Widget MenuItem
+menu_item_new_with_label Widget MenuItem label
+menu_item_new_with_mnemonic Widget MenuItem label
+menu_new Widget Menu
+menu_tool_button_new Widget MenuToolButton icon_widget label
+menu_tool_button_new_from_stock Widget MenuToolButton stock_id
+mount_operation_new Object MountOperation parent
+notebook_new Widget Notebook
+offscreen_window_new Window OffscreenWindow
+overlay_new Widget Overlay
+page_setup_new Object PageSetup
+paned_new Widget Paned orientation
+places_sidebar_new Widget PlacesSidebar
+popover_menu_new Widget PopoverMenu
+popover_new Widget Popover relative_to
+print_operation_new Object PrintOperation
+print_settings_new Object PrintSettings
+progress_bar_new Widget ProgressBar
+radio_action_new Object RadioAction name label tooltip stock_id value
+radio_button_new ToggleButton RadioButton group
+radio_button_new_from_widget ToggleButton RadioButton radio_group_member
+radio_button_new_with_label ToggleButton RadioButton group label
+radio_button_new_with_label_from_widget ToggleButton RadioButton radio_group_member label
+radio_button_new_with_mnemonic ToggleButton RadioButton group label
+radio_button_new_with_mnemonic_from_widget ToggleButton RadioButton radio_group_member label
+radio_menu_item_new Widget RadioMenuItem group
+radio_menu_item_new_from_widget Widget RadioMenuItem group
+radio_menu_item_new_with_label Widget RadioMenuItem group label
+radio_menu_item_new_with_label_from_widget Widget RadioMenuItem group label
+radio_menu_item_new_with_mnemonic Widget RadioMenuItem group label
+radio_menu_item_new_with_mnemonic_from_widget Widget RadioMenuItem group label
+radio_tool_button_new Widget RadioToolButton group
+radio_tool_button_new_from_stock Widget RadioToolButton group stock_id
+radio_tool_button_new_from_widget Widget RadioToolButton group
+radio_tool_button_new_with_stock_from_widget Widget RadioToolButton group stock_id
+recent_action_new Object RecentAction name label tooltip stock_id
+recent_action_new_for_manager Object RecentAction name label tooltip stock_id manager
+recent_chooser_menu_new Widget RecentChooserMenu
+recent_chooser_menu_new_for_manager Widget RecentChooserMenu manager
+recent_chooser_widget_new Box RecentChooserWidget
+recent_chooser_widget_new_for_manager Box RecentChooserWidget manager
+recent_filter_new Object RecentFilter
+requisition_new Object Requisition
+revealer_new Widget Revealer
+scale_button_new Button ScaleButton size min max step icons
+scale_new Widget Scale orientation adjustment
+scale_new_with_range Widget Scale orientation min max step
+scrollbar_new Widget Scrollbar orientation adjustment
+scrolled_window_new Widget ScrolledWindow hadjustment vadjustment
+search_bar_new Widget SearchBar
+search_entry_new Entry SearchEntry
+separator_menu_item_new Widget SeparatorMenuItem
+separator_new Widget Separator orientation
+separator_tool_item_new Widget SeparatorToolItem
+shortcut_label_new Box ShortcutLabel accelerator
+size_group_new Object SizeGroup mode
+spin_button_new Entry SpinButton adjustment climb_rate digits
+spin_button_new_with_range Entry SpinButton min max step
+spinner_new Widget Spinner
+stack_new Widget Stack
+stack_sidebar_new Widget StackSidebar
+stack_switcher_new Box StackSwitcher
+status_icon_new Object StatusIcon
+status_icon_new_from_gicon Object StatusIcon icon
+status_icon_new_from_icon_name Object StatusIcon icon_name
+status_icon_new_from_pixbuf Object StatusIcon pixbuf
+status_icon_new_from_stock Object StatusIcon stock_id
+statusbar_new Box Statusbar
+style_context_new Object StyleContext
+switch_new Widget Switch
+table_new Widget Table rows columns homogeneous
+text_buffer_new Object TextBuffer table
+text_mark_new Object TextMark name left_gravity
+text_tag_new Object TextTag name
+text_tag_table_new Object TextTagTable
+text_view_new Widget TextView
+text_view_new_with_buffer Widget TextView buffer
+toggle_action_new Object ToggleAction name label tooltip stock_id
+toggle_button_new_with_mnemonic ToggleButton ToggleButton label
+toggle_tool_button_new Widget ToggleToolButton
+toggle_tool_button_new_from_stock Widget ToggleToolButton stock_id
+tool_button_new Widget ToolButton icon_widget label
+tool_button_new_from_stock Widget ToolButton stock_id
+tool_item_group_new Widget ToolItemGroup label
+tool_item_new Widget ToolItem
+tool_palette_new Widget ToolPalette
+toolbar_new Widget Toolbar
+tree_view_column_new_with_area Object TreeViewColumn area
+vbox_new Box VBox homogeneous spacing
+vbutton_box_new Box VButtonBox
+viewport_new Widget Viewport hadjustment vadjustment
+volume_button_new Button VolumeButton
+vpaned_new Widget VPaned
+vscale_new Widget VScale adjustment
+vscale_new_with_range Widget VScale min max step
+vscrollbar_new Widget VScrollbar adjustment
+vseparator_new Widget VSeparator
+window_group_new Object WindowGroup

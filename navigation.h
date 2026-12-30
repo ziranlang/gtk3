@@ -22,7 +22,7 @@ static void select_target(Value v, int i, int ctrl, int shift) {
         next = 1;
       }
     }
-    if (next != old) {
+    if (next != old && can_mark(v, j)) {
       zx_set(row(v, j), "selected", next);
       changed = 1;
     }

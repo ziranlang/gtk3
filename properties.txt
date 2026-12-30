@@ -1,0 +1,115 @@
+about_dialog artists=null authors=null comments=null copyright=null documenters=null license=null license_type=0 logo=null logo_icon_name="image-missing" program_name=null translator_credits=null version=null website=null website_label=null wrap_license=false
+accel_label accel_widget=null
+action accel_path=null always_show_image=false gicon=null icon_name=null is_important=false label=null sensitive=true short_label=null stock_id=null tooltip=null visible=true visible_horizontal=true visible_vertical=true
+action_bar center_widget=null
+action_group accel_group=null sensitive=true visible=true
+actionable action_name=null action_target_value=null
+activatable related_action=null use_action_appearance=true
+app_chooser_button heading=null show_default_item=false show_dialog_item=false
+app_chooser_widget default_text=null show_all=false show_default=false show_fallback=false show_other=false show_recommended=true
+application_window help_overlay=null show_menubar=true
+assistant current_page=-1
+box baseline_position=1 center_widget=null
+buildable name=null
+button always_show_image=false focus_on_click=true image=null image_position=0 relief=0 use_stock=false use_underline=false
+button_box layout=2
+calendar detail_height_rows=0 detail_width_chars=0 display_options=35
+cell_area_box spacing=0
+cell_renderer_toggle radio=false
+cell_view displayed_row=null draw_sensitive=false fit_model=false model=null
+check_menu_item active=false draw_as_radio=false inconsistent=false
+color_button alpha=65535 title="Pick~a~Color" use_alpha=false
+color_chooser use_alpha=true
+color_selection current_alpha=65535 has_opacity_control=true has_palette=false previous_alpha=65535
+combo_box active=-1 active_id=null add_tearoffs=false button_sensitivity=0 column_span_column=-1 entry_text_column=-1 focus_on_click=true id_column=-1 model=null popup_fixed_width=true row_span_column=-1 title=null wrap_width=0
+container focus_child=null focus_hadjustment=null focus_vadjustment=null resize_mode=0
+editable editable=true position=0
+entry activates_default=false alignment=0 attributes=null buffer=null completion=null cursor_hadjustment=null has_frame=true inner_border=null input_hints=0 input_purpose=0 invisible_char=8226 max_length=0 max_width_chars=-1 overwrite_mode=false placeholder_text=null progress_fraction=0 progress_pulse_step=0.1 tabs=null visibility=true width_chars=-1
+entry_buffer max_length=0
+entry_completion inline_completion=false inline_selection=false minimum_key_length=1 model=null popup_completion=true popup_set_width=true popup_single_match=true text_column=-1
+event_box above_child=false visible_window=true
+expander expanded=false label=null label_fill=false label_widget=null resize_toplevel=false spacing=0 use_markup=false use_underline=false
+file_chooser action=0 create_folders=true current_name=null do_overwrite_confirmation=false extra_widget=null filter=null local_only=true preview_widget=null preview_widget_active=true select_multiple=false show_hidden=false use_preview_label=true
+file_chooser_button focus_on_click=true title="Select~a~File" width_chars=-1
+file_chooser_native accept_label=null cancel_label=null
+file_filter name=null
+flow_box activate_on_single_click=true column_spacing=0 homogeneous=false max_children_per_line=7 min_children_per_line=0 row_spacing=0 selection_mode=1
+font_button font_name="Sans~12" show_size=true show_style=true title="Pick~a~Font" use_font=false use_size=false
+font_chooser font="Sans~10" font_desc=null font_map=null language="c" level=3 preview_text="The~quick~brown~fox~jumps~over~the~lazy~dog." show_preview_entry=true
+font_selection font_name="Sans~10" preview_text="abcdefghijk~ABCDEFGHIJK"
+font_selection_dialog font_name=null preview_text=null
+frame label=null label_widget=null shadow_type=3
+grid baseline_row=0 column_homogeneous=false column_spacing=0 row_homogeneous=false row_spacing=0
+handle_box handle_position=0 shadow_type=2 snap_edge=-1
+header_bar custom_title=null decoration_layout=null has_subtitle=true show_close_button=false subtitle=null title=null
+icon_source direction=0 direction_wildcarded=true filename=null icon_name=null pixbuf=null size=0 size_wildcarded=true state=0 state_wildcarded=true
+icon_view item_orientation=1 markup_column=-1 reorderable=false tooltip_column=-1
+image pixel_size=-1
+image_menu_item always_show_image=false image=null use_stock=false
+info_bar message_type=0 revealed=true show_close_button=false
+label angle=0 attributes=null ellipsize=0 justify=0 label="" line_wrap=false line_wrap_mode=0 lines=-1 max_width_chars=-1 selectable=false single_line_mode=false track_visited_links=true use_markup=false use_underline=false width_chars=-1 xalign=0.5 yalign=0.5
+layout hadjustment=null vadjustment=null
+level_bar inverted=false max_value=1.0 min_value=0 mode=0 value=0
+link_button uri=null visited=false
+list_box activate_on_single_click=true adjustment=null selection_mode=1
+list_box_row activatable=true header=null selectable=true
+lock_button permission=null
+menu accel_group=null accel_path=null active=null monitor=-1 reserve_toggle_size=true tearoff_state=false title=null
+menu_bar child_pack_direction=0 pack_direction=0
+menu_button align_widget=null direction=1 menu_model=null popover=null popup=null use_popover=true
+menu_item accel_path=null label="" reserve_indicator=false right_justified=false submenu=null use_underline=false
+menu_shell take_focus=true
+menu_tool_button menu=null
+message_dialog image=null
+mount_operation parent=null
+native_dialog modal=false title=null transient_for=null
+notebook current_page=-1 group_name=null scrollable=false show_border=true show_tabs=true tab_pos=2
+page_setup orientation=0 paper_size=null
+paned position=0 wide_handle=false
+places_sidebar local_only=false location=null open_flags=1 show_connect_to_server=false show_desktop=true show_enter_location=false show_other_locations=false show_recent=false show_starred_location=false show_trash=true
+popover constrain_to=1 default_widget=null modal=true position=2 relative_to=null transitions_enabled=true
+print_operation default_page_setup=null embed_page_setup=false has_selection=false print_settings=null support_selection=false
+print_settings collate=true default_source=null dither=null duplex=0 finishings=null media_type=null n_copies=1 number_up=1 number_up_layout=0 orientation=0 output_bin=null page_set=0 paper_size=null print_pages=0 printer=null printer_lpi=150.0 quality=1 resolution=300 reverse=false scale=100.0 use_color=true
+progress_bar ellipsize=0 fraction=0 inverted=false pulse_step=0.1 show_text=false text=null
+radio_action current_value=0 group=null
+radio_button group=null
+radio_menu_item group=null
+radio_tool_button group=null
+range adjustment=null fill_level=1.7976931348623157e+308 flippable=true inverted=false lower_stepper_sensitivity=0 min_slider_size=1 restrict_to_fill_level=true round_digits=1 show_fill_level=false slider_size_fixed=true upper_stepper_sensitivity=0 value=0
+recent_action show_numbers=false
+recent_chooser filter=null limit=20 local_only=true select_multiple=false show_icons=true show_not_found=true show_private=false show_tips=false sort_type=0
+recent_chooser_menu show_numbers=false
+recent_filter name=null
+revealer reveal_child=false transition_duration=250 transition_type=5
+scale digits=1 draw_value=true has_origin=true value_pos=2
+scale_button adjustment=null value=0
+scrollable hadjustment=null hscroll_policy=0 vadjustment=null vscroll_policy=0
+scrolled_window capture_button_press=true hadjustment=null kinetic_scrolling=true max_content_height=-1 max_content_width=-1 min_content_height=-1 min_content_width=-1 overlay_scrolling=true placement=0 propagate_natural_height=false propagate_natural_width=false shadow_type=0 vadjustment=null
+search_bar search_mode=false show_close_button=false
+separator_tool_item draw=true
+shortcut_label accelerator=null disabled_text=null
+size_group ignore_hidden=false mode=2
+spin_button adjustment=null digits=0 numeric=false snap_to_ticks=false update_policy=0 value=0 wrap=false
+stack hhomogeneous=true homogeneous=true interpolate_size=false transition_duration=200 transition_type=0 vhomogeneous=true visible_child=null visible_child_name=null
+stack_sidebar stack=null
+stack_switcher stack=null
+status_icon has_tooltip=false title=null tooltip_markup=null tooltip_text=null visible=true
+style_context direction=1 frame_clock=null junction_sides=0 parent=null path=null scale=1 state=128
+switch active=false state=false
+table homogeneous=false
+text_buffer modified=false
+text_mark visible=false
+text_tag priority=0
+text_view accepts_tab=true bottom_margin=0 buffer=null cursor_visible=true editable=true indent=0 input_hints=0 input_purpose=0 justification=0 left_margin=0 monospace=false overwrite=false pixels_above_lines=0 pixels_below_lines=0 pixels_inside_wrap=0 right_margin=0 tabs=null top_margin=0 wrap_mode=0
+toggle_action active=false draw_as_radio=false
+toggle_button inconsistent=false mode=false
+toggle_tool_button active=false
+tool_button icon_name=null icon_widget=null label=null label_widget=null stock_id=null use_underline=false
+tool_item expand=false homogeneous=false is_important=false use_drag_window=false visible_horizontal=true visible_vertical=true
+tool_item_group collapsed=false ellipsize=0 header_relief=0 label="" label_widget=null
+tool_palette icon_size=2 style=0
+toolbar icon_size=3 show_arrow=true style=3
+tree_view enable_search=true enable_tree_lines=false fixed_height_mode=false grid_lines=0 hadjustment=null hover_expand=false hover_selection=false level_indentation=0 reorderable=false rubber_banding=false rules_hint=false search_column=-1 search_entry=null show_expanders=true tooltip_column=-1 vadjustment=null
+viewport hadjustment=null shadow_type=1 vadjustment=null
+widget app_paintable=false can_default=false can_focus=false child_visible=true direction=1 events=0 focus_on_click=true font_map=null font_options=null has_tooltip=false hexpand_set=false margin_left=0 margin_right=0 name=null receives_default=false tooltip_markup=null tooltip_text=null tooltip_window=null vexpand_set=false
+window accept_focus=true application=null attached_to=null decorated=true deletable=true destroy_with_parent=false focus=null focus_on_map=true focus_visible=true gravity=1 has_resize_grip=false hide_titlebar_when_maximized=false icon=null icon_list=null icon_name=null mnemonic_modifier=8 mnemonics_visible=true modal=false opacity=1.0 resizable=true role=null skip_pager_hint=false skip_taskbar_hint=false titlebar=null transient_for=null type_hint=0 urgency_hint=false

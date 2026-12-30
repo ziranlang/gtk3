@@ -286,6 +286,19 @@ static double column_offset(Value c) {
   return metric(c, zx("offset"));
 }
 
+static double tree_indent(Value v, Value col, Value path) {
+  if (!zx_equal(col, expander(v)) || !zxv_truth(view_model(v)) ||
+      model_flags(view_model(v)) != 1) {
+    return 0;
+  }
+  int depth = path_depth(path);
+  return (depth - 1) * metric(v, zx("gtk_level_indentation")) +
+         (zxv_truth(control_get(v, zx("gtk_show_expanders"), zx_bool(1))) ? 16 * depth
+                                                                          : 0);
+}
+
+#include "tree.h"
+
 static void paint_tree(Value v, Value nodes) {
   Value cols = zx_array(), m = view_model(v);
   double w = alloc_width(v), h = alloc_height(v), head = zxv_truth(headers(v)) ? 25 : 0,
@@ -336,6 +349,16 @@ static void paint_tree(Value v, Value nodes) {
     zx_set(c, "actualWidth", width);
     left += width;
   }
+  zx_set(v, "rowHeight", height);
+  zx_set(v, "maxX", larger(0, needed - w));
+  zx_set(v, "maxY", larger(0, height * count(v) - h + head));
+  Value pending = zx_get(v, "pendingTree");
+  if (zxv_truth(pending)) {
+    zx_set(v, "pendingTree", zx_null());
+    api_tree_view_scroll_to_cell(v, zx_get(pending, "path"), zx_get(pending, "column"),
+                                 zx_get(pending, "align"), metric(pending, zx("ry")),
+                                 metric(pending, zx("rx")));
+  }
   for (int i = 0; i < count(v); i++) {
     Value state = row(v, i), node = zx_get(state, "node"), areas = zx_array();
     double top = i * height - metric(v, zx("scrollY"));
@@ -357,12 +380,11 @@ static void paint_tree(Value v, Value nodes) {
       zxv_append(nodes, cell_node(v, state, c, zx_null(), area, 0));
       double start = x, limit = x + width;
       if (lead && model_flags(m) == 1) {
-        start += 16 * (path_depth(path) - 1);
-        if (branch) {
+        start += tree_indent(v, c, path);
+        if (branch && zxv_truth(control_get(v, zx("gtk_show_expanders"), zx_bool(1)))) {
           zxv_append(nodes, cell_node(v, state, c, zx_null(),
-                                      rect(start, top, 16, height), 1));
+                                      rect(start - 16, top, 16, height), 1));
         }
-        start += 16;
       }
       Value cells = renderers(c);
       int flexible = 0;
@@ -395,6 +417,8 @@ static void paint_tree(Value v, Value nodes) {
         if (start + span > limit) {
           span = limit - start;
         }
+        zx_set(cell, "paintX", start - x);
+        zx_set(cell, "paintWidth", span);
         zxv_append(nodes,
                    cell_node(v, state, c, cell, rect(start, top, span, height), 0));
         start += span + col_get_spacing(c);
@@ -432,7 +456,7 @@ static Value paint_view(Value v, Value props) {
   }
   if (zxv_truth(zx_get(v, "tree"))) {
     zx_set(props, "tabIndex", 0);
-    zx_set(props, "onKeyDown", zx_bind(edit_key, v));
+    zx_set(props, "onKeyDown", zx_bind(tree_key, v));
     paint_tree(v, nodes);
   } else {
     paint_icons(v, nodes);

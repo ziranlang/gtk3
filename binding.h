@@ -59,6 +59,9 @@ static void bind_model(Value v, Value m) {
   zx_set(v, "focusColumn", zx_null());
   zx_set(v, "focusCell", zx_null());
   zx_set(v, "model", m);
+  if (zxv_truth(zx_get(v, "tree"))) {
+    zx_set(v, "gtk_search_column", zxv_truth(m) && model_columns(m) > 0 ? 0 : -1);
+  }
   watch_deletions(v, 1);
   zx_set(v, "revision", -1);
   invalidate_paint(v);
@@ -137,6 +140,9 @@ static Value expand_row(Value v, Value path, Value deep) {
   expand_nodes(v, n, zxv_truth(deep), 1);
   zx_set(v, "revision", -1);
   invalidate_paint(v);
+  if (!old) {
+    dispatch(v, zx("row-expanded"), 2, iter_for(view_model(v), n), path, zx_null());
+  }
   return zx_bool(!old);
 }
 
@@ -153,10 +159,12 @@ static Value collapse_row(Value v, Value path) {
   if (!zxv_truth(expanded_row(v, path))) {
     return zx_bool(0);
   }
-  expand_nodes(v, lookup_node(view_model(v), path), 1, 0);
+  Value n = lookup_node(view_model(v), path);
+  expand_nodes(v, n, 1, 0);
   zx_set(v, "revision", -1);
   invalidate_paint(v);
   refresh(v);
+  dispatch(v, zx("row-collapsed"), 2, iter_for(view_model(v), n), path, zx_null());
   return zx_bool(1);
 }
 

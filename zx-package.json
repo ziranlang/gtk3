@@ -30,7 +30,13 @@
       "accessible.h",
       "navigation.h",
       "paint.h",
-      "render.h"
+      "render.h",
+      "controls.h",
+      "tree.h",
+      "pages.h",
+      "collections.h",
+      "editing.h",
+      "generated.h"
     ]
   }
 }

@@ -371,7 +371,9 @@ static void set_cursor_cell(Value v, Value path, Value column, Value cell,
 }
 
 static void tree_cursor(Value v, Value path, Value column, Value editing) {
-  set_cursor_cell(v, path, column, zx_null(), editing);
+  set_cursor_cell(v, path, column,
+                  zxv_truth(column) ? zx_get(column, "focusedCell") : zx_null(),
+                  editing);
 }
 
 static void icon_cursor(Value v, Value path, Value cell, Value editing) {

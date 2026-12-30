@@ -22,6 +22,7 @@ static Value button_label(Value text) {
 
 static Value window_new(double type) {
   Value v = widget();
+  zx_set(v, "gtkClass", "GtkWindow");
   zx_set(v, "window", 1);
   zx_set(v, "type", type);
   zx_set(v, "title", zx_null());
@@ -283,6 +284,42 @@ static void allocate(Value v, Value area) {
   double x = metric(next, zx("x")), y = metric(next, zx("y")),
          w = metric(next, zx("width")), h = metric(next, zx("height"));
   Value items = children(v);
+  if (zx_equal(zx_get(v, "gtkClass"), "GtkGrid") ||
+      zx_equal(zx_get(v, "gtkClass"), "GtkFlowBox")) {
+    int flow = zx_equal(zx_get(v, "gtkClass"), "GtkFlowBox"), n = zxv_length(items),
+        columns = 1, rows = 1;
+    double dx = metric(v, zx("gtk_column_spacing")),
+           dy = metric(v, zx("gtk_row_spacing"));
+    if (flow) {
+      int max = zxv_is_number(zx_get(v, "gtk_max_children_per_line"))
+                    ? metric(v, zx("gtk_max_children_per_line"))
+                    : 7;
+      columns = larger(1, n < max ? n : max);
+      rows = larger(1, (n + columns - 1) / columns);
+    } else {
+      for (int i = 0; i < n; i++) {
+        Value a = zx_get(zx_get(items, i), "gridArea");
+        if (zxv_truth(a)) {
+          columns = larger(columns, metric(a, zx("x")) + metric(a, zx("width")));
+          rows = larger(rows, metric(a, zx("y")) + metric(a, zx("height")));
+        }
+      }
+    }
+    double cw = (w + dx) / columns, rh = (h + dy) / rows;
+    for (int i = 0; i < n; i++) {
+      Value c = zx_get(items, i),
+            r = flow ? rect(i % columns, i / columns, 1, 1) : zx_get(c, "gridArea");
+      if (zxv_truth(r)) {
+        allocate(c, rect(x + metric(r, zx("x")) * cw, y + metric(r, zx("y")) * rh,
+                         cw * metric(r, zx("width")) - dx,
+                         rh * metric(r, zx("height")) - dy));
+      }
+    }
+    if (!zxv_truth(rectangle_equal(box, next))) {
+      dispatch(v, zx("size-allocate"), 1, bounds(v), zx_null(), zx_null());
+    }
+    return;
+  }
   int count = 0, flex = 0;
   double needed = 0;
   for (int i = 0; i < zxv_length(items); i++) {
@@ -397,6 +434,7 @@ static Value get_hexpand(Value v) {
 }
 
 static void set_hexpand(Value v, Value x) {
+  zx_set(v, "gtk_hexpand_set", zx_bool(1));
   zx_set(v, "hexpand", zx_bool(zxv_truth(x)));
 }
 
@@ -405,6 +443,7 @@ static Value get_vexpand(Value v) {
 }
 
 static void set_vexpand(Value v, Value x) {
+  zx_set(v, "gtk_vexpand_set", zx_bool(1));
   zx_set(v, "vexpand", zx_bool(zxv_truth(x)));
 }
 #endif

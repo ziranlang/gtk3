@@ -79,12 +79,21 @@ static Value render_node(Value v, double left, double top) {
   Value items = box_children(v), nodes = zx_array();
   for (int i = 0; i < zxv_length(items); i++) {
     Value child = zx_get(items, i);
-    if (zxv_truth(visible(child))) {
+    if (zxv_truth(visible(child)) &&
+        (!zxv_truth(zx_get(v, "pages")) || zx_equal(zx_get(v, "currentPage"), child)) &&
+        zxv_truth(control_get(child, zx("gtk_child_visible"), zx_bool(1)))) {
       zxv_append(nodes, render_node(child, x, y));
     }
   }
   if (zxv_truth(zx_get(v, "entry"))) {
     zx_set(props, "value", text_of(v));
+    zx_set(props, "placeholder", zx_get(v, "gtk_placeholder_text"));
+    if (!zxv_truth(control_get(v, zx("gtk_visibility"), zx_bool(1)))) {
+      zx_set(props, "type", "password");
+    }
+    if (!zxv_truth(control_get(v, zx("gtk_editable"), zx_bool(1)))) {
+      zx_set(props, "readOnly", zx_bool(1));
+    }
     zx_set(props, "onInput", zx_bind(edited, v));
     return zx_element("input", props, nodes);
   }
