@@ -37,6 +37,7 @@
 #define RELATION_LABEL_FOR 3
 #define RELATION_LABELLED_BY 4
 #define RELATION_NODE_CHILD_OF 6
+#define RELATION_DESCRIBED_BY 14
 #define RELATION_NODE_PARENT_OF 16
 
 // ATK roles, states and relations use the numeric identifiers from the public
@@ -433,11 +434,12 @@ static void set_mnemonic_widget(Value label, Value v) {
 }
 
 static double relation_count(Value set) {
-  return zxv_length(set);
+  return zxv_length(zx_get(set, "relations"));
 }
 
 static Value relation_at(Value set, double i) {
-  return index_ok(i) && i < zxv_length(set) ? zx_get(set, i) : zx_null();
+  return index_ok(i) && i < relation_count(set) ? zx_get(zx_get(set, "relations"), i)
+                                                : zx_null();
 }
 
 static double relation_type(Value r) {
@@ -449,9 +451,9 @@ static Value relation_targets(Value r) {
 }
 
 static Value relation_by_type(Value set, double type) {
-  for (int i = 0; i < zxv_length(set); i++) {
-    if (relation_type(zx_get(set, i)) == type) {
-      return zx_get(set, i);
+  for (int i = 0; i < relation_count(set); i++) {
+    if (relation_type(zx_get(zx_get(set, "relations"), i)) == type) {
+      return zx_get(zx_get(set, "relations"), i);
     }
   }
   return zx_null();
@@ -461,6 +463,34 @@ static Value relation_has(Value set, double type) {
   return zx_bool(zxv_truth(relation_by_type(set, type)));
 }
 
+// ATK 2.56 copies the input vector but shares the target objects. Adding a
+// second relation of the same type extends the first relation in place.
+static Value relation_new(Value targets, double n, double type) {
+  if (!zxv_is_array(targets) || !index_ok(n) || n > zxv_length(targets)) {
+    return zx_null();
+  }
+  return zx_props("type", type, "targets", zxv_range(targets, 0, n));
+}
+
+static void relation_set_add(Value set, Value relation) {
+  Value first = relation_by_type(set, relation_type(relation));
+  if (!zxv_truth(first)) {
+    zxv_append(zx_get(set, "relations"), relation);
+  } else {
+    Value targets = relation_targets(first), incoming = relation_targets(relation);
+    for (int i = 0; i < zxv_length(incoming); i++) {
+      Value target = zx_get(incoming, i);
+      if (zxv_index(targets, target, 0) < 0) {
+        zxv_append(targets, target);
+      }
+    }
+  }
+  Value owner = zx_get(set, "owner");
+  if (zxv_truth(owner)) {
+    invalidate_paint(a_widget(owner));
+  }
+}
+
 static void relate(Value set, int type, Value target) {
   if (!zxv_truth(target)) {
     return;
@@ -468,22 +498,22 @@ static void relate(Value set, int type, Value target) {
   Value r = relation_by_type(set, type);
   if (!zxv_truth(r)) {
     r = zx_props("type", type, "targets", zx_array());
-    zxv_append(set, r);
+    zxv_append(zx_get(set, "relations"), r);
   }
-  zxv_append(relation_targets(r), target);
+  if (zxv_index(relation_targets(r), target, 0) < 0) {
+    zxv_append(relation_targets(r), target);
+  }
 }
 
-static Value a_relations(Value a) {
-  Value v = a_widget(a), set = zx_array();
-  if (!a_item(a)) {
-    relate(set, RELATION_LABEL_FOR, accessible(mnemonic_widget(v)));
-    Value labels = zx_get(v, "labels");
-    if (zxv_truth(labels)) {
-      for (int i = 0; i < zxv_length(labels); i++) {
-        relate(set, RELATION_LABELLED_BY, accessible(zx_get(labels, i)));
-      }
+static void update_node_relations(Value a, Value set) {
+  Value v = a_widget(a), entries = zx_get(set, "relations");
+  for (int i = zxv_length(entries) - 1; i >= 0; i--) {
+    int type = relation_type(zx_get(entries, i));
+    if (type == RELATION_NODE_CHILD_OF || type == RELATION_NODE_PARENT_OF) {
+      zxv_splice(entries, i, 1, zxv_undefined());
     }
-  } else if (a_branch(a)) {
+  }
+  if (a_branch(a)) {
     Value node = zx_get(zx_get(a, "state"), "node"), up = zx_get(node, "up"),
           root = accessible(v), m = view_model(v);
     int col = a_col_index(a);
@@ -495,6 +525,25 @@ static Value a_relations(Value a) {
       int pos = position_of(v, node_path(m, zx_get(kids, i)));
       if (pos >= 0) {
         relate(set, RELATION_NODE_PARENT_OF, table_ref(root, pos, col));
+      }
+    }
+  }
+}
+
+static Value a_relations(Value a) {
+  Value v = a_widget(a), set = zx_get(a, "relationSet");
+  if (!zxv_truth(set)) {
+    set = zx_props("owner", a, "relations", zx_array());
+    zx_set(a, "relationSet", set);
+  }
+  if (a_item(a)) {
+    update_node_relations(a, set);
+  } else if (zxv_truth(v)) {
+    relate(set, RELATION_LABEL_FOR, accessible(mnemonic_widget(v)));
+    Value labels = zx_get(v, "labels");
+    if (zxv_truth(labels)) {
+      for (int i = 0; i < zxv_length(labels); i++) {
+        relate(set, RELATION_LABELLED_BY, accessible(zx_get(labels, i)));
       }
     }
   }
@@ -590,6 +639,23 @@ static Value semantic_id(Value v) {
   return id;
 }
 
+static void semantic_targets(Value props, Value set, int type, Value key) {
+  Value relation = relation_by_type(set, type);
+  if (!zxv_truth(relation)) {
+    return;
+  }
+  Value targets = relation_targets(relation), ids = zx("");
+  for (int i = 0; i < zxv_length(targets); i++) {
+    Value w = accessible_widget(zx_get(targets, i));
+    if (zxv_truth(w)) {
+      ids = zx_join(ids, zxv_truth(ids) ? zx(" ") : zx(""), semantic_id(w));
+    }
+  }
+  if (zxv_truth(ids)) {
+    zx_set(props, key, ids);
+  }
+}
+
 static void widget_semantics(Value v, Value props) {
   Value a = accessible(v), name = a_name(a), desc = a_description(a);
   int role = a_role(a);
@@ -604,13 +670,12 @@ static void widget_semantics(Value v, Value props) {
   if (!zxv_truth(is_sensitive(v))) {
     zx_set(props, "aria-disabled", zx_bool(1));
   }
-  Value labels = zx_get(v, "labels");
-  if (!zxv_is_string(zx_get(a, "name")) && zxv_truth(labels) && zxv_length(labels)) {
-    Value ids = zx("");
-    for (int i = 0; i < zxv_length(labels); i++) {
-      ids = zx_join(ids, i ? zx(" ") : zx(""), semantic_id(zx_get(labels, i)));
+  if (zxv_truth(zx_get(a, "relationSet")) || zxv_truth(zx_get(v, "labels"))) {
+    Value set = a_relations(a);
+    if (!zxv_is_string(zx_get(a, "name"))) {
+      semantic_targets(props, set, RELATION_LABELLED_BY, zx("aria-labelledby"));
     }
-    zx_set(props, "aria-labelledby", ids);
+    semantic_targets(props, set, RELATION_DESCRIBED_BY, zx("aria-describedby"));
   }
   if (role == ROLE_TABLE) {
     zx_set(props, "role", "grid");

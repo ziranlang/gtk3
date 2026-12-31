@@ -1,9 +1,68 @@
 import * as g from "ziran/gtk3/view";
 import { print } from "ziran";
+
 function activated(v: any, path: any, col: any, data: any) {
-  if (col === data.col && path[0] === 0 && g.gtk_tree_view_get_model(v)) data.hits++;
+  if (col === data.col && path[0] === 0 && g.gtk_tree_view_get_model(v)) {
+    data.hits++;
+  }
 }
+
+function relations() {
+  const entry = g.gtk_entry_new(),
+    label = g.gtk_label_new("Name"),
+    hint = g.gtk_label_new("Required");
+  const field = g.gtk_widget_get_accessible(entry),
+    caption = g.gtk_widget_get_accessible(label),
+    help = g.gtk_widget_get_accessible(hint),
+    targets = [caption, help];
+  const set = g.atk_object_ref_relation_set(field),
+    first = g.atk_relation_new(targets, 1, 4);
+  targets[0] = help;
+  g.atk_relation_set_add(set, first);
+  g.atk_relation_set_add(set, first);
+  print(
+    g.atk_relation_get_target(first).length,
+    +(g.atk_relation_get_target(first)[0] === caption)
+  );
+  targets[0] = caption;
+  g.atk_relation_set_add(set, g.atk_relation_new(targets, 2, 4));
+  const desc = g.atk_relation_new([help], 1, 14);
+  g.atk_relation_set_add(set, desc);
+  const again = g.atk_object_ref_relation_set(field);
+  print(
+    +(set === again),
+    g.atk_relation_set_get_n_relations(again),
+    +(g.atk_relation_set_get_relation_by_type(again, 4) === first),
+    g.atk_relation_get_target(first).length,
+    +(g.atk_relation_get_target(first)[1] === help),
+    +(g.atk_relation_set_get_relation(again, 1) === desc),
+    g.atk_relation_set_get_n_relations(g.atk_object_ref_relation_set(caption))
+  );
+  const panel = g.gtk_box_new(1, 0);
+  g.gtk_container_add(panel, label);
+  g.gtk_container_add(panel, hint);
+  g.gtk_container_add(panel, entry);
+  g.gtk_widget_show_all(panel);
+  const props = g.gtk3_render_widget(entry).props,
+    hintId = g.gtk3_render_widget(hint).props.id;
+  if (
+    props["aria-labelledby"] !== g.gtk3_render_widget(label).props.id + " " + hintId ||
+    props["aria-describedby"] !== hintId
+  ) {
+    throw new Error("Explicit ATK label and description targets");
+  }
+  g.atk_object_set_name(field, "Filename");
+  g.atk_object_set_description(field, "Current name");
+  g.atk_object_set_role(field, 28);
+  print(
+    g.atk_object_get_name(field),
+    g.atk_object_get_description(field),
+    g.atk_object_get_role(field)
+  );
+}
+
 export function main() {
+  relations();
   const container = g.gtk_container_cell_accessible_new(),
     renderer = g.gtk_cell_renderer_text_new(),
     one = g.gtk_renderer_cell_accessible_new(renderer),

@@ -38,6 +38,10 @@ Use `gtk_widget_get_accessible(widget)` to traverse the widget tree with `atk_ob
 
 `atk_selection_ref_selection` indexes selected children. `atk_selection_add_selection` takes a child index. Use `atk_table_add_row_selection` for multi-column trees. Connect `selection-changed` on the accessible view to follow selection changes.
 
+`atk_object_ref_relation_set` returns the accessible object's live set. Add a label with `atk_relation_set_add(set, atk_relation_new([labelAccessible], 1, 4))`. Relations are directional. Adding the same type merges distinct targets into the first relation. ZX uses widget targets for `LABELLED_BY` (4) and `DESCRIBED_BY` (14).
+
+`python3 tests/inventory.py --accessibility-imports /usr/bin/thunar` checks direct imports against declarations. Thunar 4.20.2 imports six ATK calls and `gtk_widget_get_accessible`. `tests/accessiblemore.sh` compares these calls with GTK 3.24.49 and ATK 2.56.2 (LGPL-2.1-or-later) on private Xvfb. The adapter reuses ZX arrays, object identity and paint signals without linking either native library.
+
 ZX receives roles, names, descriptions, label references and selection on painted controls. The module implements a subset of ATK in portable values. Platform screen reader integration depends on the ZX host.
 
 ## File grid input

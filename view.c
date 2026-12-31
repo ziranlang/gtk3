@@ -4584,6 +4584,8 @@ extern zx_value gtk_accessible_get_widget(zx_value a);
 extern void gtk_label_set_mnemonic_widget(zx_value label, zx_value v);
 extern zx_value gtk_label_get_mnemonic_widget(zx_value label);
 extern zx_value atk_get_root(void);
+extern zx_value atk_relation_new(zx_value targets, double n, double type);
+extern void atk_relation_set_add(zx_value set, zx_value relation);
 extern zx_value atk_relation_set_new(void);
 extern zx_value atk_table_cell_get_position(zx_value p0);
 extern zx_value atk_table_cell_get_column_header_cells(zx_value p0);
@@ -10146,6 +10148,8 @@ static void zx_module_init(void) {
   zxv_export("gtk_label_set_mnemonic_widget", zxv_callback(set_mnemonic_widget));
   zxv_export("gtk_label_get_mnemonic_widget", zxv_callback(mnemonic_widget));
   zxv_export("atk_get_root", zxv_callback(am_atk_get_root));
+  zxv_export("atk_relation_new", zxv_callback(relation_new));
+  zxv_export("atk_relation_set_add", zxv_callback(relation_set_add));
   zxv_export("atk_relation_set_new", zxv_callback(am_atk_relation_set_new));
   zxv_export("atk_table_cell_get_position",
              zxv_callback(am_atk_table_cell_get_position));

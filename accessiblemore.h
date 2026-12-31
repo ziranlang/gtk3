@@ -328,7 +328,7 @@ static void api_cell_accessible_parent_edit(Value p, Value cell) {
 }
 
 static Value am_atk_relation_set_new(void) {
-  return zx_array();
+  return zx_props("relations", zx_array());
 }
 
 static void api_cell_accessible_parent_update_relationset(Value p, Value cell,
@@ -338,18 +338,9 @@ static void api_cell_accessible_parent_update_relationset(Value p, Value cell,
       !zx_equal(zx_get(a, "column"), expander(a_widget(a)))) {
     return;
   }
-  for (int i = zxv_length(set) - 1; i >= 0; i--) {
-    int type = relation_type(zx_get(set, i));
-    if (type == RELATION_NODE_CHILD_OF || type == RELATION_NODE_PARENT_OF) {
-      zxv_splice(set, i, 1, zxv_undefined());
-    }
-  }
-  Value relations = a_relations(a);
-  if (!zxv_truth(relation_has(relations, RELATION_NODE_CHILD_OF))) {
+  update_node_relations(a, set);
+  if (!zxv_truth(relation_has(set, RELATION_NODE_CHILD_OF))) {
     relate(set, RELATION_NODE_CHILD_OF, p);
-  }
-  for (int i = 0; i < zxv_length(relations); i++) {
-    zxv_append(set, zx_get(relations, i));
   }
 }
 

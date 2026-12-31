@@ -1311,6 +1311,10 @@ export declare function atk_table_cell_get_position(arg0: any): any;
 
 export declare function atk_relation_set_new(): any;
 
+export declare function atk_relation_set_add(arg0: any, arg1: any): void;
+
+export declare function atk_relation_new(arg0: any, arg1: number, arg2: number): any;
+
 export declare function atk_get_root(): any;
 
 export declare function gtk_label_get_mnemonic_widget(arg0: any): any;

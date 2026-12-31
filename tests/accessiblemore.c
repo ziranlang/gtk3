@@ -11,8 +11,52 @@ static void activated(GtkTreeView *v, GtkTreePath *path, GtkTreeViewColumn *col,
   }
 }
 
+static void relations(void) {
+  GtkWidget *entry = gtk_entry_new(), *label = gtk_label_new("Name"),
+            *hint = gtk_label_new("Required");
+  AtkObject *field = gtk_widget_get_accessible(entry),
+            *caption = gtk_widget_get_accessible(label),
+            *help = gtk_widget_get_accessible(hint), *targets[] = {caption, help};
+  AtkRelationSet *set = atk_object_ref_relation_set(field);
+  AtkRelation *first = atk_relation_new(targets, 1, ATK_RELATION_LABELLED_BY);
+  targets[0] = help;
+  atk_relation_set_add(set, first);
+  atk_relation_set_add(set, first);
+  printf("%u %d\n", atk_relation_get_target(first)->len,
+         g_ptr_array_index(atk_relation_get_target(first), 0) == caption);
+  targets[0] = caption;
+  AtkRelation *more = atk_relation_new(targets, 2, ATK_RELATION_LABELLED_BY);
+  atk_relation_set_add(set, more);
+  AtkRelation *desc = atk_relation_new(&help, 1, ATK_RELATION_DESCRIBED_BY);
+  atk_relation_set_add(set, desc);
+  AtkRelationSet *again = atk_object_ref_relation_set(field);
+  AtkRelationSet *reverse = atk_object_ref_relation_set(caption);
+  printf(
+      "%d %d %d %u %d %d %d\n", set == again, atk_relation_set_get_n_relations(again),
+      atk_relation_set_get_relation_by_type(again, ATK_RELATION_LABELLED_BY) == first,
+      atk_relation_get_target(first)->len,
+      g_ptr_array_index(atk_relation_get_target(first), 1) == help,
+      atk_relation_set_get_relation(again, 1) == desc,
+      atk_relation_set_get_n_relations(reverse));
+  atk_object_set_name(field, "Filename");
+  atk_object_set_description(field, "Current name");
+  atk_object_set_role(field, ATK_ROLE_LABEL);
+  printf("%s %s %d\n", atk_object_get_name(field), atk_object_get_description(field),
+         atk_object_get_role(field));
+  g_object_unref(reverse);
+  g_object_unref(again);
+  g_object_unref(desc);
+  g_object_unref(more);
+  g_object_unref(first);
+  g_object_unref(set);
+  gtk_widget_destroy(entry);
+  gtk_widget_destroy(label);
+  gtk_widget_destroy(hint);
+}
+
 int main(int argc, char **argv) {
   gtk_init(&argc, &argv);
+  relations();
   GtkContainerCellAccessible *container = gtk_container_cell_accessible_new();
   GtkCellRenderer *renderer = gtk_cell_renderer_text_new();
   AtkObject *one = gtk_renderer_cell_accessible_new(renderer),

@@ -47,14 +47,25 @@ def declarations():
     for entry in entries.values():
         bindings = subprocess.check_output(
             [ROOT.parents[1] / 'ziran', 'bindings', ROOT / entry['source']], text=True)
-        yield from re.findall(r'\bfunction\s+((?:gtk|gdk)_\w+)\s*\(', bindings)
+        yield from re.findall(r'\bfunction\s+((?:gtk|gdk|atk)_\w+)\s*\(', bindings)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--list', action='store_true', help='Print symbol names and declaration status')
+    parser.add_argument('--accessibility-imports', type=Path, metavar='ELF',
+                        help='Check direct GTK accessibility and ATK imports of an executable')
     args = parser.parse_args()
     exports = set(declarations())
+    if args.accessibility_imports:
+        symbols = subprocess.check_output(
+            ['nm', '-D', '--undefined-only', '--', args.accessibility_imports], text=True)
+        imports = set(re.findall(r'\b(atk_\w+|gtk_\w*accessible\w*)\b', symbols))
+        for name in sorted(imports):
+            print('registered' if name in exports else 'missing', name)
+        print(f'Accessibility imports: {len(imports & exports)}/{len(imports)} registered')
+        if not imports or imports - exports:
+            raise SystemExit('Check accessibility imports against ZX declarations')
     for namespace in DIGESTS:
         groups = inventory(namespace)
         names = groups['function']
