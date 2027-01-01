@@ -6,8 +6,8 @@
   "description": "Portable GTK 3 icon and tree view hit testing, selection and widget state.",
   "dependencies": {
     "ziran/color": "feefa1a39f1b20cbce4cf2668e7f13362c5e4c34",
-    "ziran/time": "877bc07a7693659942214881b757e405d991dcf8",
-    "ziran/text": "b4b18e681b5e3b39352627aade4daae32b15e997"
+    "ziran/time": "770fbeec92c313d500456f6180bdb4c8299e3098",
+    "ziran/text": "23a98000760f2c4b9027ba8a07adbe65f720ca92"
   },
   "entries": {
     "view": {
